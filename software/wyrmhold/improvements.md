@@ -45,14 +45,16 @@ feedback.
 
 - The entire objective is stated immediately and never develops: find the
   dungeon and kill the dragon.
-- The two towns now have distinct maps, names, and shop specialties, though
-  they still need unique palettes and richer non-shop interactions.
+- The two towns now have distinct maps, names, shop specialties, non-shop rumor
+  text, and location-specific palettes; hardware review of contrast and mood is
+  still pending.
 - The castle is decorative and cannot be entered or used.
 - Roads, forests, hills, marshes, and bridges now affect travel, concealment,
   combat, and hazards; hardware balance testing remains pending.
 - Every normal monster uses the same pursue-or-attack AI.
 - Weapons and armor are linear numeric upgrades with no distinct play styles.
-- Treasure is always a small random amount of gold.
+- Chests now use a compact reward table instead of always giving gold; hardware
+  balance testing is pending.
 - The dungeon is one maze floor with treasure and a stationary final goal.
 - The boss is statistically stronger but does not behave like a boss encounter.
 - The game is silent during normal exploration except for blocking sound effects.
@@ -66,12 +68,13 @@ feedback.
 
 - The main folder, `wyrm-hires`, and `wyrm-onetile` contain duplicate engine
   sources that can drift. The main folder should be declared canonical.
-- Authored overworld rows are silently padded or truncated. Currently 55
-  overworld source rows are not exactly 64 characters wide.
-- The current town and castle metatile records are cross-labeled, and the
-  mountain alternate appears identical to its base artwork. These may be
-  deliberate, but they should be audited.
-- `sfx_move` exists but is not used.
+- Authored overworld rows are now normalized to exactly 64 characters and the
+  validator enforces that width, so the source matches the decoded map.
+- Town and castle metatile labels now match their glyph bases. The duplicate
+  metatile bitmap audit has been addressed with distinct bridge, floor, door,
+  road, and mountain-variant records, and the validator now accepts the cleanup.
+- `sfx_move` is currently used for the reed ford; ordinary exploration remains
+  mostly silent.
 - Sound effects use busy waits, temporarily stopping all other activity.
 - Only 8 permanent gameplay glyphs remain free at `$F8..$FF`; future visual
   expansion needs deliberate allocation or location-specific glyph loading.
@@ -152,9 +155,8 @@ Do this before adding content so later changes remain easy to verify.
   - Glyph allocation collisions and remaining glyph capacity.
   - Final linked end address, with a target of staying below `$9000`.
 
-The validator currently reports legacy non-64-character overworld rows and the
-known town/castle metatile label mismatch as warnings so they remain visible
-without blocking unrelated development.
+The validator now enforces exact overworld row widths, treats cross-labeled
+metatile artwork as an error, and accepts the duplicate-pattern cleanup.
 - Fix the fixed RNG seed by mixing in title-screen key timing. **Implemented:**
   a 16-bit title-loop counter and accepted key are mixed into the xorshift state
   before each new game, with an all-zero-state guard.
@@ -214,8 +216,8 @@ Keep bump combat as the fast default, but make encounters require observation.
   - Boss breath attack.
 
 **Implemented so far:** ordinary monster behavior identities, visible poison
-status, distinct attack/hurt/critical/poison audio feedback, and the dragon
-breath attack.
+status, distinct attack/hurt/guarded-hit/critical/poison/skeleton-wake/
+thief-steal/troll-regeneration audio feedback, and the dragon breath attack.
 - Improve combat messages so important events are visible without becoming
   verbose.
 - Balance encounters by region and progression rather than selecting every
@@ -228,9 +230,9 @@ at its glyph, and the dragon encounter requires more than repeated bump attacks.
 ### Phase 3: Make the World Feel Authored
 
 - Give each town a unique map, name, visual palette, and service.
-  **Partially implemented:** Eastmere and Valehaven now have distinct maps,
-  names, greetings, specialist prices, and provision quantities; unique town
-  palettes remain future presentation work.
+  **Implemented pending hardware review:** Eastmere and Valehaven now have
+  distinct maps, names, greetings, specialist prices, provision quantities,
+  quest-state rumor text, and renderer-selected town palettes.
 - Turn decorative landmarks into useful locations, encounters, or clues.
 - Add named regions and show the current region in the panel. **Implemented:**
   Northreach, Wyrmhold Vale, and the Sunken March.
@@ -254,13 +256,21 @@ at its glyph, and the dragon encounter requires more than repeated bump attacks.
   - A traveler or signpost with useful information. **Implemented:** an old
     road waystone gives a concise route clue.
 - Replace generic treasure with a data-driven reward table containing gold,
-  food, healing items, equipment, and quest items.
+  food, healing items, equipment, and quest items. **Partially implemented:**
+  chests now roll table entries for gold, provisions, healing, lore XP,
+  full-heal/cure, stored healing potions, and a rare equipment upgrade, and
+  each chest reward plays the treasure cue; quest-item rewards remain tied to
+  authored quest events.
 - Add controlled encounter respawning so the world does not empty immediately
   or reset unnaturally whenever an interior is left. **Implemented:** overworld
   monsters persist through interiors, while groups below three receive limited
   regional reinforcement attempts.
 - Reshape the overworld around routes, decisions, and sightlines after all
-  landmarks have defined purposes.
+  landmarks have defined purposes. **Partially implemented:** the opening road
+  now connects the start area to the castle/Eastmere route, and a short castle
+  spur makes Aldren's island read as an intentional first destination; a broken
+  southern road now carries the Valehaven/waystone route toward the Sunken
+  Shrine without removing the dangerous marsh approach.
 
 **Exit criteria:** Every major landmark has a reason to visit, the two towns are
 meaningfully different, and exploration regularly produces information or
@@ -278,22 +288,42 @@ rewards rather than only travel time.
 - Add a few composite map features made from multiple tiles: gates, ruins,
   bridges, shrines, and the dragon chamber.
 - Add restrained turn-based animation:
-  - Alternate water or torch art periodically.
+  - Alternate water or torch art periodically. **Partially implemented:** water
+    and town canal tiles use stable variant art to avoid a grid without making
+    the map feel noisy during movement.
   - Brief attack and damage flashes.
   - Door/chest state changes.
 - Improve title, victory, and defeat screens with a consistent logo, framing,
-  and short narrative text.
+  and short narrative text. **Partially implemented:** the victory and defeat
+  screens now include short narrative text, and victory includes compact
+  platform credits.
 
 #### UI
 
 - Add the current objective and important status effects to the side panel.
+  **Implemented:** the panel shows the current objective, terrain status, and
+  remaining poison count while poisoned, displays a clear `Potions:` count, and
+  warns when health or provisions are low using a stronger warning color.
 - Use modal bordered panels for dialog, discoveries, and major choices.
 - Add an in-game help panel listing controls and current objective.
-  **Implemented:** `?` opens a no-turn-cost field guide overlay.
-- Show equipment effects when purchasing or viewing equipment.
+  **Implemented:** `?` opens a no-turn-cost field guide overlay with a soft
+  opening cue, which now includes the compact version label used by the title
+  screen and explains the status warning color, the shop's supply and
+  gear-trait role, and the return-to-map prompt.
+- Show equipment effects when purchasing or viewing equipment. **Implemented:**
+  shop panels now display the current weapon and armor with their actual traits
+  so upgrades are easier to compare, and shop redraws refresh the side panel
+  after purchases.
 - Use consistent terminology, capitalization, border style, and color roles.
+  **Implemented update:** canceling the quit prompt now confirms that play
+  continues instead of silently returning to the map; invalid overworld command
+  keys now play the blocked cue and point the player to `?` help.
+  **Partially implemented:** castle and non-shop town interaction messages now
+  use more natural phrasing.
 - Replace instructional map messages such as references to `'+'`, `'<'`, and
   `'S'` with natural descriptions once the graphics are clear enough.
+  **Partially implemented:** interaction text now avoids quoted map glyph hints,
+  and the validator checks that they do not return.
 
 #### Sound
 
@@ -304,7 +334,17 @@ rewards rather than only travel time.
   boss encounter.
 - Duck or temporarily simplify music while an important effect plays.
 - Give discoveries, quest progress, enemy attacks, purchases, and errors
-  distinct cues.
+  distinct cues. **Partially implemented:** shop purchases now reuse the reward
+  cue, while unaffordable, maxed-out, and invalid shop choices reuse the blocked
+  cue with clear status text; invalid yes/no prompt keys also play the blocked
+  cue and explain the expected keys; failed potion use now uses the blocked cue;
+  guarding and guarded melee impacts now have their own short cues; the field
+  guide opens with a soft cue; empty contextual `T` uses now play the blocked
+  cue; non-shop town talk, informational castle dialog, and
+  waystone rereads now have a soft prompt cue; the reed ford shortcut now has
+  its own crossing cue; shop exits now use the door cue; skeleton waking, thief
+  theft, and troll regeneration now have their own cues; chest reward results
+  now play the treasure cue.
 - Add a sound on/off option if continuous music is implemented.
 
 **Exit criteria:** Important events can be understood from visual and audio
@@ -316,13 +356,22 @@ atmosphere.
 - Rebalance food, gold, healing, XP, equipment costs, and encounter strength
   around the intended 30-45 minute run.
 - Add one or two consumable item types, keeping inventory deliberately small.
+  **Partially implemented:** stored healing potions can be found in chests or
+  bought in town shops, then used with `P` to heal and cure poison.
 - Add save/load support through DOS/65 if hardware testing shows it is reliable.
   Save only compact state: player data, quest flags, collected treasures, and
   location.
-- Add a proper ending sequence and brief credits.
-- Add version text to the title or help screen.
+- Add a proper ending sequence and brief credits. **Partially implemented:**
+  victory now shows the Champion acknowledgment, a closing world-state note,
+  and compact 6502PC/DOS-65 credits on one screen; defeat now shows the cause
+  plus a short closing note.
+- Add version text to the title or help screen. **Implemented:** the graphical
+  title and field guide now print a compact `Version 0.9-dev` label for
+  hardware-test reports.
 - Update the README with the final controls, premise, screenshots, build steps,
-  and gameplay description.
+  and gameplay description. **Partially implemented:** README now documents the
+  current premise, controls, gameplay systems, build/validate workflow, running
+  instructions, source layout, and hardware-test/improvement tracking files.
 - Run complete hardware playthroughs from new game to every ending/failure mode.
 
 **Exit criteria:** A complete run has a clear arc, no dead ends, stable balance,

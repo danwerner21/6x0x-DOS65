@@ -201,6 +201,15 @@ draw_panel:
         JSR     displaynum
         JSR     pad_clear
 
+; Potions
+        LDX     #PANX
+        LDY     #8
+        JSR     locate
+        PRINTMSG lbl_potion
+        LDA     ppotions
+        JSR     print_byte
+        JSR     pad_clear
+
 ; Weapon
         LDX     #PANX
         LDY     #9
@@ -272,9 +281,31 @@ draw_panel:
         STA     CURCOLOR
         LDA     poison_turns
         BEQ     @healthy
+        LDA     #C_STATUSWARN
+        STA     CURCOLOR
         PRINTMSG status_poison
+        LDA     poison_turns
+        JSR     print_byte
         JMP     @status_done
 @healthy:
+        LDA     phealth
+        CMP     #HP_LOW_THRESHOLD+1
+        BCS     @food_status
+        LDA     #C_STATUSWARN
+        STA     CURCOLOR
+        PRINTMSG status_hp_low
+        JMP     @status_done
+@food_status:
+        LDA     pfood+1
+        BNE     @terrain_status
+        LDA     pfood
+        CMP     #FOOD_LOW_THRESHOLD+1
+        BCS     @terrain_status
+        LDA     #C_STATUSWARN
+        STA     CURCOLOR
+        PRINTMSG status_food_low
+        JMP     @status_done
+@terrain_status:
         LDA     loc
         BNE     @plain_healthy
         LDA     px
@@ -468,6 +499,10 @@ help_draw:
         JSR     locate
         PRINTMSG help_terrain2
         LDX     #HELP_X0+2
+        LDY     #HELP_Y0+8
+        JSR     locate
+        PRINTMSG help_status
+        LDX     #HELP_X0+2
         LDY     #HELP_Y0+9
         JSR     locate
         PRINTMSG help_objective
@@ -476,6 +511,17 @@ help_draw:
         LDA     strp
         LDY     strp+1
         JSR     prmsg
+        LDX     #HELP_X0+2
+        LDY     #HELP_Y0+10
+        JSR     locate
+        PRINTMSG help_shop
+
+        LDA     #C_SHOPST
+        STA     CURCOLOR
+        LDX     #HELP_X0+12
+        LDY     #HELP_Y1-3
+        JSR     locate
+        PRINTMSG ttl_version
 
         LDA     #C_SHOPST
         STA     CURCOLOR
@@ -499,6 +545,8 @@ yorn:
         BEQ     @no
         CMP     #'n'
         BEQ     @no
+        JSR     sfx_blocked
+        PRINTMSG_MSG yorn_badkey
         JMP     @wait
 @yes:
         LDA     #0              ; Z=1
@@ -551,6 +599,8 @@ lbl_gold:
         .BYTE   "Gold: ",0
 lbl_food:
         .BYTE   "Food: ",0
+lbl_potion:
+        .BYTE   "Potions: ",0
 lbl_wpn:
         .BYTE   "Weapon: ",0
 lbl_arm:
@@ -564,7 +614,11 @@ lbl_status:
 status_healthy:
         .BYTE   "Healthy",0
 status_poison:
-        .BYTE   "Poisoned",0
+        .BYTE   "Poison: ",0
+status_food_low:
+        .BYTE   "Food low",0
+status_hp_low:
+        .BYTE   "HP low",0
 status_road:
         .BYTE   "Road: saves ration",0
 status_forest:
@@ -645,14 +699,20 @@ help_title:
 help_move:
         .BYTE   "Move: W A S D or H J K L",0
 help_actions:
-        .BYTE   "G: guard   T: interact   Q: quit",0
+        .BYTE   "G: guard T: use P: potion Q: quit",0
 help_combat:
         .BYTE   "Walk into enemies to attack.",0
 help_terrain1:
         .BYTE   "Roads save food; forests conceal.",0
 help_terrain2:
         .BYTE   "Hills aid attacks; marshes are risky.",0
+help_status:
+        .BYTE   "Yellow status warns of danger.",0
 help_objective:
         .BYTE   "Objective: ",0
+help_shop:
+        .BYTE   "Shops show gear traits; sell supplies.",0
 help_return:
-        .BYTE   "Press any key to return",0
+        .BYTE   "Press any key to return to map",0
+yorn_badkey:
+        .BYTE   "Press Y or N.",0

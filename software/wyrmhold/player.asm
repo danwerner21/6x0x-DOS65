@@ -26,6 +26,8 @@ player_init:
         LDA     #0
         STA     pgold+1
         SETW16  pfood, 250
+        LDA     #0
+        STA     ppotions
         LDA     #1
         STA     pweapon         ; dagger
         LDA     #0
@@ -316,6 +318,7 @@ overworld_use:
         LDA     py
         CMP     #WAYSTONE_Y
         BNE     @shortcut_a
+        JSR     sfx_talk
         PRINTMSG_MSG m_discover_waystone
         RTS
 @shortcut_a:
@@ -343,6 +346,7 @@ overworld_use:
         STA     tgty
         JMP     shortcut_cross
 @nothing:
+        JSR     sfx_blocked
         PRINTMSG_MSG t_nothing
         RTS
 
@@ -382,33 +386,199 @@ shortcut_cross:
         STA     py
         LDA     #1
         STA     did_move
-        JSR     sfx_move
+        JSR     sfx_ford
         PRINTMSG_MSG m_shortcut_cross
         RTS
 
 ;----------------------------------------------------------------
-; collect_treasure - pick up a chest at (tgtx,tgty): gold + maybe
-; XP, then clear the tile to floor.
+; drink_potion - consume one stored potion to heal and cure poison.
+; A successful drink consumes a turn; failed attempts do not.
+;----------------------------------------------------------------
+drink_potion:
+        LDA     #0
+        STA     did_move
+        LDA     ppotions
+        BNE     @has_potion
+        JSR     sfx_blocked
+        PRINTMSG_MSG m_no_potion
+        RTS
+@has_potion:
+        LDA     phealth
+        CMP     pmaxhp
+        BCC     @drink
+        LDA     poison_turns
+        BNE     @drink
+        JSR     sfx_blocked
+        PRINTMSG_MSG m_potion_unused
+        RTS
+@drink:
+        DEC     ppotions
+        LDA     #0
+        STA     poison_turns
+        CLC
+        LDA     phealth
+        ADC     #POTION_HEAL
+        CMP     pmaxhp
+        BCC     :+
+        LDA     pmaxhp
+:
+        STA     phealth
+        JSR     sfx_treasure
+        PRINTMSG_MSG m_potion_drink
+        LDA     #1
+        STA     did_move
+        RTS
+
+;----------------------------------------------------------------
+; collect_treasure - pick up a chest at (tgtx,tgty): table-driven
+; reward, then clear the tile to floor.
 ;----------------------------------------------------------------
 collect_treasure:
-; gold 5..20
-        LDA     #16
-        JSR     rng_d
-        CLC
-        ADC     #4
-; add to gold (16-bit)
-        CLC
-        ADC     pgold
-        STA     pgold
-        LDA     pgold+1
-        ADC     #0
-        STA     pgold+1
 ; clear the chest tile -> floor
         LDA     #T_FLOOR
         JSR     settile
         JSR     sfx_treasure
-        PRINTMSG_MSG m_treasure
+
+        LDA     #REWARD_TABLE_SIZE
+        JSR     rng_mod
+        TAX
+        LDA     reward_amount,X
+        STA     tmp1
+        LDA     reward_type,X
+        CMP     #REWARD_GOLD
+        BNE     :+
+        JMP     @gold
+:
+        CMP     #REWARD_FOOD
+        BNE     :+
+        JMP     @food
+:
+        CMP     #REWARD_HEAL
+        BNE     :+
+        JMP     @heal
+:
+        CMP     #REWARD_XP
+        BNE     :+
+        JMP     @xp
+:
+        CMP     #REWARD_CURE
+        BNE     :+
+        JMP     @cure
+:
+        CMP     #REWARD_POTION
+        BNE     :+
+        JMP     @potion
+:
+        JMP     @equip
+
+@gold:
+        CLC
+        LDA     pgold
+        ADC     tmp1
+        STA     pgold
+        LDA     pgold+1
+        ADC     #0
+        STA     pgold+1
+        JSR     sfx_treasure
+        PRINTMSG_MSG m_treasure_gold
         RTS
+
+@food:
+        CLC
+        LDA     pfood
+        ADC     tmp1
+        STA     pfood
+        LDA     pfood+1
+        ADC     #0
+        STA     pfood+1
+        JSR     sfx_treasure
+        PRINTMSG_MSG m_treasure_food
+        RTS
+
+@heal:
+        CLC
+        LDA     phealth
+        ADC     tmp1
+        CMP     pmaxhp
+        BCC     :+
+        LDA     pmaxhp
+:
+        STA     phealth
+        JSR     sfx_treasure
+        PRINTMSG_MSG m_treasure_heal
+        RTS
+
+@xp:
+        CLC
+        LDA     pxp
+        ADC     tmp1
+        STA     pxp
+        LDA     pxp+1
+        ADC     #0
+        STA     pxp+1
+        JSR     sfx_treasure
+        PRINTMSG_MSG m_treasure_xp
+        JSR     check_levelup
+        RTS
+
+@cure:
+        LDA     #0
+        STA     poison_turns
+        LDA     pmaxhp
+        STA     phealth
+        JSR     sfx_treasure
+        PRINTMSG_MSG m_treasure_cure
+        RTS
+
+@potion:
+        LDA     ppotions
+        CMP     #POTION_MAX
+        BCC     :+
+        LDA     #20
+        STA     tmp1
+        JMP     @gold
+:
+        INC     ppotions
+        JSR     sfx_treasure
+        PRINTMSG_MSG m_treasure_potion
+        RTS
+
+@equip:
+        LDA     pweapon
+        CMP     #3
+        BCS     @armor_only
+        CMP     parmor
+        BCC     @weapon
+@armor_only:
+        LDA     parmor
+        CMP     #3
+        BCC     @armor
+        LDA     pweapon
+        CMP     #3
+        BCC     @weapon
+; both equipment lines are already maxed; fall back to a rich purse.
+        LDA     #40
+        STA     tmp1
+        JMP     @gold
+@weapon:
+        INC     pweapon
+        JSR     sfx_treasure
+        PRINTMSG_MSG m_treasure_weapon
+        RTS
+@armor:
+        INC     parmor
+        JSR     sfx_treasure
+        PRINTMSG_MSG m_treasure_armor
+        RTS
+
+reward_type:
+        .BYTE   REWARD_GOLD, REWARD_GOLD, REWARD_FOOD, REWARD_FOOD
+        .BYTE   REWARD_HEAL, REWARD_XP, REWARD_CURE, REWARD_POTION
+        .BYTE   REWARD_EQUIP
+reward_amount:
+        .BYTE   15, 30, 50, 90
+        .BYTE   12, 10, 0, 1
+        .BYTE   0
 
 ;----------------------------------------------------------------
 ; enter_town - switch to the town interior map.

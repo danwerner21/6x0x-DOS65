@@ -1,131 +1,146 @@
 # Wyrmhold
 
-An original top-down fantasy RPG for the **6502PC** computer running **DOS/65**,
-written in 6502 assembly (ca65 syntax).
+Wyrmhold is an original top-down fantasy RPG for the **6502PC** running
+**DOS/65**, written in 6502 assembly using ca65 syntax.
 
-It uses the **memory-mapped video card** directly (paged into bank `$A` like the
-SpeedScript port) for a colorful 80x24 display with custom graphics tiles, and
-the **AY-3-8910 PSG** for a title-screen melody and in-game sound effects.
-Wyrmhold explicitly selects 80-column text mode at startup before using its
-direct-VRAM renderer.
+It uses the memory-mapped video card directly for an 80x24 text display with
+custom 2x2 terrain and character tiles, and the AY-3-8910 PSG for the title
+theme and in-game sound effects. The game selects 80-column text mode at
+startup before using its direct-VRAM renderer.
 
-This is original work — our own maps, monsters, text, tiles, and engine.
+All maps, monsters, text, tiles, sound effects, and gameplay systems here are
+original work for this project.
 
-## Gameplay
+## Premise
 
-- A scrolling `22x10`-tile overworld viewport keeps your hero centered while
-  the world scrolls. Each world tile uses four custom characters for clean,
-  high-contrast 16x16 artwork.
-- Restrained foreground detail and strongly separated background colors make
-  fields, forests, water, mountains, roads, and interiors easy to distinguish.
-- Hills soften mountain ranges into the surrounding grasslands, while marshes
-  add wetland detail around rivers and coasts.
-- Terrain affects travel and combat: roads conserve provisions, forests conceal
-  the player from distant monsters, hills grant a combat advantage, and
-  marshes are costly and may poison the unwary.
-- Authored overworld discoveries reward careful exploration with supplies,
-  permanent vitality, useful route information, and a risky Sunken March
-  shortcut.
-- A right-hand panel shows HP, level, XP, gold, food, weapon and armor.
-- The panel names the current overworld region: Northreach, Wyrmhold Vale, or
-  the Sunken March.
-- The objective panel guides the opening quest and later progression.
-- A two-line message log at the bottom narrates what happens.
-- **Movement:** `W` `A` `S` `D` (also `H` `J` `K` `L`).
-- **Bump combat:** walk into a monster to attack it; it strikes back.
-- **Guard:** press `G` to wait one turn and reduce incoming melee damage.
-- **Help:** press `?` to view controls, terrain hints, and the current objective
-  without consuming a turn.
-- Weapons have distinct styles: daggers can critically strike, swords deal
-  reliable damage, and axes have a powerful but unpredictable swing.
-- Armor also has tradeoffs: leather resists snake venom, chain is balanced,
-  and plate provides the best defense but consumes provisions faster.
-- Monsters now behave differently: snakes surge and poison, skeletons guard
-  until approached, thieves steal and flee, and trolls regenerate but move
-  slowly.
-- Overworld encounter mixes vary by region and become more dangerous after the
-  dragon's lair is opened.
-- Roaming overworld monsters persist while visiting interiors; depleted groups
-  receive limited regional reinforcements instead of resetting completely.
-- **Eastmere** is a dense coastal town whose outfitter sells the realm's
-  cheapest weapon and armor upgrades.
-- **Valehaven** is an open canal town whose market specializes in inexpensive
-  healing and larger provision bundles.
-- In either town, press the listed number keys to buy, `X` to leave the shop,
-  and step on the bright-green door to return to the overworld.
-- **Wyrmhold Castle** is an enterable audience chamber. Press `T` beside the
-  ruler to receive the opening commission.
-- The **Sunken Shrine** lies in the southern marshes. Its fast-moving Wyrm
-  Warden guards the key needed to open the dragon's lair.
-- Press `T` at the Sunken March reed ford to cross a dangerous shortcut. It
-  saves travel, but costs health and provisions.
-- **Dungeon** (the cave tile): cross ancient halls and flooded passages to
-  confront the **Dragon**. Its glowing fire lane warns where its next breath
-  will strike. After defeating it, return to King Aldren for the ending.
-- **`Q`** quits back to the DOS/65 prompt.
+King Aldren of Wyrmhold needs the lost Wyrm Key before the dragon's lair can be
+opened. Explore the overworld, gather supplies, question townsfolk, cross the
+Sunken March, defeat the Wyrm Warden, unlock the lair, and return after the
+dragon falls.
+
+The current build is aimed at a compact 30-45 minute run: one overworld, two
+distinct towns, a castle, the Sunken Shrine, a dragon dungeon, authored
+discoveries, roaming encounters, shops, equipment, consumable potions, and a
+complete ending.
+
+## Controls
+
+| Key | Action |
+|-----|--------|
+| `W` `A` `S` `D` | Move north, west, south, east |
+| `H` `J` `K` `L` | Alternate movement keys |
+| `T` | Talk, search, or use the current location |
+| `G` | Guard for one turn and reduce incoming melee damage |
+| `P` | Drink a stored healing potion when wounded or poisoned |
+| `?` | Open the field guide without consuming a turn |
+| `Q` | Quit to DOS/65 after confirmation |
+| `1`-`5` | Buy from a town shop |
+| `X` | Leave a town shop |
+
+Bump into a monster to attack it. Most successful actions consume a turn;
+blocked actions and the field guide do not.
+
+## Gameplay Features
+
+- A scrolling 22x10-tile overworld viewport keeps the hero centered while the
+  world scrolls.
+- Each gameplay tile is built from four custom characters for 16x16 artwork.
+- The side panel shows HP, level, XP, gold, provisions, weapon, armor, potions,
+  current location or region, objective, and important status warnings.
+- Terrain matters: roads conserve provisions, forests conceal the player,
+  hills strengthen attacks, mountains slow travel, and marshes can poison.
+- Water and town canals use restrained stable texture variants to avoid a flat
+  repeated grid without becoming noisy.
+- Authored overworld discoveries provide supplies, vitality, route clues, and a
+  dangerous reed-ford shortcut.
+- Dungeon chests use a reward table for gold, provisions, healing, lore XP,
+  poison cure, stored potions, and rare equipment upgrades.
+- Weapons and armor have distinct traits. Daggers can critically strike, swords
+  are reliable, axes swing hard but unevenly, leather resists venom, chain is
+  balanced, and plate gives the best defense at higher upkeep.
+- Monsters have distinct behaviors: snakes surge and poison, skeletons wake
+  from guard posts, thieves steal and flee, trolls regenerate, and the dragon
+  telegraphs its breath lane.
+- Eastmere and Valehaven have different maps, colors, shop inventories, prices,
+  and rumor text.
+- The field guide explains controls, terrain, shop traits, warnings, and the
+  current objective.
+- Victory and defeat screens include short narrative closure and compact
+  6502PC/DOS-65 credits.
 
 ## Building
 
-> **NOTE:** The cc65 toolchain (`ca65`/`ld65`) is **not** installed on the
-> original development machine — only `srec_cat` is. Build this on a machine
-> with cc65 + the CP/M tools (`cpmcp`/`cpmrm`) installed.
+Build on a machine with cc65, `srec_cat`, and the CP/M image tools
+`cpmcp`/`cpmrm` installed:
 
-```
+```sh
 cd software/wyrmhold
 make
 ```
 
-The `Makefile` assembles with `ca65`, links with `ld65` against `dos65.cfg`
-(program loads at `$0800`, the DOS/65 TEA), runs the `srec_cat` offset chain to
-produce `WYRMHOLD.COM`, and copies it into the 6502PC DOS/65 disk image
-(`../../bin/6502PC/DOS65_6502PC.IMG`).
+The Makefile assembles with `ca65`, links with `ld65` using `dos65.cfg`, builds
+`wyrmhold.com`, and copies it into:
 
-Run source and linked-image validation separately with:
-
+```text
+../../bin/6502PC/DOS65_6502PC.IMG
 ```
+
+The original editing workstation may not have the full Linux build toolchain,
+so the normal workflow is to edit locally and build on the remote Linux server.
+
+## Validation
+
+Run the static validator from the Wyrmhold folder:
+
+```sh
 make validate
 ```
 
-The validator checks map dimensions and characters, tile-table lengths,
-metatile records, glyph collisions, discovery coordinates, and the linked
-`$9000` memory-budget target. Existing non-64-character overworld source rows
-are reported as warnings because the decoder currently pads or truncates them.
-The Makefile defaults to `python3`; override `PYTHON` when using another
-launcher.
+The validator checks map dimensions, tile tables, metatile records, glyph
+allocation, source-map characters, authored discovery coordinates, UI text
+layout, important sound-effect wiring, and the linked `$9000` memory-budget
+target. The Makefile defaults to `python3`; set `PYTHON=...` if your host needs
+a different launcher.
+
+Hardware and playthrough results are tracked in `HARDWARE_TESTS.md`. Planned
+feature work and release-quality polish are tracked in `improvements.md`.
 
 ## Running
 
-Boot the DOS/65 image on the 6502PC (hardware or emulator) and run:
+Boot the DOS/65 disk image on the 6502PC or emulator and run:
 
-```
+```text
 WYRMHOLD
 ```
 
-## Source layout
+The title screen shows the current development version. Press a key to begin.
 
-| File           | Purpose                                                      |
-|----------------|--------------------------------------------------------------|
-| `wyrmhold.asm` | Entry point, title screen, main turn loop, win/lose, includes|
-| `defines.asm`  | System equates, color/tile constants, zero-page & game state |
-| `macro.asm`    | 16-bit helper macros and a `FARCALL` macro                   |
-| `tiles.asm`    | Custom 8x8 character-generator bitmaps (terrain/monsters)    |
-| `metatiles.asm` | 2x2 gameplay terrain, landmark, player and monster artwork  |
-| `video.asm`    | Video paging, frame/panel/viewport rendering, UI text output |
-| `world.asm`    | Overworld / town / dungeon map data and tile-property tables |
-| `rng.asm`      | Small xorshift pseudo-random generator                       |
-| `ui.asm`       | Message log, stat panel, prompts, decimal number printing    |
-| `entity.asm`   | Monster table, spawning and simple AI                        |
-| `player.asm`   | Player state and movement / map transitions                  |
-| `combat.asm`   | Bump-combat resolution, rewards and leveling                 |
-| `town.asm`     | Town interior and shop logic                                 |
-| `castle.asm`   | Castle audience chamber, ruler interaction and quest opening |
-| `shrine.asm`   | Sunken Shrine transition and Wyrm Key quest reward            |
-| `HARDWARE_TESTS.md` | Running real-hardware verification and balance backlog |
-| `tools/validate.py` | Static source, graphics allocation, map, and memory checks |
+## Source Layout
 
-The video and PSG access patterns follow the existing repo code
-(`software/speedscript/screen.asm` and `software/dbasic/ay38910.asm`), and the
-custom tiles use the character generator the way `V_PATTERN` does in
-`software/dbasic/screencmds.asm`.
-Tile bitmap sources use bit 7 for the left edge; the upload routine reverses
-each scanline for the video card's bit-0-left character generator.
+| File | Purpose |
+|------|---------|
+| `wyrmhold.asm` | Entry point, title screen, main loop, win/lose flow, includes |
+| `defines.asm` | System equates, colors, tile constants, zero-page, game state |
+| `macro.asm` | 16-bit helper macros and far-call helpers |
+| `sound.asm` | PSG setup, title theme, and sound effects |
+| `tiles.asm` | Custom 8x8 character-generator bitmap data |
+| `metatiles.asm` | 2x2 terrain, landmark, player, and monster artwork |
+| `video.asm` | Video paging, viewport rendering, panel rendering, text output |
+| `world.asm` | Overworld, town, dungeon, castle, shrine maps and tile tables |
+| `rng.asm` | Pseudo-random generator and title timing entropy |
+| `ui.asm` | Message log, stat panel, prompts, field guide, number printing |
+| `entity.asm` | Monster state, spawning, regional encounters, AI behavior |
+| `player.asm` | Player state, movement, map transitions, discoveries, rewards |
+| `combat.asm` | Bump combat, monster attacks, status effects, leveling, messages |
+| `town.asm` | Town interiors, shop menus, prices, rumor text |
+| `castle.asm` | Castle audience chamber and main quest progression |
+| `shrine.asm` | Sunken Shrine transition and Wyrm Key reward |
+| `title.asm` | Large title-screen glyph artwork |
+| `tools/validate.py` | Static project validator |
+| `HARDWARE_TESTS.md` | Running hardware verification and balance checklist |
+| `improvements.md` | Improvement roadmap and implementation notes |
+
+The video and PSG access patterns follow the established 6502PC code in this
+repository, especially the SpeedScript screen code and the dBASIC AY-3-8910
+examples. Tile bitmap sources use bit 7 for the left edge; the upload routine
+reverses each scanline for the video card's bit-0-left character generator.

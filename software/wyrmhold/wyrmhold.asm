@@ -190,6 +190,14 @@ game_loop:
         BNE     :+
         JMP     @use
 :
+        CMP     #'p'
+        BNE     :+
+        JMP     @potion
+:
+        CMP     #'P'
+        BNE     :+
+        JMP     @potion
+:
         CMP     #'?'
         BNE     :+
         JMP     @help
@@ -202,6 +210,8 @@ game_loop:
         BNE     :+
         JMP     @quit
 :
+        JSR     sfx_blocked
+        PRINTMSG_MSG bad_key
         JMP     @loop           ; unknown key
 
 @up:
@@ -226,7 +236,11 @@ game_loop:
         LDA     #1
         STA     guard_active
         STA     did_move
+        JSR     sfx_guard
         PRINTMSG_MSG m_guard
+        JMP     @doturn
+@potion:
+        JSR     drink_potion
 @doturn:
 ; if a turn was consumed, monsters and status effects act
         LDA     did_move
@@ -252,6 +266,7 @@ game_loop:
         JMP     @loop
 
 @help:
+        JSR     sfx_talk
         JSR     help_menu
         JSR     full_redraw
         JSR     msg_redraw
@@ -260,6 +275,7 @@ game_loop:
 @quit:
         JSR     confirm_quit
         BEQ     @doquit         ; Z=1 means Yes
+        PRINTMSG_MSG q_stay
         JMP     @loop
 @doquit:
         RTS
@@ -281,21 +297,41 @@ confirm_quit:
 ;==============================================================================
 victory:
         JSR     cls_vram
-        LDX     #20
-        LDY     #8
+        LDX     #32
+        LDY     #6
         JSR     locate
         LDA     #C_TITLE
         STA     CURCOLOR
         PRINTMSG win1
         LDX     #16
-        LDY     #10
+        LDY     #9
         JSR     locate
         LDA     #C_PANEL
         STA     CURCOLOR
         PRINTMSG win2
-        LDX     #18
-        LDY     #14
+        LDX     #19
+        LDY     #11
         JSR     locate
+        PRINTMSG win3
+        LDX     #13
+        LDY     #13
+        JSR     locate
+        PRINTMSG win4
+        LDX     #24
+        LDY     #16
+        JSR     locate
+        LDA     #COLOR(CO_BRTURQ, CO_BLACK)
+        STA     CURCOLOR
+        PRINTMSG win_credit1
+        LDX     #27
+        LDY     #17
+        JSR     locate
+        PRINTMSG win_credit2
+        LDX     #32
+        LDY     #20
+        JSR     locate
+        LDA     #C_PANEL
+        STA     CURCOLOR
         PRINTMSG anykey
         JSR     sfx_win
         JSR     getkey_block
@@ -318,22 +354,30 @@ game_over_common:
         STA     numarg
         STY     numarg+1
         JSR     cls_vram
-        LDX     #22
-        LDY     #8
+        LDX     #27
+        LDY     #6
         JSR     locate
         LDA     #COLOR(CO_BRRED, CO_BLACK)
         STA     CURCOLOR
         PRINTMSG over1
         LDX     #16
-        LDY     #10
+        LDY     #9
         JSR     locate
         LDA     #C_PANEL
         STA     CURCOLOR
         LDA     numarg
         LDY     numarg+1
         JSR     prmsg
-        LDX     #18
+        LDX     #21
+        LDY     #12
+        JSR     locate
+        PRINTMSG over2
+        LDX     #23
         LDY     #14
+        JSR     locate
+        PRINTMSG over3
+        LDX     #32
+        LDY     #18
         JSR     locate
         PRINTMSG anykey
         JSR     sfx_lose
@@ -373,24 +417,42 @@ ttl4:
         .BYTE   "+--------------------------------+",0
 ttl_by:
         .BYTE   "Answer the summons of Wyrmhold Castle",0
+ttl_version:
+        .BYTE   "Version 0.9-dev",0
 ttl_prompt:
         .BYTE   "Press any key to begin thy quest",0
 ttl_keys1:
         .BYTE   "Move: W A S D (or H J K L)   G: guard   T: use/shop",0
 ttl_keys2:
-        .BYTE   "Bump monsters to fight.  ?: help   Q: quit to DOS",0
+        .BYTE   "Bump monsters to fight.  P: potion   ?: help   Q: quit",0
 
 intro_msg:
         .BYTE   "Welcome to Wyrmhold. Seek the castle and speak with its ruler.",0
 q_quit:
         .BYTE   "Quit to DOS? (Y/N)",0
+q_stay:
+        .BYTE   "Adventure continues.",0
+bad_key:
+        .BYTE   "Press ? for help.",0
 
 win1:
         .BYTE   "*** VICTORY! ***",0
 win2:
         .BYTE   "King Aldren names thee Champion of Wyrmhold!",0
+win3:
+        .BYTE   "The dragon's shadow lifts from the vale.",0
+win4:
+        .BYTE   "Roads open. Bells answer from Eastmere to Valehaven.",0
+win_credit1:
+        .BYTE   "An original 6502PC adventure",0
+win_credit2:
+        .BYTE   "for DOS/65 and the AY-3-8910",0
 over1:
         .BYTE   "*** THOU HAST FALLEN ***",0
+over2:
+        .BYTE   "The wilds keep their secrets tonight.",0
+over3:
+        .BYTE   "A wiser champion may yet rise.",0
 go_hp:
         .BYTE   "Thy wounds were too grave.",0
 go_food:
@@ -438,6 +500,8 @@ pgold:
         .WORD   0
 pfood:
         .WORD   0
+ppotions:
+        .BYTE   0
 pweapon:
         .BYTE   0
 parmor:

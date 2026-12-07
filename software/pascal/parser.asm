@@ -71,6 +71,18 @@ compile_program:
         LDA     scratch
         STA     main_jmp_patch+1
         JSR     parse_block
+; A complete program ends at "END ." — anything else means parse_block
+; stopped early on a token it didn't recognise.  Report it instead of
+; silently emitting a program that does nothing.
+        LDA     tok_type
+        CMP     #TOK_DOT
+        BEQ     :+
+        LDA     #<err_unexpected
+        STA     tmp0
+        LDA     #>err_unexpected
+        STA     tmp0+1
+        JSR     compile_error
+:
 ; Emit HALT at end of main program
         JSR     patch_startup_chain_if_needed
         JSR     emit_HALT
@@ -2477,6 +2489,18 @@ parse_with_field_assign:
 ; If identifier is WRITE/WRITELN → built-in I/O
 ; ---------------------------------------------------------------------------
 parse_assign_or_call:
+; VAL / RANDOMIZE — exact-name matches via ident_is.
+        LDA     #<name_val
+        LDX     #>name_val
+        JSR     ident_is
+        BNE     :+
+        JMP     parse_builtin_val
+:       LDA     #<name_randomize
+        LDX     #>name_randomize
+        JSR     ident_is
+        BNE     :+
+        JMP     next_token              ; RANDOMIZE: consume, emit nothing
+:
 ; Dispatch built-in I/O procedures by length+initial letter.  RECORD/REPEAT
 ; are reserved keywords so they never reach this dispatch as identifiers.
 ;   len 3 : NEW
@@ -3160,6 +3184,11 @@ emit_console_read_arg:
         JSR     emit_READR
         JMP     emit_STIND
 :
+        CMP     #TY_STRING
+        BNE     :+
+        JSR     parse_arg_lvalue
+        JMP     emit_READS              ; READS stores the string ptr itself
+:
         CMP     #TY_CHAR
         BNE     @cra_int
         JSR     parse_arg_lvalue
@@ -3173,6 +3202,8 @@ emit_console_read_arg:
 ; parse_read_args — READ/READLN argument list.  Each argument must be a
 ; variable identifier. Console mode dispatches by target type:
 ;   CHAR    -> READC + STIND
+;   REAL    -> READR + STIND
+;   STRING  -> READS
 ;   default -> READI
 ; File mode still routes through FRDC / FRDS / FRDI based on target type.
 ; ---------------------------------------------------------------------------
@@ -4383,6 +4414,12 @@ parse_factor:
 ; (matching WRITE/READ handling in parse_assign_or_call).  All dispatch
 ; branches use JMPs because the target blocks are scattered too far for
 ; ±127 byte BEQ range.
+        LDA     #<name_random
+        LDX     #>name_random
+        JSR     ident_is
+        BNE     :+
+        JMP     parse_builtin_random
+:
         LDA     ident_buf
         CMP     #3
         BNE     @bi_dn3
@@ -4526,10 +4563,15 @@ parse_factor:
 ; if the following token is an identifier or keyword (e.g. J THEN).
         JSR     symtab_find
         BCS     @sym_ok
+        LDA     #<err_undef     ; undefined name in an expression
+        STA     tmp0
+        LDA     #>err_undef
+        STA     tmp0+1
+        JSR     compile_error
         JSR     next_token      ; consume ident
         LDA     #0
         STA     scratch
-        JSR     emit_LDCW       ; undefined: emit 0
+        JSR     emit_LDCW       ; undefined: emit 0 so parsing can continue
         LDA     #TY_INT
         STA     expr_type
         RTS
@@ -5123,3 +5165,85 @@ parse_builtin_false:
         LDA     #TY_BOOL
         STA     expr_type
         RTS
+
+; RANDOM(n) — INTEGER in 0..n-1.
+; RANDOM    — REAL in [0, 1)  (fixed-point scale 100: 0.00 .. 0.99),
+;             compiled as RANDOM(100) retyped to REAL.
+parse_builtin_random:
+        JSR     next_token              ; consume RANDOM
+        LDA     tok_type
+        CMP     #TOK_LPAREN
+        BNE     @rnd_real
+        JSR     next_token              ; consume '('
+        JSR     parse_expression        ; n
+        LDA     #TOK_RPAREN
+        JSR     parse_eat_token
+        JSR     emit_RAND
+        LDA     #TY_INT
+        BRA     @rnd_set
+@rnd_real:
+        LDA     #100
+        JSR     emit_LDCI
+        JSR     emit_RAND
+        LDA     #TY_REAL
+@rnd_set:
+        STA     expr_type
+        RTS
+
+; VAL(s, v, code) — convert string s to a number in v (INTEGER or REAL).
+; code := 0 on success, otherwise the 1-based position of the offending
+; character.  Emits: <s> &v &code OP_VAL <mode>.
+parse_builtin_val:
+        JSR     next_token              ; consume VAL
+        LDA     #TOK_LPAREN
+        JSR     parse_eat_token
+        JSR     parse_expression        ; string ptr
+        LDA     #TOK_COMMA
+        JSR     parse_eat_token
+; mode = 1 if the target variable is REAL, else 0
+        JSR     symtab_find
+        LDA     #0
+        BCC     @val_mode
+        LDY     #17
+        LDA     (tmp3),y                ; data type
+        CMP     #TY_REAL
+        BEQ     :+
+        LDA     #0
+        BRA     @val_mode
+:       LDA     #1
+@val_mode:
+        PHA
+        JSR     parse_arg_lvalue        ; &v
+        LDA     #TOK_COMMA
+        JSR     parse_eat_token
+        JSR     parse_arg_lvalue        ; &code
+        LDA     #TOK_RPAREN
+        JSR     parse_eat_token
+        PLA
+        JMP     emit_VAL
+
+; ident_is — compare ident_buf (length-prefixed) with the length-prefixed
+; name at A(lo)/X(hi).  Returns Z=1 on exact match.  Clobbers A,X,Y,tmp0.
+ident_is:
+        STA     tmp0
+        STX     tmp0+1
+        LDY     #0
+        LDA     (tmp0),y
+        TAX                             ; compare len+1 bytes (length + chars)
+@ii_loop:
+        LDA     (tmp0),y
+        CMP     ident_buf,y
+        BNE     @ii_done
+        INY
+        DEX
+        BPL     @ii_loop
+        LDA     #0                      ; match: Z=1
+@ii_done:
+        RTS
+
+name_val:
+        .BYTE   3, "VAL"
+name_random:
+        .BYTE   6, "RANDOM"
+name_randomize:
+        .BYTE   9, "RANDOMIZE"

@@ -360,12 +360,12 @@ render_view:
         ADC     #MG_TERRAIN_BASE
         STA     cnt0
         LDX     tgttile
-        LDA     tile_color,X
+        JSR     render_tile_color
         STA     cnt1
+        LDX     tgttile
 ; pick an alternate art variant for some cells so large regions of
-; one terrain don't show an obvious repeating grid. A terrain has a
-; variant iff tile_variant[code] != 0; we use it when the cheap
-; position hash (tgtx ^ tgty) bit0 is set.
+; one terrain don't show an obvious repeating grid. Variants are
+; position-stable so the map does not crawl during movement.
         LDA     tile_variant,X
         BEQ     @novar          ; this terrain has no variant
         LDA     tgtx
@@ -420,6 +420,27 @@ render_view:
         JSR     blit_entity_vram
 
         JMP     vid_exit
+
+;----------------------------------------------------------------
+; render_tile_color - choose the visible color for tile X.
+;   IN: X=tile code
+;  OUT: A=color byte
+;----------------------------------------------------------------
+render_tile_color:
+        LDA     loc
+        CMP     #LOC_TOWN
+        BNE     @base
+        LDA     town_id
+        CMP     #TOWN_VALEHAVEN
+        BEQ     @vale
+        LDA     eastmere_tile_color,X
+        RTS
+@vale:
+        LDA     valehaven_tile_color,X
+        RTS
+@base:
+        LDA     tile_color,X
+        RTS
 
 ;----------------------------------------------------------------
 ; draw_castle_ruler_vram - draw the ruler over the audience-room

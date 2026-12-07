@@ -8,6 +8,7 @@
 castle_use:
         JSR     ruler_adjacent
         BCS     @ruler
+        JSR     sfx_blocked
         PRINTMSG_MSG c_approach
         RTS
 @ruler:
@@ -21,6 +22,7 @@ castle_use:
         CMP     #QUEST_DRAGON_DEAD
         BEQ     @finale
 ; QUEST_DUNG_OPEN while the dragon still lives
+        JSR     sfx_talk
         PRINTMSG_MSG c_open
         RTS
 @commission:
@@ -31,6 +33,7 @@ castle_use:
         PRINTMSG_MSG c_commission2
         RTS
 @reminder:
+        JSR     sfx_talk
         PRINTMSG_MSG c_reminder1
         PRINTMSG_MSG c_reminder2
         RTS
@@ -98,9 +101,9 @@ ruler_adjacent:
 ; Audience chamber messages
 ;----------------------------------------------------------------
 m_castle:
-        .BYTE   "Wyrmhold Castle. Press T beside the ruler's throne.",0
+        .BYTE   "Wyrmhold Castle. Aldren holds court beyond the banners.",0
 c_approach:
-        .BYTE   "The ruler awaits upon the northern throne.",0
+        .BYTE   "Approach the northern throne to address King Aldren.",0
 c_commission1:
         .BYTE   "King Aldren: A wyrm stirs beneath the eastern peaks.",0
 c_commission2:

@@ -193,6 +193,144 @@ sfx_move:
         JSR     busywait
         JMP     psg_silence
 
+; sfx_guard - short steady brace tone
+sfx_guard:
+        SETW16  ptr, $0200
+        LDA     #8
+        STA     tmp0
+        JSR     tone_on
+        LDX     #3
+        JSR     busywait
+        JMP     psg_silence
+
+; sfx_guard_hit - clipped impact when a guarded blow lands
+sfx_guard_hit:
+        SETW16  ptr, $0180
+        LDA     #7
+        STA     tmp0
+        JSR     tone_on
+        LDX     #1
+        JSR     busywait
+        LDA     #6
+        LDY     #14
+        JSR     psgwr
+        LDA     #7
+        LDY     #%00110111
+        JSR     psgwr
+        LDA     #8
+        LDY     #5
+        JSR     psgwr
+        LDX     #1
+        JSR     busywait
+        JMP     psg_silence
+
+; sfx_talk - soft two-note prompt for town guidance
+sfx_talk:
+        SETW16  ptr, $0300
+        LDA     #5
+        STA     tmp0
+        JSR     tone_on
+        LDX     #1
+        JSR     busywait
+        SETW16  ptr, $0280
+        LDA     #5
+        STA     tmp0
+        JSR     tone_on
+        LDX     #1
+        JSR     busywait
+        JMP     psg_silence
+
+; sfx_ford - short splash for the reed ford shortcut
+sfx_ford:
+        LDA     #6
+        LDY     #12
+        JSR     psgwr
+        LDA     #7
+        LDY     #%00110111
+        JSR     psgwr
+        LDA     #8
+        LDY     #8
+        JSR     psgwr
+        LDX     #2
+        JSR     busywait
+        SETW16  ptr, $0260
+        LDA     #5
+        STA     tmp0
+        JSR     tone_on
+        LDX     #1
+        JSR     busywait
+        JMP     psg_silence
+
+; sfx_steal - quick sly dip for thief theft
+sfx_steal:
+        SETW16  ptr, $0180
+        LDA     #6
+        STA     tmp0
+        JSR     tone_on
+        LDX     #1
+        JSR     busywait
+        SETW16  ptr, $0240
+        LDA     #5
+        STA     tmp0
+        JSR     tone_on
+        LDX     #1
+        JSR     busywait
+        LDA     #6
+        LDY     #18
+        JSR     psgwr
+        LDA     #7
+        LDY     #%00110111
+        JSR     psgwr
+        LDA     #8
+        LDY     #7
+        JSR     psgwr
+        LDX     #1
+        JSR     busywait
+        JMP     psg_silence
+
+; sfx_regen - low rising pulse for troll regeneration
+sfx_regen:
+        SETW16  ptr, $0300
+        LDA     #7
+        STA     tmp0
+        JSR     tone_on
+        LDX     #1
+        JSR     busywait
+        SETW16  ptr, $0280
+        LDA     #8
+        STA     tmp0
+        JSR     tone_on
+        LDX     #1
+        JSR     busywait
+        SETW16  ptr, $0200
+        LDA     #9
+        STA     tmp0
+        JSR     tone_on
+        LDX     #1
+        JSR     busywait
+        JMP     psg_silence
+
+; sfx_wake - dry rattle for skeleton waking
+sfx_wake:
+        LDA     #6
+        LDY     #10
+        JSR     psgwr
+        LDA     #7
+        LDY     #%00110111
+        JSR     psgwr
+        LDA     #8
+        LDY     #7
+        JSR     psgwr
+        LDX     #1
+        JSR     busywait
+        SETW16  ptr, $01C0
+        LDA     #6
+        STA     tmp0
+        JSR     tone_on
+        LDX     #1
+        JSR     busywait
+        JMP     psg_silence
+
 ; sfx_blocked - low buzz (use noise)
 sfx_blocked:
         LDA     #6              ; noise period

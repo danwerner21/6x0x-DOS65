@@ -106,6 +106,13 @@ draw_title_scene:
         STA     CURCOLOR
         PRINTMSG ttl_by
 
+        LDX     #32
+        LDY     #11
+        JSR     locate
+        LDA     #COLOR(CO_BRWHITE, CO_BLACK)
+        STA     CURCOLOR
+        PRINTMSG ttl_version
+
         LDX     #23
         LDY     #18
         JSR     locate

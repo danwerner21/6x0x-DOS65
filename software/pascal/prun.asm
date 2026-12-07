@@ -11,6 +11,8 @@
 
 .PC02                                   ; enable 65C02 (BRA/PHX/PHY) for string built-ins
 
+PRUN_RT         = 1             ; iolib: console_read_line calls rt_wait_key (RNG stir)
+
         .include        "DEFINITIONS.ASM"
         .include        "ZEROPAGE.ASM"
 
@@ -2001,8 +2003,34 @@ read_seen_dot:
 read_save2:
         .RES    2
 
+; OP_READS ($87) — TOS = address of STRING variable.  Read a console line
+; (up to 255 chars) into FRDS_BUF as a length-prefixed string and store
+; the buffer pointer into the variable.  Like file READ of a STRING, the
+; buffer is shared: the next string READ overwrites it.
+op_READS:
+        JSR     pm_pop          ; &strvar → tmp1
+        STA     tmp1
+        LDA     scratch
+        STA     tmp1+1
+        LDA     #<(FRDS_BUF+1)
+        STA     tmp0
+        LDA     #>(FRDS_BUF+1)
+        STA     tmp0+1
+        LDX     #255
+        JSR     console_read_line ; Y = length
+        STY     FRDS_BUF
+        JSR     console_newline ; PEM CONIN echoes CR but no LF
+        LDY     #0
+        LDA     #<FRDS_BUF
+        STA     (tmp1),y
+        INY
+        LDA     #>FRDS_BUF
+        STA     (tmp1),y
+        JMP     prun_loop
+
 ; OP_READC ($86) — read char from console, push
 op_READC:
+        JSR     rt_wait_key     ; stir RNG while waiting for the key
         PEM     PEM_CONIN
         PHA
         LDA     #0
@@ -2365,6 +2393,225 @@ cat_s1len:     .RES 1
 cat_s2len:     .RES 1
 cat_dstoff:    .RES 1
 cat_save:      .RES 1
+
+; ---------------------------------------------------------------------------
+; Pseudo-random numbers — 16-bit xorshift (7,9,8), period 65535.
+; rand_seed must never be 0.  rt_wait_key steps the generator while waiting
+; for each console keystroke, so the sequence depends on the user's typing
+; speed after the first input.  RANDOMIZE compiles to nothing.
+; ---------------------------------------------------------------------------
+rand_seed:
+        .WORD   $ACE1
+
+; rand_step — advance rand_seed.  Clobbers A only.
+rand_step:
+        LDA     rand_seed+1
+        LSR
+        LDA     rand_seed
+        ROR
+        EOR     rand_seed+1
+        STA     rand_seed+1     ; high part of x ^= x << 7
+        ROR                     ; A = x >> 9 (low byte contributes high bit)
+        EOR     rand_seed
+        STA     rand_seed       ; x ^= x >> 9, low part of x ^= x << 7
+        EOR     rand_seed+1
+        STA     rand_seed+1     ; x ^= x << 8
+        RTS
+
+; rt_wait_key — block until a console key is ready, stirring the RNG while
+; waiting.  Called before every PEM CONIN.  Preserves Y.
+rt_wait_key:
+        PHY
+@wk_loop:
+        JSR     rand_step
+        LDX     #PEM_CONSTAT
+        JSR     PEM_ENTRY
+        CMP     #0
+        BEQ     @wk_loop
+        PLY
+        RTS
+
+; OP_RAND ($A7) — TOS=n → TOS = random integer 0..n-1 (0 if n <= 0)
+op_RAND:
+        JSR     pm_pop          ; n → tmp1 (divisor)
+        STA     tmp1
+        LDA     scratch
+        STA     tmp1+1
+        JSR     rand_step
+        LDA     tmp1+1
+        BMI     @rnd_zero       ; n < 0
+        ORA     tmp1
+        BEQ     @rnd_zero       ; n = 0
+        LDA     rand_seed
+        STA     tmp2
+        LDA     rand_seed+1
+        AND     #$7F            ; 15-bit non-negative value
+        STA     tmp2+1
+        JSR     udiv16          ; remainder in scratch/scratch+1
+        LDX     scratch+1
+        LDA     scratch
+        STX     scratch
+        JSR     pm_push
+        JMP     prun_loop
+@rnd_zero:
+        LDA     #0
+        STA     scratch
+        JSR     pm_push
+        JMP     prun_loop
+
+; OP_VAL ($A8) <mode> — NNOS=strptr, NOS=&var, TOS=&code.
+; Parses [blanks][+|-]digits (REAL mode: one optional '.', 2 frac digits
+; kept).  On success var := value, code := 0.  On failure var := 0 and
+; code := 1-based position of the offending character (len+1 if the
+; string ended before any digit).
+op_VAL:
+        JSR     pm_fetch_byte
+        STA     val_mode
+        JSR     pm_pop          ; &code
+        STA     val_code_ptr
+        LDA     scratch
+        STA     val_code_ptr+1
+        JSR     pm_pop          ; &var
+        STA     val_var_ptr
+        LDA     scratch
+        STA     val_var_ptr+1
+        JSR     pm_pop          ; string ptr → tmp3
+        STA     tmp3
+        LDA     scratch
+        STA     tmp3+1
+        LDY     #0
+        STY     tmp2
+        STY     tmp2+1
+        STY     val_neg
+        STY     val_ndig
+        STY     val_dot
+        STY     val_frac
+        LDA     (tmp3),y        ; length byte
+        STA     val_len
+        INY                     ; Y = 1-based character position
+@v_skip:
+        JSR     val_getc
+        BCS     @v_end          ; empty or all blanks → no digits → fail
+        CMP     #' '
+        BNE     @v_sign
+        INY
+        BRA     @v_skip
+@v_sign:
+        CMP     #'-'
+        BNE     @v_plus
+        INC     val_neg
+        BRA     @v_adv
+@v_plus:
+        CMP     #'+'
+        BNE     @v_loop
+@v_adv:
+        INY
+@v_loop:
+        JSR     val_getc
+        BCS     @v_end
+        CMP     #'.'
+        BNE     @v_digit
+        LDA     val_mode
+        BEQ     @v_fail         ; no '.' allowed for an INTEGER target
+        LDA     val_dot
+        BNE     @v_fail         ; second '.'
+        INC     val_dot
+        BRA     @v_next
+@v_digit:
+        CMP     #'0'
+        BCC     @v_fail
+        CMP     #'9'+1
+        BCS     @v_fail
+        STA     val_ndig        ; nonzero → at least one digit seen
+        LDX     val_dot
+        BEQ     @v_accum
+        LDX     val_frac
+        CPX     #2
+        BCS     @v_next         ; REAL keeps only 2 fractional digits
+        INC     val_frac
+@v_accum:
+        SEC
+        SBC     #'0'
+        JSR     accum_digit_tmp2 ; preserves Y and tmp3
+@v_next:
+        INY
+        BRA     @v_loop
+@v_end:
+        LDA     val_ndig
+        BEQ     @v_fail         ; ran out of string before any digit
+        LDA     val_mode
+        BEQ     @v_sgn
+        LDA     val_frac        ; REAL: scale to exactly 2 fractional digits
+        CMP     #2
+        BCS     @v_sgn
+        JSR     mul_tmp2_by10
+        LDA     val_frac
+        BNE     @v_sgn          ; had 1 frac digit → x10 only
+        JSR     mul_tmp2_by10   ; had 0 → x100
+@v_sgn:
+        LDA     val_neg
+        BEQ     @v_ok
+        JSR     neg_tmp2
+@v_ok:
+        LDA     #0
+        STA     val_code
+        BRA     @v_store
+@v_fail:
+        TYA
+        BNE     :+
+        DEY                     ; position wrapped past 255 → report 255
+:       STY     val_code
+        LDA     #0
+        STA     tmp2
+        STA     tmp2+1
+@v_store:
+        LDA     val_var_ptr
+        STA     tmp1
+        LDA     val_var_ptr+1
+        STA     tmp1+1
+        LDY     #0
+        LDA     tmp2
+        STA     (tmp1),y
+        INY
+        LDA     tmp2+1
+        STA     (tmp1),y
+        LDA     val_code_ptr
+        STA     tmp1
+        LDA     val_code_ptr+1
+        STA     tmp1+1
+        LDY     #0
+        LDA     val_code
+        STA     (tmp1),y
+        INY
+        LDA     #0
+        STA     (tmp1),y
+        JMP     prun_loop
+
+; val_getc — A = char at 1-based position Y of the VAL string (tmp3).
+; Carry set (no char) when Y = 0 (wrapped) or Y > length.
+val_getc:
+        CPY     #0
+        BEQ     @vg_end
+        CPY     val_len
+        BEQ     @vg_ok
+        BCS     @vg_end
+@vg_ok:
+        LDA     (tmp3),y
+        CLC
+        RTS
+@vg_end:
+        SEC
+        RTS
+
+val_mode:      .RES 1
+val_len:       .RES 1
+val_neg:       .RES 1
+val_ndig:      .RES 1
+val_dot:       .RES 1
+val_frac:      .RES 1
+val_code:      .RES 1
+val_var_ptr:   .RES 2
+val_code_ptr:  .RES 2
 
 ; OP_INSET ($A4) — NOS=elem, TOS=setmask → TOS=membership bool
 op_INSET:
@@ -3558,7 +3805,7 @@ dispatch_lo:
         .ENDREPEAT
 ; $80-$8F
         .BYTE   <op_WRITI, <op_WRITC, <op_WRITB, <op_WRITS
-        .BYTE   <op_WRITLN,<op_READI, <op_READC, <op_UNIMP
+        .BYTE   <op_WRITLN,<op_READI, <op_READC, <op_READS
         .BYTE   <op_WRITR, <op_READR
         .REPEAT 6
                 .BYTE   <op_UNIMP
@@ -3571,8 +3818,9 @@ dispatch_lo:
 ; $A0-$A3 string built-ins
         .BYTE   <op_LEN,   <op_POS,   <op_COPY,  <op_CONCAT
 ; $A4-$AF
-        .BYTE   <op_INSET, <op_MPR,   <op_DVR
-        .REPEAT 9
+        .BYTE   <op_INSET, <op_MPR,   <op_DVR,   <op_RAND    ; $A4-$A7
+        .BYTE   <op_VAL                                       ; $A8
+        .REPEAT 7
                 .BYTE   <op_UNIMP
         .ENDREPEAT
 ; $B0-$BF TEXT file I/O
@@ -3640,7 +3888,7 @@ dispatch_hi:
         .ENDREPEAT
 ; $80-$8F
         .BYTE   >op_WRITI, >op_WRITC, >op_WRITB, >op_WRITS
-        .BYTE   >op_WRITLN,>op_READI, >op_READC, >op_UNIMP
+        .BYTE   >op_WRITLN,>op_READI, >op_READC, >op_READS
         .BYTE   >op_WRITR, >op_READR
         .REPEAT 6
                 .BYTE   >op_UNIMP
@@ -3653,8 +3901,9 @@ dispatch_hi:
 ; $A0-$A3 string built-ins
         .BYTE   >op_LEN,   >op_POS,   >op_COPY,  >op_CONCAT
 ; $A4-$AF
-        .BYTE   >op_INSET, >op_MPR,   >op_DVR
-        .REPEAT 9
+        .BYTE   >op_INSET, >op_MPR,   >op_DVR,   >op_RAND    ; $A4-$A7
+        .BYTE   >op_VAL                                       ; $A8
+        .REPEAT 7
                 .BYTE   >op_UNIMP
         .ENDREPEAT
 ; $B0-$BF TEXT file I/O

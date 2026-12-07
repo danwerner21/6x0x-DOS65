@@ -134,6 +134,9 @@ console_read_line:
         STX     x_save
         LDY     #0
 @loop:
+.ifdef PRUN_RT
+        JSR     rt_wait_key     ; runtime only: stir RANDOM while idle
+.endif
         LDX     #PEM_CONIN
         JSR     PEM_ENTRY
         CMP     #$0D

@@ -204,6 +204,8 @@ next_token:
         BEQ     @nl
         CMP     #'{'            ; Pascal comment start
         BEQ     @comment
+        CMP     #'('            ; '(' or start of a (* ... *) comment
+        BEQ     @lparen
         JMP     @not_ws
 @ws:
         JSR     lexer_getc
@@ -220,13 +222,36 @@ next_token:
 @comment:
 ; skip { ... }
 @cloop:
-        JSR     lexer_getc
-        LDA     lex_char        ; PLY inside lexer_getc clobbers Z; reload to test EOF
+        JSR     comment_getc    ; A=lex_char, Z set at EOF
         BEQ     @eof
         CMP     #'}'
         BNE     @cloop
         JSR     lexer_getc
         BRA     @skip
+@lparen:
+; '(' — one char of lookahead decides between TOK_LPAREN and (* comment.
+; Like '<', the '(' is consumed here so lex_char already holds the next
+; character when we return TOK_LPAREN.
+        JSR     lexer_getc      ; consume '('
+        LDA     lex_char
+        CMP     #'*'
+        BEQ     @pcomment
+        LDA     #TOK_LPAREN
+        STA     tok_type
+        RTS
+@pcomment:
+; skip (* ... *).  "(*)" does not close the comment (standard Pascal).
+        JSR     comment_getc    ; step past the opening '*' / any non-'*'
+@pc_test:
+        LDA     lex_char
+        BEQ     @eof            ; unterminated comment
+        CMP     #'*'
+        BNE     @pcomment
+        JSR     comment_getc    ; look at the char after '*'
+        CMP     #')'
+        BNE     @pc_test        ; may be another '*', EOF, or ordinary text
+        JSR     lexer_getc      ; consume ')'
+        JMP     @skip
 @eof:
         LDA     #TOK_EOF
         STA     tok_type
@@ -545,6 +570,23 @@ lexer_getc:
         RTS
 
 ; ---------------------------------------------------------------------------
+; comment_getc — lexer_getc for use inside comments: counts LF so line
+; numbers in later error messages stay correct after multi-line comments.
+; Returns A = lex_char with Z set at EOF.
+; ---------------------------------------------------------------------------
+comment_getc:
+        JSR     lexer_getc
+        LDA     lex_char
+        CMP     #$0A
+        BNE     @cg_done
+        INC     lex_line
+        BNE     @cg_done
+        INC     lex_line+1
+@cg_done:
+        LDA     lex_char
+        RTS
+
+; ---------------------------------------------------------------------------
 ; lookup_keyword — check ident_buf against keyword_table
 ; Returns: A = keyword token code, or TOK_IDENT if not found
 ; ---------------------------------------------------------------------------
@@ -596,6 +638,8 @@ lookup_keyword:
 ; ---------------------------------------------------------------------------
 is_letter:
         LDA     lex_char
+        CMP     #'_'            ; must test first: '_' ($5F) lies between
+        BEQ     @yes            ; 'Z' and 'a', so the range checks reject it
         CMP     #'A'
         BCC     @no
         CMP     #'Z'+1
@@ -604,8 +648,6 @@ is_letter:
         BCC     @no
         CMP     #'z'+1
         BCC     @yes
-        CMP     #'_'
-        BEQ     @yes
 @no:
         CLC
         RTS

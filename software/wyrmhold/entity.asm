@@ -452,12 +452,12 @@ draw_dragon_telegraph_vram:
 ;   unoccupied.
 ;----------------------------------------------------------------
 mon_act:
+        INC     turn_phase
         LDA     loc
         CMP     #LOC_TOWN
         BNE     :+
         RTS                     ; safe in town
 :
-        INC     turn_phase
         LDX     #0
         STX     monidx
 @ma:
@@ -537,6 +537,7 @@ skeleton_act:
         LDX     monidx
         LDA     #1
         STA     mon_state,X
+        JSR     sfx_wake
         PRINTMSG_MSG m_skeleton_wakes
 @awake:
         JMP     mon_step_or_attack
@@ -567,6 +568,7 @@ troll_act:
         CMP     mtype_hp,Y
         BCS     @act
         INC     mon_hp,X
+        JSR     sfx_regen
         PRINTMSG_MSG m_troll_regens
 @act:
         JMP     mon_step_or_attack

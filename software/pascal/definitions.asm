@@ -129,6 +129,10 @@ OP_CONCAT       = $A3           ; NOS=s1, TOS=s2 -> TOS=result strptr
 OP_INSET        = $A4           ; NOS=elem, TOS=setmask -> TOS=membership bool
 OP_MPR          = $A5           ; real multiply (signed fixed-point, scale 100)
 OP_DVR          = $A6           ; real divide   (signed fixed-point, scale 100)
+OP_RAND         = $A7           ; TOS=n -> TOS=pseudo-random int 0..n-1 (0 if n<=0)
+OP_VAL          = $A8           ; mode byte follows (0=INTEGER, 1=REAL target)
+                                ; NNOS=strptr, NOS=&var, TOS=&code -> parse s into var;
+                                ; code := 0 on success, else 1-based index of bad char
 
 ; --- TEXT file I/O ---
 ; All file ops take a file-struct pointer (NOS / TOS).

@@ -521,6 +521,10 @@ emit_READC:
         LDA     #OP_READC
         JMP     emit_byte
 
+emit_READS:
+        LDA     #OP_READS
+        JMP     emit_byte
+
 ; --- Stack ---
 
 emit_DUP:
@@ -620,6 +624,20 @@ emit_COPY:
 
 emit_CONCAT:
         LDA     #OP_CONCAT
+        JMP     emit_byte
+
+; --- RANDOM / VAL ---
+
+emit_RAND:
+        LDA     #OP_RAND
+        JMP     emit_byte
+
+; emit_VAL — A = mode byte (0=INTEGER target, 1=REAL target)
+emit_VAL:
+        PHA
+        LDA     #OP_VAL
+        JSR     emit_byte
+        PLA
         JMP     emit_byte
 
 ; --- TEXT file I/O ---

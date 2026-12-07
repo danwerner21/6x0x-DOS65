@@ -3452,6 +3452,8 @@ Current file: dbasic.asm
 0017FE  3               ;	$1800-$1F7F	40/80 Color Page 1
 0017FE  3               ;	$2000-$277F	40/80 Text Page 2
 0017FE  3               ;	$2800-$2F7F	40/80 Color Page 2
+0017FE  3               ;	$3000-$377F	40/80 Color Multicolor Page 1
+0017FE  3               ;	$3800-$3F7F	40/80 Color Multicolor Page 2
 0017FE  3               ;	$2000-$5FFF	HIRES PAGE 1
 0017FE  3               ;	$6000-$8FFF	HIRES PAGE 2
 0017FE  3               ;	$2000-$BFFF	DOUBLE HIRES
@@ -3476,6 +3478,7 @@ Current file: dbasic.asm
 0017FE  3               VideoMixedMode  = $A00b
 0017FE  3               VideoQuadHires  = $A00c
 0017FE  3               VideoMonoHires  = $A00d
+0017FE  3               VideoMulticolor = $A00e
 0017FE  3               
 0017FE  3               CURX            = $0647         ; CURRENT CURSOR POSITION (MEMORY MAPPED)
 0017FE  3               CURY            = $0648
@@ -3702,6 +3705,8 @@ Current file: dbasic.asm
 0017FE  3               ;  TEXT MODE PARAMETERS
 0017FE  3               ;  0=40 COLUMNS
 0017FE  3               ;  1=80 COLUMNS
+0017FE  3               ;  2=40 COLUMNS Multicolor
+0017FE  3               ;  3=80 COLUMNS Multicolor
 0017FE  3               ;
 0017FE  3               ;  LORES MODE SECOND PARAMETER
 0017FE  3               ;  0=SINGLE LORES
@@ -3748,13 +3753,15 @@ Current file: dbasic.asm
 0017FE  3                       LDA     #$02
 0017FE  3                       STA     VideoLoresMode
 0017FE  3                       STA     VideoHiresMode
+0017FE  3                       LDA     #$02
+0017FE  3                       STA     VideoMulticolor
 0017FE  3                       JSR     PAGE_EXIT
 0017FE  3               
 0017FE  3                       JSR     LAB_1C01        ; GET THE SECOND PARAMETER (AFTER ',') OR SYN ERR
 0017FE  3                       JSR     LAB_GTBY        ; GET THE SECOND PARAMETER, RETURN IN X
 0017FE  3                       CPX     #$00
 0017FE  3                       BNE     SETUPMODE0_80
-0017FE  3               
+0017FE  3               SETUPMODE0_40:
 0017FE  3                       LDY     #$00+VIDEOBANK  ; AREA $0000-$0FFF
 0017FE  3                       JSR     PAGE_ENTER
 0017FE  3                       LDA     #$02
@@ -3766,6 +3773,9 @@ Current file: dbasic.asm
 0017FE  3                       STA     BVIDEOMODE
 0017FE  3                       JMP     SETUPMODE0_CLEAR
 0017FE  3               SETUPMODE0_80:
+0017FE  3                       CPX     #$01
+0017FE  3                       BNE     SETUPMODE0_40C
+0017FE  3               SETUPMODE0_80a:
 0017FE  3                       LDY     #$00+VIDEOBANK  ; AREA $0000-$0FFF
 0017FE  3                       JSR     PAGE_ENTER
 0017FE  3                       LDA     #$01
@@ -3778,6 +3788,22 @@ Current file: dbasic.asm
 0017FE  3               SETUPMODE0_CLEAR:
 0017FE  3                       JMP     V_SCNCLR
 0017FE  3                       RTS
+0017FE  3               SETUPMODE0_40C:
+0017FE  3                       CPX     #$02
+0017FE  3                       BNE     SETUPMODE0_80C
+0017FE  3                       LDY     #$00+VIDEOBANK  ; AREA $0000-$0FFF
+0017FE  3                       JSR     PAGE_ENTER
+0017FE  3                       LDA     #$01
+0017FE  3                       STA     VideoMulticolor
+0017FE  3                       JSR     PAGE_EXIT
+0017FE  3                       JMP     SETUPMODE0_40
+0017FE  3               SETUPMODE0_80C:
+0017FE  3                       LDY     #$00+VIDEOBANK  ; AREA $0000-$0FFF
+0017FE  3                       JSR     PAGE_ENTER
+0017FE  3                       LDA     #$01
+0017FE  3                       STA     VideoMulticolor
+0017FE  3                       JSR     PAGE_EXIT
+0017FE  3                       JMP     SETUPMODE0_80a
 0017FE  3               
 0017FE  3               SETUPMODE1:                     ; LORES MODE
 0017FE  3                       LDY     #$00+VIDEOBANK  ; AREA $0000-$0FFF

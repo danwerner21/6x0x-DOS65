@@ -1,0 +1,25 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. FORM.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. DOS65.
+       OBJECT-COMPUTER. DOS65.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       77  R PIC 99 VALUE 5.
+       77  NAM PIC X(10) VALUE "OLD".
+       77  AMT PIC 9(5) VALUE 123.
+       77  K PIC X.
+       PROCEDURE DIVISION.
+       START-UP.
+           DISPLAY (1, 1) ERASE.
+           DISPLAY (R, 10) "NAME:" (R + 1, 8) "AMOUNT:".
+           ACCEPT (R, 16) NAM WITH PROMPT.
+           ACCEPT (R + 1, 16) AMT UPDATE ON ESCAPE GO TO ESCD.
+           ACCEPT (10, 1) NAM PROMPT AUTO-SKIP.
+           ACCEPT-1-KEY (12, 1) K.
+           DISPLAY (14, 1) NAM "/" AMT "/" K.
+           STOP RUN.
+       ESCD.
+           DISPLAY (20, 1) "ESCAPED " NAM.
+           STOP RUN.

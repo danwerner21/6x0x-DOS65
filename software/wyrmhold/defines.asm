@@ -101,9 +101,23 @@ C_BREATH        = COLOR(CO_BRYELLOW,CO_RED)
 C_BORDER        = COLOR(CO_BRTURQ,  CO_BLACK)
 C_PANEL         = COLOR(CO_BRWHITE, CO_BLACK)
 C_PANELHDR      = COLOR(CO_BRYELLOW,CO_BLUE)
+C_STATUSWARN    = COLOR(CO_BRYELLOW,CO_BLACK)
 C_MSG           = COLOR(CO_BRWHITE, CO_BLACK)
 C_TITLE         = COLOR(CO_BRYELLOW,CO_BLACK)
 C_BLANK         = COLOR(CO_GREY,    CO_BLACK)
+
+; town-specific map palettes.  These recolor shared interior tiles so the
+; two towns feel different without needing more permanent glyphs.
+C_EAST_FLOOR    = COLOR(CO_BRYELLOW,CO_BLACK)
+C_EAST_WALL     = COLOR(CO_BRWHITE, CO_BLUE)
+C_EAST_WATER    = COLOR(CO_BRTURQ,  CO_BLUE)
+C_EAST_SHOP     = COLOR(CO_BRYELLOW,CO_RED)
+C_EAST_EXIT     = COLOR(CO_BLACK,   CO_BRYELLOW)
+C_VALE_FLOOR    = COLOR(CO_BRGREEN, CO_BLACK)
+C_VALE_WALL     = COLOR(CO_BRWHITE, CO_GREY)
+C_VALE_WATER    = COLOR(CO_BRTURQ,  CO_BLACK)
+C_VALE_SHOP     = COLOR(CO_BRYELLOW,CO_GREEN)
+C_VALE_EXIT     = COLOR(CO_BLACK,   CO_BRGREEN)
 
 ; shop panel colors (blue panel with bright text)
 C_SHOPBG        = COLOR(CO_BRWHITE, CO_BLUE)
@@ -302,6 +316,10 @@ EASTMERE_X      = 53
 EASTMERE_Y      = 7
 VALEHAVEN_X     = 28
 VALEHAVEN_Y     = 39
+CASTLE_SITE_X   = 32
+CASTLE_SITE_Y   = 13
+DRAGON_SITE_X   = 28
+DRAGON_SITE_Y   = 28
 
 ; overworld regions, selected by latitude
 REGION_NORTHREACH = 0          ; rows 0..20
@@ -329,6 +347,20 @@ SHORTCUT_B_X     = 32          ; risky reed ford, east endpoint
 SHORTCUT_B_Y     = 59
 SHORTCUT_HP_COST = 6
 SHORTCUT_FOOD_COST = 20
+
+; chest reward table types
+REWARD_GOLD     = 0
+REWARD_FOOD     = 1
+REWARD_HEAL     = 2
+REWARD_XP       = 3
+REWARD_CURE     = 4
+REWARD_EQUIP    = 5
+REWARD_POTION   = 6
+REWARD_TABLE_SIZE = 9
+POTION_HEAL     = 20
+POTION_MAX      = 9
+FOOD_LOW_THRESHOLD = 25
+HP_LOW_THRESHOLD = 10
 
 ; opening quest progression
 QUEST_NONE      = 0             ; seek the castle and speak with the ruler

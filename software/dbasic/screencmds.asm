@@ -27,6 +27,8 @@
 ;	$1800-$1F7F	40/80 Color Page 1
 ;	$2000-$277F	40/80 Text Page 2
 ;	$2800-$2F7F	40/80 Color Page 2
+;	$3000-$377F	40/80 Color Multicolor Page 1
+;	$3800-$3F7F	40/80 Color Multicolor Page 2
 ;	$2000-$5FFF	HIRES PAGE 1
 ;	$6000-$8FFF	HIRES PAGE 2
 ;	$2000-$BFFF	DOUBLE HIRES
@@ -51,6 +53,7 @@ Video80col      = $A00A
 VideoMixedMode  = $A00b
 VideoQuadHires  = $A00c
 VideoMonoHires  = $A00d
+VideoMulticolor = $A00e
 
 CURX            = $0647         ; CURRENT CURSOR POSITION (MEMORY MAPPED)
 CURY            = $0648
@@ -277,6 +280,8 @@ V_SPOKE:
 ;  TEXT MODE PARAMETERS
 ;  0=40 COLUMNS
 ;  1=80 COLUMNS
+;  2=40 COLUMNS Multicolor
+;  3=80 COLUMNS Multicolor
 ;
 ;  LORES MODE SECOND PARAMETER
 ;  0=SINGLE LORES
@@ -323,13 +328,15 @@ SETUPMODE0:                     ; TEXT MODE
         LDA     #$02
         STA     VideoLoresMode
         STA     VideoHiresMode
+        LDA     #$02
+        STA     VideoMulticolor
         JSR     PAGE_EXIT
 
         JSR     LAB_1C01        ; GET THE SECOND PARAMETER (AFTER ',') OR SYN ERR
         JSR     LAB_GTBY        ; GET THE SECOND PARAMETER, RETURN IN X
         CPX     #$00
         BNE     SETUPMODE0_80
-
+SETUPMODE0_40:
         LDY     #$00+VIDEOBANK  ; AREA $0000-$0FFF
         JSR     PAGE_ENTER
         LDA     #$02
@@ -341,6 +348,9 @@ SETUPMODE0:                     ; TEXT MODE
         STA     BVIDEOMODE
         JMP     SETUPMODE0_CLEAR
 SETUPMODE0_80:
+        CPX     #$01
+        BNE     SETUPMODE0_40C
+SETUPMODE0_80a:
         LDY     #$00+VIDEOBANK  ; AREA $0000-$0FFF
         JSR     PAGE_ENTER
         LDA     #$01
@@ -353,6 +363,22 @@ SETUPMODE0_80:
 SETUPMODE0_CLEAR:
         JMP     V_SCNCLR
         RTS
+SETUPMODE0_40C:
+        CPX     #$02
+        BNE     SETUPMODE0_80C
+        LDY     #$00+VIDEOBANK  ; AREA $0000-$0FFF
+        JSR     PAGE_ENTER
+        LDA     #$01
+        STA     VideoMulticolor
+        JSR     PAGE_EXIT
+        JMP     SETUPMODE0_40
+SETUPMODE0_80C:
+        LDY     #$00+VIDEOBANK  ; AREA $0000-$0FFF
+        JSR     PAGE_ENTER
+        LDA     #$01
+        STA     VideoMulticolor
+        JSR     PAGE_EXIT
+        JMP     SETUPMODE0_80a
 
 SETUPMODE1:                     ; LORES MODE
         LDY     #$00+VIDEOBANK  ; AREA $0000-$0FFF

@@ -420,6 +420,11 @@ monster_attacks_player:
         PRINTMSG_MSG m_poisoned
         RTS
 @normal_sfx:
+        LDA     guard_active
+        BEQ     @hurt_sfx
+        JSR     sfx_guard_hit
+        RTS
+@hurt_sfx:
         JSR     sfx_hurt
         RTS
 
@@ -463,7 +468,7 @@ thief_steals_player:
         LDY     #>c_goldflees
         JSR     mb_str
         JSR     mb_flush
-        JSR     sfx_blocked
+        JSR     sfx_steal
         RTS
 
 ;----------------------------------------------------------------
@@ -576,8 +581,22 @@ c_levelup:
 ;----------------------------------------------------------------
 m_blocked:
         .BYTE   "Blocked!",0
-m_treasure:
-        .BYTE   "You found gold in a chest!",0
+m_treasure_gold:
+        .BYTE   "The chest holds a purse of gold.",0
+m_treasure_food:
+        .BYTE   "The chest holds preserved provisions.",0
+m_treasure_heal:
+        .BYTE   "A healing draught restores thy wounds.",0
+m_treasure_xp:
+        .BYTE   "Old charts reveal useful lore.",0
+m_treasure_cure:
+        .BYTE   "A saint's cordial restores thee fully.",0
+m_treasure_potion:
+        .BYTE   "The chest holds a healing potion.",0
+m_treasure_weapon:
+        .BYTE   "A hidden armory improves thy weapon.",0
+m_treasure_armor:
+        .BYTE   "A hidden armory improves thy armor.",0
 m_eastmere:
         .BYTE   "Eastmere. Its outfitter offers the realm's best equipment.",0
 m_valehaven:
@@ -608,6 +627,12 @@ m_troll_regens:
         .BYTE   "The Troll's wounds begin to knit.",0
 m_guard:
         .BYTE   "You brace for the enemy's next attack.",0
+m_no_potion:
+        .BYTE   "You have no healing potions.",0
+m_potion_unused:
+        .BYTE   "No potion is needed right now.",0
+m_potion_drink:
+        .BYTE   "You drink a healing potion.",0
 m_critical:
         .BYTE   "Critical strike!",0
 m_high_ground:

@@ -125,7 +125,7 @@ The `PROGRAM` header and the final `END.` (with a period) are required. Sections
 
 **Case sensitivity:** Keywords and identifiers are case-insensitive. `begin`, `BEGIN`, and `Begin` are all equivalent.
 
-**Comments:** Use curly braces: `{ this is a comment }`. Comments may span multiple lines.
+**Comments:** Use curly braces `{ this is a comment }` or `(* this is a comment *)`. Comments may span multiple lines. A comment closes only with its own kind of terminator (`}` or `*)`).
 
 ---
 
@@ -672,7 +672,7 @@ Supported variable types: `INTEGER`, `REAL`, `CHAR`, `STRING`.
 
 `INTEGER` input skips leading whitespace and reads digits (with optional leading `-`).
 `CHAR` input reads the next character including whitespace.
-`STRING` input reads up to a newline.
+`STRING` input reads up to a newline (max 255 characters). All string reads (console and file) share one buffer, so a later string `READ` replaces the text of an earlier one. Copy it first (e.g. `S2 := COPY(S, 1, LENGTH(S))`) if you need to keep it.
 
 #### String Built-ins
 
@@ -684,6 +684,24 @@ CONCAT(s1, s2, ...) { string: concatenation of all arguments }
 ```
 
 `COPY` and `CONCAT` may also be written using the `+` operator on strings.
+
+#### Conversion
+
+```pascal
+VAL(s, v, code)     { convert string s to a number in variable v }
+```
+
+`v` may be an `INTEGER` or `REAL` variable. Leading blanks and a `+`/`-` sign are allowed. A `REAL` target also accepts one decimal point; digits past the second decimal place are ignored. On success `code` is set to 0. On failure `v` is set to 0 and `code` is set to the 1-based position of the first bad character (or `LENGTH(s)+1` if the string ended before any digit). Overflow is not detected.
+
+#### Random Numbers
+
+```pascal
+RANDOM(n)           { integer: pseudo-random value 0..n-1 (0 if n <= 0) }
+RANDOM              { real: pseudo-random value 0.00..0.99 }
+RANDOMIZE;          { accepted for compatibility; see below }
+```
+
+The generator is a 16-bit xorshift. It starts from the same seed on every run, but it keeps advancing while the program waits for keyboard input, so the sequence becomes unpredictable after the first console read. `RANDOMIZE` compiles to nothing.
 
 #### Heap Allocation
 
