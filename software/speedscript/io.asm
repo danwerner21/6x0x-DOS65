@@ -432,6 +432,7 @@ savefn:
 @sfnret:
         RTS
 
+.ifndef ANSI    ; ANSI build: catalog is in screen_ansi.asm
 ;--------------------------------------------------------------
 ; catalog: Display disk directory in 5-column layout.
 ; Uses direct video writes so text memory is untouched.
@@ -658,6 +659,7 @@ catalog:
         .ASCIIZ "No files found"
 @donemsg:
         .ASCIIZ "Press any key to return"
+.endif
 
 ;--------------------------------------------------------------
 ; print: Print formatted document to list device (printer).

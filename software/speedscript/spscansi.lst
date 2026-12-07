@@ -1,0 +1,4162 @@
+ca65 V2.18 - Ubuntu 2.19-1
+Main file   : spsc.asm
+Current file: spsc.asm
+
+000000r 1               ;__SpeedScript_________________________________________________________________
+000000r 1               ;
+000000r 1               ; SpeedScript 3.1 by Charles Brannon
+000000r 1               ; published in Compute Magazine for various 8-bit computers.
+000000r 1               ; This project is a port of the Commodore 64 version of SpeedScript
+000000r 1               ; to the 6502PC running DOS/65 with the memory mapped video card.
+000000r 1               ;
+000000r 1               ;______________________________________________________________________________
+000000r 1                       .PSC02
+000000r 1               
+000000r 1                       .SEGMENT "TEA"
+000000r 1                       .ORG    $0800
+000800  1               
+000800  1                       .INCLUDE "macro.asm"
+000800  2               ; some macros
+000800  2                       .macro COPY16  src, dst
+000800  2                       LDA     src
+000800  2                       STA     dst
+000800  2                       LDA     src+1
+000800  2                       STA     dst+1
+000800  2                       .endmacro
+000800  2               
+000800  2                       .macro COPY162  src, dst, dst2
+000800  2                       LDA     src
+000800  2                       STA     dst
+000800  2                       STA     dst2
+000800  2                       LDA     src+1
+000800  2                       STA     dst+1
+000800  2                       STA     dst2+1
+000800  2                       .endmacro
+000800  2               
+000800  2               
+000800  2                       .macro ADD16   left,right
+000800  2                       CLC
+000800  2                       LDA     left
+000800  2                       ADC     right
+000800  2                       STA     left
+000800  2                       LDA     left+1
+000800  2                       ADC     right+1
+000800  2                       STA     left+1
+000800  2                       .endmacro
+000800  2               
+000800  2               ;Compares two 16-bit values, and sets the C and Z flags the
+000800  2               ;same as a LDA and CMP;instruction would for 8-bit addresses.
+000800  2                       .macro COMP16  left,right
+000800  2                       SEC
+000800  2                       LDA     left
+000800  2                       SBC     right
+000800  2                       STA     temp
+000800  2                       LDA     left+1
+000800  2                       SBC     right+1
+000800  2                       ORA     temp
+000800  2                       .endmacro
+000800  2               
+000800  2               ; Compares two 16-bit values but only affects the C flag.
+000800  2                       .macro COMPC16 left,right
+000800  2                       SEC
+000800  2                       LDA     left
+000800  2                       SBC     right
+000800  2                       LDA     left+1
+000800  2                       SBC     right+1
+000800  2                       .endmacro
+000800  2               
+000800  2               ;  sub16 left,right       :  left - right -> left
+000800  2               ;  sub16 left,right,dst   : left - right -> dst
+000800  2                       .macro SUB16   left,right
+000800  2                       SEC
+000800  2                       LDA     left
+000800  2                       SBC     right
+000800  2                       STA     left
+000800  2                       LDA     left+1
+000800  2                       SBC     right+1
+000800  2                       STA     left+1
+000800  2                       .endmacro
+000800  2               
+000800  2                       .macro SUB162   left,right,dst
+000800  2                       SEC
+000800  2                       LDA     left
+000800  2                       SBC     right
+000800  2                       STA     dst
+000800  2                       LDA     left+1
+000800  2                       SBC     right+1
+000800  2                       STA     dst+1
+000800  2                       .endmacro
+000800  2               
+000800  2               ; Subtract an 8-bit value from a 16-bit one
+000800  2                       .macro  SUB8    left,right
+000800  2                       SEC
+000800  2                       LDA     left
+000800  2                       SBC     right
+000800  2                       STA     left
+000800  2                       LDA     left+1
+000800  2                       SBC     #0
+000800  2                       STA     left+1
+000800  2                       .endmacro
+000800  2               
+000800  2               
+000800  2                       .macro  SUB82    left,right,dst
+000800  2                       SEC
+000800  2                       LDA     left
+000800  2                       SBC     right
+000800  2                       STA     dst
+000800  2                       LDA     left+1
+000800  2                       SBC     #0
+000800  2                       STA     dst+1
+000800  2                       .endmacro
+000800  2               
+000800  2                       .macro  SUB83    left,right,dst,dst2
+000800  2                       SEC
+000800  2                       LDA     left
+000800  2                       SBC     right
+000800  2                       STA     dst
+000800  2                       STA     dst2
+000800  2                       LDA     left+1
+000800  2                       SBC     #0
+000800  2                       STA     dst+1
+000800  2                       STA     dst2+1
+000800  2                       .endmacro
+000800  2               
+000800  2                       .macro PRINTMESSAGE message
+000800  2                       LDA     #<message
+000800  2                       LDY     #>message
+000800  2                       JSR     PRMSG
+000800  2                       .endmacro
+000800  2               
+000800  2                       .macro  TOPPRINTMESSAGE message
+000800  2                       JSR     topclr
+000800  2                       PRINTMESSAGE message
+000800  2                       .endmacro
+000800  2               
+000800  2               ;Display a 16-bit integer from the A and X registers
+000800  2               ;in decimal using CHROUT.
+000800  2                       .macro         DISPLAY_NUMBER
+000800  2                       JSR     displaynum
+000800  2                       .endmacro
+000800  2               
+000800  2               ;TODO: DOS/65 has no modifier key state register.
+000800  2               ; For now, always branch (shift/ctrl combos disabled).
+000800  2                       .macro   B_UNLESS_SHIFT_CTRL addr
+000800  2                       JMP     addr
+000800  2                       .endmacro
+000800  2               
+000800  2                       .macro        B_UNLESS_SHIFT addr
+000800  2                       JMP     addr
+000800  2                       .endmacro
+000800  2               
+000800  2                       .MACRO  B_IF_PUNCT dst
+000800  2                       CMP     #'.'
+000800  2                       BEQ     dst
+000800  2                       CMP     #'!'
+000800  2                       BEQ     dst
+000800  2                       CMP     #'?'
+000800  2                       BEQ     dst
+000800  2                       .ENDMACRO
+000800  2               
+000800  2                       .macro        PRCODE  dst
+000800  2                       JSR     aschex
+000800  2                       STA     dst
+000800  2                       .endmacro
+000800  2                       .macro  PRCODE16 dst
+000800  2                       PRCODE  dst
+000800  2                       LDA     hex+1
+000800  2                       STA     dst+1
+000800  2                       .endmacro
+000800  2               
+000800  2                       .macro  RVS_TEXT text
+000800  2                       .BYTE   $12
+000800  2                       .BYTE   text
+000800  2                       .BYTE   $92
+000800  2                       .endmacro
+000800  2               
+000800  1                       .INCLUDE "defines.asm"
+000800  2               
+000800  2               ; DOS/65 system entry points
+000800  2               DFLFCB          = $107          ;DEFAULT FCB
+000800  2               PEM             = $103          ;PEM ENTRY
+000800  2               BOOT            = $100          ;WARM BOOT
+000800  2               
+000800  2               CURX            = $0647         ; CURRENT CURSOR POSITION (MEMORY MAPPED)
+000800  2               CURY            = $0648
+000800  2               SHOWCRSR        = $0649         ; SHOW CURSOR (1-YES, 0-NO) (MEMORY MAPPED)
+000800  2               CURCOLOR        = $064A         ; CURRENT PRINT COLOR (MEMORY MAPPED)
+000800  2               CSRCOLOR        = $064B         ; CURRENT CURSOR COLOR (MEMORY MAPPED)
+000800  2               BVIDEOMODE      = $064C         ; CURRENT VIDEO MODE (MEMORY MAPPED) 00=40 COL, 01=80 COL
+000800  2               
+000800  2               
+000800  2               ; DO_FARCALL dispatch vector
+000800  2               DO_FARCALL      = $FFF0
+000800  2               farfunct        = $32           ;zero-page: FARCALL function number
+000800  2               
+000800  2               ; MMU / video paging (6502PC hardware)
+000800  2               SETPAGE         = $FFF6         ;configure MMU mapping (A=task, X=bank, Y=page)
+000800  2               VIDEOBANK       = $F8           ;base physical page for video RAM
+000800  2               PC6502_ACT_TASK = $EFE0        ;MMU active task register (write-only)
+000800  2               VIDTEXT_PAGE    = $01+VIDEOBANK ;physical page for text page 1 chars ($F9)
+000800  2               
+000800  2               ; FARCALL function numbers
+000800  2               FC_CHROUT       = 19            ;output character (A=char)
+000800  2               FC_CHRIN        = 20            ;read keyboard (returns A=key or $FF)
+000800  2               FC_LOCATE       = 37            ;set cursor position (X=col, Y=row)
+000800  2               FC_SCNCLR       = 38            ;clear screen
+000800  2               FC_SETMODE      = 57            ;set screen mode
+000800  2               FC_COLOR        = 39            ;set color (X=fg|bg, Y=cursor_fg|bg)
+000800  2               FC_SCROLLDN     = 56            ;scroll screen down
+000800  2               FC_PAINTCSR     = 58            ;paint cursor at current position
+000800  2               FC_UNPAINTCSR   = 59            ;unpaint/hide cursor
+000800  2               
+000800  2               ; memory map
+000800  2               TEXEND_INIT     = $9000
+000800  2               TEXBUF_INIT     = $A000
+000800  2               BUFEND_INIT     = $B800
+000800  2               
+000800  2               INSCOLOR        = $7C
+000800  2               TOPCOLOR        = $7B
+000800  2               CRCOLOR         = $E1
+000800  2               SCNCOLOR        = $1E
+000800  2               
+000800  2               DEFAULT_DEVICE  = 1
+000800  2               
+000800  2               ; constants
+000800  2               space           = 32
+000800  2               BLINK_DELAY     = $60           ;cursor blink speed (higher=slower)
+000800  2               
+000800  2               ; Screen state variables - relocated from C64 KERNAL addresses
+000800  2               ; to safe zero-page locations
+000800  2               COLUMNS         = $50
+000800  2               ROWS            = $51
+000800  2               CURRENT_COLUMN  = $52
+000800  2               QUOTE_MODE      = $53
+000800  2               INSERT_MODE     = $54
+000800  2               
+000800  2               ;Locations used by high-speed memory
+000800  2               ;move routines:
+000800  2               
+000800  2               froml           = $55
+000800  2               fromh           = $56
+000800  2               destl           = $57
+000800  2               desth           = $58
+000800  2               llen            = $59
+000800  2               hlen            = $5A
+000800  2               
+000800  2               ;curr: Position of cursor within text
+000800  2               ;memory. scr: used by the refresh
+000800  2               ;routine.
+000800  2               
+000800  2               curr            = $61
+000800  2               
+000800  2               ;tex: An alternate location used in tan-
+000800  2               ;dem with curr. COLR is used by RE-
+000800  2               ;FRESH. temp is used throughout as a
+000800  2               ;reusable scratchpad pointer. INDIR is
+000800  2               ;also a reusable indirect pointer.
+000800  2               ;UNDERCURS stores the value of the
+000800  2               ;character highlighted by the cursor.
+000800  2               
+000800  2               tex             = $FB
+000800  2               temp            = $5E
+000800  2               indir           = $FD
+000800  2               UNDERCURS       = $FA
+000800  2               
+000800  2               ;RETCHAR is the screen-
+000800  2               ;code value of the return mark (a left-
+000800  2               ;pointing arrow).
+000800  2               
+000800  2               retchar         = 31
+000800  2               
+000800  2               ; refresh routine state
+000800  2               scrrow          = $5B           ; current screen row during refresh
+000800  2               csrcol          = $5C           ; cursor column found during refresh
+000800  2               csrrow          = $5D           ; cursor row found during refresh
+000800  2               
+000800  1               
+000800  1               BEGIN:
+000800  1  20 5C 13             JSR     INIT
+000803  1  20 EE 08             JSR     erase
+000806  1  20 A1 13             JSR     INIT2
+000809  1  4C 3F 09             JMP     main
+00080C  1               
+00080C  1               ;UMOVE is a high-speed memory move
+00080C  1               ;routine. It gets its speed from self-
+00080C  1               ;modifying code (the $0000's at
+00080C  1               ;MOVLOOP are replaced by actual ad-
+00080C  1               ;dresses when UMOVE is called). Some
+00080C  1               ;assemblers may assemble this as a
+00080C  1               ;zero-page mode, so you may want to
+00080C  1               ;change the $0000's to $FFFF's. UMOVE
+00080C  1               ;is used to move an overlapping range
+00080C  1               ;of memory upward, so it is used to de-
+00080C  1               ;lete. Set froml/fromh to point to
+00080C  1               ;the source area of memory,
+00080C  1               ;destl/desth to point to the destina-
+00080C  1               ;tion, and llen/hlen to hold the
+00080C  1               ;length of the area being moved.
+00080C  1               
+00080C  1               umove:
+00080C  1  A5 55                LDA     froml
+00080E  1  8D 2C 08             STA     MOVLOOP+1
+000811  1  A5 56                LDA     fromh
+000813  1  8D 2D 08             STA     MOVLOOP+2
+000816  1  A5 57                LDA     destl
+000818  1  8D 2F 08             STA     MOVLOOP+4
+00081B  1  A5 58                LDA     desth
+00081D  1  8D 30 08             STA     MOVLOOP+5
+000820  1  A6 5A                LDX     hlen
+000822  1  F0 20                BEQ     SKIPMOV
+000824  1               MOV1:
+000824  1  A9 00                LDA     #0
+000826  1               MOV2:
+000826  1  8D CA 1F             STA     endpos
+000829  1  A0 00                LDY     #0
+00082B  1               MOVLOOP:
+00082B  1  B9 00 00             LDA     $0000,Y
+00082E  1  99 00 00             STA     $0000,Y
+000831  1  C8                   INY
+000832  1  CC CA 1F             CPY     endpos
+000835  1  D0 F4                BNE     MOVLOOP
+000837  1  EE 2D 08             INC     MOVLOOP+2
+00083A  1  EE 30 08             INC     MOVLOOP+5
+00083D  1  E0 00                CPX     #0
+00083F  1  F0 07                BEQ     OUT
+000841  1  CA                   DEX
+000842  1  D0 E0                BNE     MOV1
+000844  1               SKIPMOV:
+000844  1  A5 59                LDA     llen
+000846  1  D0 DE                BNE     MOV2
+000848  1               OUT:
+000848  1  60                   RTS
+000849  1               ;DMOVE uses the same variables as UMOVE, but is used to move an
+000849  1               ;overlapping block of memory down ward, so it is used to insert. If the block
+000849  1               ;of memory to be moved does not overlap the destination area, then either
+000849  1               ;routine can be used.
+000849  1               dmove:
+000849  1  A5 5A                LDA     hlen
+00084B  1  AA                   TAX
+00084C  1  05 59                ORA     llen
+00084E  1  D0 01                BNE     NOTNULL
+000850  1  60                   RTS
+000851  1               NOTNULL:
+000851  1  18                   CLC
+000852  1  8A                   TXA
+000853  1  65 56                ADC     fromh
+000855  1  8D 74 08             STA     DMOVLOOP+2
+000858  1  A5 55                LDA     froml
+00085A  1  8D 73 08             STA     DMOVLOOP+1
+00085D  1  18                   CLC
+00085E  1  8A                   TXA
+00085F  1  65 58                ADC     desth
+000861  1  8D 77 08             STA     DMOVLOOP+5
+000864  1  A5 57                LDA     destl
+000866  1  8D 76 08             STA     DMOVLOOP+4
+000869  1  E8                   INX
+00086A  1  A4 59                LDY     llen
+00086C  1  D0 04                BNE     DMOVLOOP
+00086E  1  F0 0D                BEQ     SKIPDMOV
+000870  1               DMOV1:
+000870  1  A0 FF                LDY     #255
+000872  1               DMOVLOOP:
+000872  1  B9 00 00             LDA     $0000,Y
+000875  1  99 00 00             STA     $0000,Y
+000878  1  88                   DEY
+000879  1  C0 FF                CPY     #255
+00087B  1  D0 F5                BNE     DMOVLOOP
+00087D  1               SKIPDMOV:
+00087D  1  CE 74 08             DEC     DMOVLOOP+2
+000880  1  CE 77 08             DEC     DMOVLOOP+5
+000883  1  CA                   DEX
+000884  1  D0 EA                BNE     DMOV1
+000886  1  60                   RTS
+000887  1               
+000887  1               ; displaynum replaces the call to BASIC $BCDC
+000887  1               ; from the original one.
+000887  1               nums:
+000887  1  01 00 0A 00          .WORD   1,10,100,1000,10000
+00088B  1  64 00 E8 03  
+00088F  1  10 27        
+000891  1               numarg:
+000891  1  00 00                .WORD   0
+000893  1               numspace:
+000893  1  20                   .BYTE   $20
+000894  1               displaynum:
+000894  1  8E 91 08             STX     numarg
+000897  1  8D 92 08             STA     numarg+1
+00089A  1               ;lda #space
+00089A  1               ;jsr chrout ; leading space just like real one
+00089A  1               basicdisplaynum:
+00089A  1  A0 08                LDY     #8
+00089C  1               dnzz:
+00089C  1  AD 92 08             LDA     numarg+1
+00089F  1  D9 88 08             CMP     nums+1,y
+0008A2  1  90 0A                BCC     dn2
+0008A4  1  D0 0C                BNE     startout
+0008A6  1  AD 91 08             LDA     numarg
+0008A9  1  D9 87 08             CMP     nums,y
+0008AC  1  B0 04                BCS     startout
+0008AE  1               dn2:
+0008AE  1  88                   DEY
+0008AF  1  88                   DEY
+0008B0  1  D0 EA                BNE     dnzz
+0008B2  1               startout:
+0008B2  1  A9 30                LDA     #$30
+0008B4  1  8D 93 08             STA     numspace
+0008B7  1               diglp:
+0008B7  1  AD 92 08             LDA     numarg+1
+0008BA  1  D9 88 08             CMP     nums+1,y
+0008BD  1  90 24                BCC     digitout
+0008BF  1  D0 0A                BNE     dontcmp
+0008C1  1  AD 91 08             LDA     numarg
+0008C4  1  F9 87 08             SBC     nums,y          ;carry already set
+0008C7  1  90 1A                BCC     digitout
+0008C9  1  B0 06                BCS     digsub
+0008CB  1               dontcmp:
+0008CB  1  AD 91 08             LDA     numarg
+0008CE  1  F9 87 08             SBC     nums,y          ;carry already set
+0008D1  1               digsub: ; subtract value of digit
+0008D1  1  EE 93 08             INC     numspace
+0008D4  1  8D 91 08             STA     numarg          ;already subtracted
+0008D7  1  AD 92 08             LDA     numarg+1
+0008DA  1  F9 88 08             SBC     nums+1,y
+0008DD  1  8D 92 08             STA     numarg+1
+0008E0  1  4C B7 08             JMP     diglp
+0008E3  1               digitout:
+0008E3  1  AD 93 08             LDA     numspace
+0008E6  1  20 FD 13             JSR     chrout
+0008E9  1  88                   DEY
+0008EA  1  88                   DEY
+0008EB  1  10 C5                BPL     startout
+0008ED  1  60                   RTS
+0008EE  1               
+0008EE  1               
+0008EE  1               ; comment from left column of page 99
+0008EE  1               
+0008EE  1               erase:
+0008EE  1  AD BD 1F             LDA     texstart
+0008F1  1  85 FB                STA     tex
+0008F3  1  8D C6 1F             STA     toplin
+0008F6  1  8D CC 1F             STA     lastline
+0008F9  1  85 61                STA     curr
+0008FB  1  AD BE 1F             LDA     texstart+1
+0008FE  1  85 FC                STA     tex+1
+000900  1  8D C7 1F             STA     toplin+1
+000903  1  8D CD 1F             STA     lastline+1
+000906  1  85 62                STA     curr+1
+000908  1  38                   SEC
+000909  1  AD C0 1F             LDA     texend+1
+00090C  1  ED BE 1F             SBC     texstart+1
+00090F  1  AA                   TAX
+000910  1  A9 20                LDA     #space
+000912  1               CLRLOOP:
+000912  1  A0 FF                LDY     #255
+000914  1  C6 FC                DEC     tex+1
+000916  1  91 FB                STA     (tex),Y
+000918  1  C8                   INY
+000919  1  E6 FC                INC     tex+1
+00091B  1               CLR2:
+00091B  1  91 FB                STA     (tex),Y
+00091D  1  C8                   INY
+00091E  1  D0 FB                BNE     CLR2
+000920  1  E6 FC                INC     tex+1
+000922  1  CA                   DEX
+000923  1  D0 F6                BNE     CLR2
+000925  1  91 FB                STA     (tex),Y
+000927  1  60                   RTS
+000928  1               
+000928  1               ; PRMSG is used anytime we need to
+000928  1               ; print something at the top of the screen
+000928  1               ; (the command line). Pass it the address
+000928  1               ; of the message to be printed by storing
+000928  1               ; the low .byte of the address in the accu
+000928  1               ; mulator, and the high .byte in the
+000928  1               ; register. The message in memory must
+000928  1               ; end with a zero .byte. The routine does
+000928  1               ; not add a carriage return.
+000928  1               
+000928  1               PRMSG:
+000928  1  85 5E                STA     temp
+00092A  1  84 5F                STY     temp+1
+00092C  1  A0 00                LDY     #0
+00092E  1               PRLOOP:
+00092E  1  B1 5E                LDA     (temp),Y
+000930  1  F0 06                BEQ     PREXIT
+000932  1  20 FD 13             JSR     chrout
+000935  1  C8                   INY
+000936  1  D0 F6                BNE     PRLOOP
+000938  1               PREXIT:
+000938  1  60                   RTS
+000939  1               getakey:
+000939  1  20 F3 13             JSR     chrin
+00093C  1  F0 FB                BEQ     getakey
+00093E  1  60                   RTS
+00093F  1               
+00093F  1               
+00093F  1               
+00093F  1               ;The MAIN loop blinks the cursor,
+00093F  1               ;checks for keystrokes, converts
+00093F  1               ;them from ASCII to screen codes,
+00093F  1               ;puts them in text at the CURRent position, and increments
+00093F  1               ;the CURRent position and lastline. It also checks for special
+00093F  1               ;cases like the back-arrow and the return key and passes control
+00093F  1               ;characters to the CONTROL routine. SHIFTed spaces are turned into
+00093F  1               ;unSHIFTed ones. The INSMODE flag is checked to see if we should
+00093F  1               ;insert a space before a character.
+00093F  1               main:
+00093F  1  20 6B 15             JSR     hidecursor
+000942  1  20 1A 14             JSR     refresh
+000945  1  20 64 15             JSR     showcursor
+000948  1               WAIT:
+000948  1  20 F3 13             JSR     chrin
+00094B  1  F0 FB                BEQ     WAIT
+00094D  1               KEYPRESS:
+00094D  1  48                   PHA                     ; save key code (hidecursor trashes A)
+00094E  1  20 6B 15             JSR     hidecursor
+000951  1  68                   PLA                     ; restore key code
+000952  1  AA                   TAX
+000953  1  E0 08                CPX     #8              ; ASCII backspace
+000955  1  F0 04                BEQ     @dobackspace
+000957  1  E0 7F                CPX     #127            ; ASCII DEL
+000959  1  D0 0A                BNE     NOTBKS
+00095B  1               @dobackspace:
+00095B  1  20 08 0B             JSR     left
+00095E  1  A9 20                LDA     #space
+000960  1  92 61                STA     (curr)
+000962  1  4C 3F 09             JMP     main
+000965  1               NOTBKS:
+000965  1  AD C8 1F             LDA     msgflg
+000968  1  F0 05                BEQ     nomsg
+00096A  1  DA                   PHX
+00096B  1  20 BC 13             JSR     sysmsg
+00096E  1  FA                   PLX
+00096F  1               nomsg:
+00096F  1  8A                   TXA
+000970  1  C9 0D                CMP     #13             ; ASCII carriage return?
+000972  1  D0 04                BNE     notcr
+000974  1  A2 1F                LDX     #retchar        ; store paragraph marker directly
+000976  1  80 0C                BRA     NESHIFT         ; skip control-char check (retchar < 32)
+000978  1               notcr:
+000978  1  8A                   TXA
+000979  1  29 7F                AND     #127
+00097B  1  C9 20                CMP     #32
+00097D  1  90 4A                BCC     CONTROL
+00097F  1  8A                   TXA
+000980  1  C9 E0                CMP     #$E0
+000982  1  B0 45                BCS     CONTROL
+000984  1               NESHIFT:
+000984  1  8A                   TXA
+000985  1  48                   PHA
+000986  1  A0 00                LDY     #0
+000988  1  B1 61                LDA     (curr),Y
+00098A  1  C9 1F                CMP     #retchar
+00098C  1  F0 07                BEQ     DOINS
+00098E  1  AD C9 1F             LDA     INSMODE
+000991  1  C9 00                CMP     #$00
+000993  1  F0 03                BEQ     NOTINST
+000995  1               DOINS:
+000995  1  20 97 0E             JSR     inschar
+000998  1               NOTINST:
+000998  1  68                   PLA
+000999  1               PUTCHR:
+000999  1  92 61                STA     (curr)
+00099B  1  20 1A 14             JSR     refresh
+00099E  1  38                   SEC
+00099F  1  A5 61                LDA     curr
+0009A1  1  ED CC 1F             SBC     lastline
+0009A4  1  85 5E                STA     temp
+0009A6  1  A5 62                LDA     curr+1
+0009A8  1  ED CD 1F             SBC     lastline+1
+0009AB  1  05 5E                ORA     temp
+0009AD  1  90 0E                BCC     INKURR
+0009AF  1  A5 61                LDA     curr
+0009B1  1  69 00                ADC     #0
+0009B3  1  8D CC 1F             STA     lastline
+0009B6  1  A5 62                LDA     curr+1
+0009B8  1  69 00                ADC     #0
+0009BA  1  8D CD 1F             STA     lastline+1
+0009BD  1               INKURR:
+0009BD  1  E6 61                INC     curr
+0009BF  1  D0 02                BNE     NOINC2
+0009C1  1  E6 62                INC     curr+1
+0009C3  1               NOINC2:
+0009C3  1  20 49 0A             JSR     check
+0009C6  1  4C 3F 09             JMP     main
+0009C9  1               ;CONTROl looks up a keyboard command in the list
+0009C9  1               ;of control codes at CTBL. The first .byte of
+0009C9  1               ;CTBL is the actual number of commands. Once the
+0009C9  1               ;position is found, this position is doubled as
+0009C9  1               ;an index to the two-byte address table at VECT.
+0009C9  1               ;The address of MAIN-1 is put on the stack,
+0009C9  1               ;simulating the return address; then the address
+0009C9  1               ;of the command routine taken from VECT is pushed.
+0009C9  1               ;We then perform an RTS. RTS pulls the .bytes off
+0009C9  1               ;the stack as if they were put there by a JSR.
+0009C9  1               ;This powerful technique is used to simulate
+0009C9  1               ;ON+GOTO in machine language.
+0009C9  1               CONTROL:
+0009C9  1  8A                   TXA
+0009CA  1  AE EB 09             LDX     CTBL
+0009CD  1               SRCH:
+0009CD  1  DD EB 09             CMP     CTBL,X
+0009D0  1  F0 06                BEQ     FOUND
+0009D2  1  CA                   DEX
+0009D3  1  D0 F8                BNE     SRCH
+0009D5  1  4C 3F 09             JMP     main
+0009D8  1               FOUND:
+0009D8  1  CA                   DEX
+0009D9  1  8A                   TXA
+0009DA  1  0A                   ASL
+0009DB  1  AA                   TAX
+0009DC  1  A9 09                LDA     #>(main-1)
+0009DE  1  48                   PHA
+0009DF  1  A9 3E                LDA     #<(main-1)
+0009E1  1  48                   PHA
+0009E2  1  BD 0C 0A             LDA     VECT+1,X
+0009E5  1  48                   PHA
+0009E6  1  BD 0B 0A             LDA     VECT,X
+0009E9  1  48                   PHA
+0009EA  1  60                   RTS
+0009EB  1               ; Command key table - remapped for ASCII (Ctrl+letter combos)
+0009EB  1               ; CTBL[1..N] are key codes, VECT[0..N-1] are matching function addresses
+0009EB  1               CTBL:
+0009EB  1  1F                   .BYTE   31              ; 31 commands
+0009EC  1  F9                   .BYTE   $F9             ; <RIGHT>:cursor right
+0009ED  1  F8                   .BYTE   $F8             ; <LEFT>: cursor left
+0009EE  1  F1                   .BYTE   $F1             ; <DEL>:  delete character at cursor
+0009EF  1  04                   .BYTE   4               ; Ctrl+D: delete (S,W,P)
+0009F0  1  13                   .BYTE   19              ; Ctrl+S: home (top of text)
+0009F1  1  F0                   .BYTE   $F0             ; <INS>:  insert mode toggle
+0009F2  1  11                   .BYTE   17              ; Ctrl+Q: erase all text (with confirm)
+0009F3  1  05                   .BYTE   5               ; Ctrl+E: erase (S,W,P)
+0009F4  1  0C                   .BYTE   12              ; Ctrl+L: load file
+0009F5  1  16                   .BYTE   22              ; Ctrl+V: save file
+0009F6  1  12                   .BYTE   18              ; Ctrl+R: insert buffer
+0009F7  1  18                   .BYTE   24              ; Ctrl+X: switch (cut to buffer)
+0009F8  1  1A                   .BYTE   26              ; Ctrl+Z: go to end of text
+0009F9  1  10                   .BYTE   16              ; Ctrl+P: print
+0009FA  1  1C                   .BYTE   28              ; Ctrl+\: format code
+0009FB  1  19                   .BYTE   25              ; Ctrl+Y: delete line
+0009FC  1  01                   .BYTE   1               ; Ctrl+A: alpha (go to top of screen)
+0009FD  1  0B                   .BYTE   11              ; Ctrl+K: kill buffer
+0009FE  1  08                   .BYTE   8               ; Ctrl+H: hunt/search (backspace handled before here)
+0009FF  1  1F                   .BYTE   31              ; Ctrl+_: show free memory
+000A00  1  03                   .BYTE   3               ; Ctrl+C: tab
+000A01  1  0A                   .BYTE   10              ; Ctrl+J: replace start
+000A02  1  07                   .BYTE   7               ; Ctrl+G: search and replace
+000A03  1  F7                   .BYTE   $F7             ; <DOWN>: paragraph right
+000A04  1  F6                   .BYTE   $F6             ; <UP>:   paragraph left
+000A05  1  17                   .BYTE   23              ; Ctrl+W: word left
+000A06  1  15                   .BYTE   21              ; Ctrl+U: word right
+000A07  1  E2                   .BYTE   $E2             ; <F3>:   return to os
+000A08  1  E0                   .BYTE   $E0             ; <F1>:   disk catalog
+000A09  1  E8                   .BYTE   $E8             ; <F9>:   print
+000A0A  1  E1                   .BYTE   $E1             ; <F2>:   save file (alternate for Ctrl+V)
+000A0B  1               VECT:
+000A0B  1  FE 0A                .WORD   right-1         ; <RIGHT>
+000A0D  1  07 0B                .WORD   left-1          ; <LEFT>
+000A0F  1  40 0D                .WORD   DELCHAR-1       ; <DEL>
+000A11  1  70 0D                .WORD   DELETE-1        ; Ctrl+D
+000A13  1  AF 0D                .WORD   HOME-1          ; Ctrl+S
+000A15  1  F8 0E                .WORD   instgl-1        ; <INSERT>
+000A17  1  14 0F                .WORD   CLEAR-1         ; Ctrl+Q
+000A19  1  AE 0F                .WORD   ERAS-1          ; Ctrl+E
+000A1B  1  C3 1A                .WORD   TLOAD-1         ; Ctrl+L
+000A1D  1  21 1C                .WORD   TSAVE-1         ; Ctrl+V
+000A1F  1  0D 11                .WORD   insbuffer-1     ; Ctrl+R
+000A21  1  9B 11                .WORD   switch-1        ; Ctrl+X
+000A23  1  8C 0B                .WORD   endtex-1        ; Ctrl+Z
+000A25  1  65 1D                .WORD   print-1         ; Ctrl+P
+000A27  1  85 10                .WORD   FORMAT-1        ; Ctrl+\
+000A29  1  5B 0D                .WORD   DELIN-1         ; Ctrl+Y
+000A2B  1  A8 11                .WORD   alpha-1         ; Ctrl+A
+000A2D  1  5B 0C                .WORD   killbuff-1      ; Ctrl+K
+000A2F  1  EF 11                .WORD   HUNT-1          ; Ctrl+H
+000A31  1  29 13                .WORD   FREEMEM-1       ; Ctrl+_
+000A33  1  53 0E                .WORD   tab-1           ; Ctrl+C
+000A35  1  8B 12                .WORD   repstart-1      ; Ctrl+J
+000A37  1  CE 11                .WORD   SANDR-1         ; Ctrl+G
+000A39  1  32 0F                .WORD   paright-1       ; <DOWN>
+000A3B  1  53 0F                .WORD   parleft-1       ; <UP>
+000A3D  1  12 0B                .WORD   wleft-1         ; Ctrl+W
+000A3F  1  48 0B                .WORD   wright-1        ; Ctrl+U
+000A41  1  43 13                .WORD   quit-1          ; <F3>
+000A43  1  6B 15                .WORD   catalog-1       ; <F1>
+000A45  1  65 1D                .WORD   print-1         ; <F9>
+000A47  1  21 1C                .WORD   TSAVE-1         ; <F2>
+000A49  1               ;The check routine first prevents the cursor from
+000A49  1               ;disappearing past the beginning or end-of-text memory,
+000A49  1               ;and prevents us from cursoring past the end-of-text pointer.
+000A49  1               ;It also checks to see if the cursor has left the visible
+000A49  1               ;screen, scrolling with REFRESH to make the cursor visible.
+000A49  1               
+000A49  1               
+000A49  1               check:
+000A49  1  20 A7 0A             JSR     check2
+000A4C  1  38 A5 61 ED          COMPC16 curr,toplin
+000A50  1  C6 1F A5 62  
+000A54  1  ED C7 1F     
+000A57  1  B0 20                BCS     OK1
+000A59  1  38 AD C6 1F          COMP16  toplin,texstart
+000A5D  1  ED BD 1F 85  
+000A61  1  5E AD C7 1F  
+000A6A  1  F0 0D                BEQ     OK1
+000A6C  1  A5 61 8D C6          COPY16  curr,toplin
+000A70  1  1F A5 62 8D  
+000A74  1  C7 1F        
+000A76  1  20 1A 14             JSR     refresh
+000A79  1               OK1:
+000A79  1  38                   SEC
+000A7A  1  AD D0 1F             LDA     BOTSCR
+000A7D  1  E5 61                SBC     curr
+000A7F  1  85 FB                STA     tex
+000A81  1  AD D1 1F             LDA     BOTSCR+1
+000A84  1  E5 62                SBC     curr+1
+000A86  1  85 FC                STA     tex+1
+000A88  1  05 FB                ORA     tex
+000A8A  1  F0 02                BEQ     EQA
+000A8C  1  B0 18                BCS     OK2
+000A8E  1               EQA:
+000A8E  1  18                   CLC
+000A8F  1  AD C6 1F             LDA     toplin
+000A92  1  6D C5 1F             ADC     LENTABLE
+000A95  1  8D C6 1F             STA     toplin
+000A98  1  AD C7 1F             LDA     toplin+1
+000A9B  1  69 00                ADC     #0
+000A9D  1  8D C7 1F             STA     toplin+1
+000AA0  1               REF:
+000AA0  1  20 1A 14             JSR     refresh
+000AA3  1  4C 79 0A             JMP     OK1
+000AA6  1               OK2:
+000AA6  1  60                   RTS
+000AA7  1               
+000AA7  1               check2:
+000AA7  1  38                   SEC
+000AA8  1  AD CC 1F             LDA     lastline
+000AAB  1  ED BF 1F             SBC     texend
+000AAE  1  85 5E                STA     temp
+000AB0  1  AD CD 1F             LDA     lastline+1
+000AB3  1  ED C0 1F             SBC     texend+1
+000AB6  1  05 5E                ORA     temp
+000AB8  1  90 0C                BCC     CK3
+000ABA  1  AD BF 1F             LDA     texend
+000ABD  1  8D CC 1F             STA     lastline
+000AC0  1  AD C0 1F             LDA     texend+1
+000AC3  1  8D CD 1F             STA     lastline+1
+000AC6  1               CK3:
+000AC6  1  38                   SEC
+000AC7  1  A5 61                LDA     curr
+000AC9  1  ED BD 1F             SBC     texstart
+000ACC  1  85 5E                STA     temp
+000ACE  1  A5 62                LDA     curr+1
+000AD0  1  ED BE 1F             SBC     texstart+1
+000AD3  1  05 5E                ORA     temp
+000AD5  1  B0 0B                BCS     INRANGE
+000AD7  1  AD BD 1F             LDA     texstart
+000ADA  1  85 61                STA     curr
+000ADC  1  AD BE 1F             LDA     texstart+1
+000ADF  1  85 62                STA     curr+1
+000AE1  1  60                   RTS
+000AE2  1               INRANGE:
+000AE2  1  38                   SEC
+000AE3  1  A5 61                LDA     curr
+000AE5  1  ED CC 1F             SBC     lastline
+000AE8  1  85 5E                STA     temp
+000AEA  1  A5 62                LDA     curr+1
+000AEC  1  ED CD 1F             SBC     lastline+1
+000AEF  1  05 5E                ORA     temp
+000AF1  1  B0 01                BCS     OUTRANGE
+000AF3  1  60                   RTS
+000AF4  1               OUTRANGE:
+000AF4  1  AD CC 1F 85          COPY16  lastline,curr
+000AF8  1  61 AD CD 1F  
+000AFC  1  85 62        
+000AFE  1  60                   RTS
+000AFF  1               ; move cursor right.
+000AFF  1               right:
+000AFF  1  E6 61                INC     curr
+000B01  1  D0 02                BNE     NOINCR
+000B03  1  E6 62                INC     curr+1
+000B05  1               NOINCR:
+000B05  1  4C 49 0A             JMP     check
+000B08  1               
+000B08  1               ; Cursor left.
+000B08  1               left:
+000B08  1  A5 61                LDA     curr
+000B0A  1  D0 02                BNE     NODEC
+000B0C  1  C6 62                DEC     curr+1
+000B0E  1               NODEC:
+000B0E  1  C6 61                DEC     curr
+000B10  1  4C 49 0A             JMP     check
+000B13  1               ; Word left. We look backward for a space.
+000B13  1               wleft:
+000B13  1  A5 61 85 FB          COPY16  curr,tex
+000B17  1  A5 62 85 FC  
+000B1B  1  C6 FC                DEC     tex+1
+000B1D  1  A0 FF                LDY     #$FF
+000B1F  1               STRIP:
+000B1F  1  B1 FB                LDA     (tex),Y
+000B21  1  C9 20                CMP     #space
+000B23  1  F0 04                BEQ     STRLOOP
+000B25  1  C9 1F                CMP     #retchar
+000B27  1  D0 03                BNE     WLOOP
+000B29  1               STRLOOP:
+000B29  1  88                   DEY
+000B2A  1  D0 F3                BNE     STRIP
+000B2C  1               WLOOP:
+000B2C  1  B1 FB                LDA     (tex),Y
+000B2E  1  C9 20                CMP     #space
+000B30  1  F0 08                BEQ     wrout
+000B32  1  C9 1F                CMP     #retchar
+000B34  1  F0 04                BEQ     wrout
+000B36  1  88                   DEY
+000B37  1  D0 F3                BNE     WLOOP
+000B39  1  60                   RTS
+000B3A  1               wrout:
+000B3A  1  38                   SEC
+000B3B  1  98                   TYA
+000B3C  1  65 FB                ADC     tex
+000B3E  1  85 61                STA     curr
+000B40  1  A5 FC                LDA     tex+1
+000B42  1  69 00                ADC     #0
+000B44  1  85 62                STA     curr+1
+000B46  1  4C 49 0A             JMP     check
+000B49  1               ;Word right. We scan forward
+000B49  1               ;for a space. OIDS is not a meaningful label.
+000B49  1               wright:
+000B49  1  A0 00                LDY     #0
+000B4B  1               RLOOP:
+000B4B  1  B1 61                LDA     (curr),Y
+000B4D  1  C9 20                CMP     #space
+000B4F  1  F0 08                BEQ     ROUT
+000B51  1  C9 1F                CMP     #retchar
+000B53  1  F0 04                BEQ     ROUT
+000B55  1  C8                   INY
+000B56  1  D0 F3                BNE     RLOOP
+000B58  1  60                   RTS
+000B59  1               ROUT:
+000B59  1  C8                   INY
+000B5A  1  D0 0B                BNE     OIDS
+000B5C  1  E6 62                INC     curr+1
+000B5E  1  A5 62                LDA     curr+1
+000B60  1  CD CD 1F             CMP     lastline+1
+000B63  1  90 02                BCC     OIDS
+000B65  1  D0 19                BNE     lastword
+000B67  1               OIDS:
+000B67  1  B1 61                LDA     (curr),Y
+000B69  1  C9 20                CMP     #space
+000B6B  1  F0 EC                BEQ     ROUT
+000B6D  1  C9 1F                CMP     #retchar
+000B6F  1  F0 E8                BEQ     ROUT
+000B71  1               ; add Y to curr to move the cursor
+000B71  1               ; check prevents illegal cursor movement.
+000B71  1               ; LASTWORD is called if the end
+000B71  1               ; of the word cannot be found within 255 characters.
+000B71  1               adycurr:
+000B71  1  18                   CLC
+000B72  1  98                   TYA
+000B73  1  65 61                ADC     curr
+000B75  1  85 61                STA     curr
+000B77  1  A5 62                LDA     curr+1
+000B79  1  69 00                ADC     #0
+000B7B  1  85 62                STA     curr+1
+000B7D  1               wrtn:
+000B7D  1  4C 49 0A             JMP     check
+000B80  1               
+000B80  1               lastword:
+000B80  1  AD CC 1F 85          COPY16  lastline,curr
+000B84  1  61 AD CD 1F  
+000B88  1  85 62        
+000B8A  1  4C 49 0A             JMP     check
+000B8D  1               
+000B8D  1               ;endtex is tricky,  (p103)
+000B8D  1               
+000B8D  1               endtex:
+000B8D  1  9C C6 1F             STZ     toplin
+000B90  1  AD CD 1F             LDA     lastline+1
+000B93  1  38                   SEC
+000B94  1  E9 04                SBC     #4
+000B96  1  CD BE 1F             CMP     texstart+1
+000B99  1  B0 03                BCS     SAFE
+000B9B  1  AD BE 1F             LDA     texstart+1
+000B9E  1               SAFE:
+000B9E  1  8D C7 1F             STA     toplin+1
+000BA1  1  20 1A 14             JSR     refresh
+000BA4  1  4C 80 0B             JMP     lastword
+000BA7  1               
+000BA7  1               
+000BA7  1               
+000BA7  1               ;Sentence left. We look backward for ending punctuation
+000BA7  1               ;or a return mark, then go forward until we run out of spaces.
+000BA7  1               
+000BA7  1               
+000BA7  1               sleft:
+000BA7  1  A5 61 85 FB          COPY16  curr,tex
+000BAB  1  A5 62 85 FC  
+000BAF  1  C6 FC                DEC     tex+1
+000BB1  1  A0 FF                LDY     #$FF
+000BB3  1               PMANY:
+000BB3  1  B1 FB                LDA     (tex),Y
+000BB5  1  C9 2E F0 0C          B_IF_PUNCT PSRCH
+000BB9  1  C9 21 F0 08  
+000BBD  1  C9 3F F0 04  
+000BC1  1  C9 1F                CMP     #retchar
+000BC3  1  D0 04                BNE     psloop
+000BC5  1               PSRCH:
+000BC5  1  88                   DEY
+000BC6  1  D0 EB                BNE     PMANY
+000BC8  1  60                   RTS
+000BC9  1               psloop:
+000BC9  1  B1 FB                LDA     (tex),Y
+000BCB  1  C9 2E F0 1B          B_IF_PUNCT PUNCT
+000BCF  1  C9 21 F0 17  
+000BD3  1  C9 3F F0 13  
+000BD7  1  C9 1F                CMP     #retchar
+000BD9  1  F0 0F                BEQ     PUNCT
+000BDB  1  88                   DEY
+000BDC  1  D0 EB                BNE     psloop
+000BDE  1  C6 FC                DEC     tex+1
+000BE0  1  A5 FC                LDA     tex+1
+000BE2  1  CD BD 1F             CMP     texstart
+000BE5  1  B0 E2                BCS     psloop
+000BE7  1  4C 00 0C             JMP     firstword
+000BEA  1               PUNCT:
+000BEA  1  84 5E                STY     temp
+000BEC  1  C6 5E                DEC     temp
+000BEE  1               SKIPSPC:
+000BEE  1  C8                   INY
+000BEF  1  F0 0A                BEQ     REPEAT
+000BF1  1  B1 FB                LDA     (tex),y
+000BF3  1  C9 20                CMP     #space
+000BF5  1  F0 F7                BEQ     SKIPSPC
+000BF7  1  88                   DEY
+000BF8  1  4C 3A 0B             JMP     wrout
+000BFB  1               REPEAT:
+000BFB  1  A4 5E                LDY     temp
+000BFD  1  4C C9 0B             JMP     psloop
+000C00  1               firstword:
+000C00  1  AD BD 1F 85          COPY16  texstart,curr
+000C04  1  61 AD BE 1F  
+000C08  1  85 62        
+000C0A  1  4C 49 0A             JMP     check
+000C0D  1               ; Sentence right. We look for ending punctuation,
+000C0D  1               ; then skip forward until we run out of spaces.
+000C0D  1               sright:
+000C0D  1  A0 00                LDY     #0
+000C0F  1               srlp:
+000C0F  1  B1 61                LDA     (curr),Y
+000C11  1  C9 2E F0 1D          B_IF_PUNCT punct2
+000C15  1  C9 21 F0 19  
+000C19  1  C9 3F F0 15  
+000C1D  1  C9 1F                CMP     #retchar
+000C1F  1  F0 11                BEQ     punct2
+000C21  1  C8                   INY
+000C22  1  D0 EB                BNE     srlp
+000C24  1  E6 62                INC     curr+1
+000C26  1  A5 62                LDA     curr+1
+000C28  1  CD CD 1F             CMP     lastline+1
+000C2B  1  F0 E2                BEQ     srlp
+000C2D  1  90 E0                BCC     srlp
+000C2F  1               srexit:
+000C2F  1  4C 80 0B             JMP     lastword
+000C32  1               punct2:
+000C32  1  C8                   INY
+000C33  1  D0 0E                BNE     nofixcurr
+000C35  1  E6 62                INC     curr+1
+000C37  1  A5 62                LDA     curr+1
+000C39  1  CD CD 1F             CMP     lastline+1
+000C3C  1  90 05                BCC     nofixcurr
+000C3E  1  F0 03                BEQ     nofixcurr
+000C40  1  4C 80 0B             JMP     lastword
+000C43  1               nofixcurr:
+000C43  1  B1 61                LDA     (curr),y
+000C45  1  C9 20                CMP     #space
+000C47  1  F0 E9                BEQ     punct2
+000C49  1  C9 2E F0 E5          B_IF_PUNCT punct2
+000C4D  1  C9 21 F0 E1  
+000C51  1  C9 3F F0 DD  
+000C55  1  C9 1F                CMP     #retchar
+000C57  1  F0 D9                BEQ     punct2
+000C59  1  4C 71 0B             JMP     adycurr
+000C5C  1               ; The text buffer starts at a fixed
+000C5C  1               ; location, but the end of the buffer
+000C5C  1               ; is changed as text is added to it.
+000C5C  1               ; To clear the buffer, we just set
+000C5C  1               ; the end of the buffer to the
+000C5C  1               ; start of the buffer. No text is
+000C5C  1               ; actually erased.
+000C5C  1               killbuff:
+000C5C  1  AD C1 1F 8D          COPY16  texbuf,tptr
+000C60  1  69 20 AD C2  
+000C64  1  1F 8D 6A 20  
+000C68  1  20 D2 13             JSR     topclr
+000C6B  1  A9 4A A0 1E          PRINTMESSAGE killmsg
+000C6F  1  20 28 09     
+000C72  1  A9 01                LDA     #1
+000C74  1  8D C8 1F             STA     msgflg
+000C77  1  60                   RTS
+000C78  1               
+000C78  1               ; This is the second level of the
+000C78  1               ; general-purpose delete routines. (p.105)
+000C78  1               
+000C78  1               
+000C78  1               del1:
+000C78  1  38 A5 61 ED          COMP16  curr,texstart
+000C7C  1  BD 1F 85 5E  
+000C80  1  A5 62 ED BE  
+000C87  1  D0 03                BNE     DEL1A
+000C89  1               DELABORT:
+000C89  1  68                   PLA
+000C8A  1  68                   PLA
+000C8B  1  60                   RTS
+000C8C  1               DEL1A:
+000C8C  1  A5 61 85 55          COPY16  curr,froml
+000C90  1  A5 62 85 56  
+000C94  1  60                   RTS
+000C95  1               del2:
+000C95  1  38                   SEC
+000C96  1  A5 61                LDA     curr
+000C98  1  85 57                STA     destl
+000C9A  1  49 FF                EOR     #$ff
+000C9C  1  65 55                ADC     froml
+000C9E  1  8D 6D 20             STA     goblen
+000CA1  1  A5 62                LDA     curr+1
+000CA3  1  85 58                STA     desth
+000CA5  1  49 FF                EOR     #$ff
+000CA7  1  65 56                ADC     fromh
+000CA9  1  8D 6E 20             STA     goblen+1
+000CAC  1               delc:
+000CAC  1  A5 55 8D 6F          COPY16  froml,fromsav
+000CB0  1  20 A5 56 8D  
+000CB4  1  70 20        
+000CB6  1  A5 57                LDA     destl
+000CB8  1  8D 71 20             STA     destsav
+000CBB  1  85 55                STA     froml
+000CBD  1  A5 58                LDA     desth
+000CBF  1  8D 72 20             STA     destsav+1
+000CC2  1  85 56                STA     fromh
+000CC4  1  38                   SEC
+000CC5  1  AD 6E 20             LDA     goblen+1
+000CC8  1  6D 6A 20             ADC     tptr+1
+000CCB  1  CD C4 1F             CMP     bufend+1
+000CCE  1  90 13                BCC     gosav
+000CD0  1  20 D2 13 A9          TOPPRINTMESSAGE buferr
+000CD4  1  59 A0 1E 20  
+000CD8  1  28 09        
+000CDA  1  A9 01                LDA     #1
+000CDC  1  8D C8 1F             STA     msgflg
+000CDF  1  20 14 14             JSR     drainkeys       ; drain any pending keystrokes
+000CE2  1  60                   RTS
+000CE3  1               
+000CE3  1               gosav:
+000CE3  1  AD 69 20 85          COPY16  tptr,destl
+000CE7  1  57 AD 6A 20  
+000CEB  1  85 58        
+000CED  1  AD 6D 20             LDA     goblen
+000CF0  1  85 59                STA     llen
+000CF2  1  18                   CLC
+000CF3  1  6D 69 20             ADC     tptr
+000CF6  1  8D 69 20             STA     tptr
+000CF9  1  AD 6E 20             LDA     goblen+1
+000CFC  1  85 5A                STA     hlen
+000CFE  1  6D 6A 20             ADC     tptr+1
+000D01  1  8D 6A 20             STA     tptr+1
+000D04  1               ;lda #0
+000D04  1               ;sta $D01A ;TODO: label
+000D04  1               ;lda #52
+000D04  1               ;sta map
+000D04  1  20 0C 08             JSR     umove
+000D07  1               ;lda #54
+000D07  1               ;sta map
+000D07  1               ;lda #1
+000D07  1               ;sta $D01A
+000D07  1               
+000D07  1  AD 6F 20 85          COPY16  fromsav,froml
+000D0B  1  55 AD 70 20  
+000D0F  1  85 56        
+000D11  1  AD 71 20 85          COPY16  destsav,destl
+000D15  1  57 AD 72 20  
+000D19  1  85 58        
+000D1B  1  38 AD CC 1F          SUB162  lastline,destl,llen
+000D1F  1  E5 57 85 59  
+000D23  1  AD CD 1F E5  
+000D2A  1  20 0C 08             JSR     umove
+000D2D  1  38 AD CC 1F          SUB16   lastline,goblen
+000D31  1  ED 6D 20 8D  
+000D35  1  CC 1F AD CD  
+000D40  1  60                   RTS
+000D41  1               ;Most delete commands end up calling
+000D41  1               ;the above routines. (p106)
+000D41  1               DELCHAR:
+000D41  1  20 78 0C             JSR     del1
+000D44  1  20 08 0B             JSR     left
+000D47  1  20 95 0C             JSR     del2
+000D4A  1               fixtp:
+000D4A  1  38 AD 69 20          SUB8    tptr,#1
+000D4E  1  E9 01 8D 69  
+000D52  1  20 AD 6A 20  
+000D5B  1  60                   RTS
+000D5C  1               ;this is called from CTRL-back arrow.
+000D5C  1               ;We first check to see if SHIFT is also
+000D5C  1               ;held down. If so, we go to another routine
+000D5C  1               ;that "eats" spaces.
+000D5C  1               DELIN:
+000D5C  1  4C 62 0D             B_UNLESS_SHIFT_CTRL DODELIN
+000D5F  1  4C D9 0D             JMP     EATSPACE
+000D62  1               DODELIN:
+000D62  1  20 FF 0A             JSR     right
+000D65  1  20 78 0C             JSR     del1
+000D68  1  20 08 0B             JSR     left
+000D6B  1  20 95 0C             JSR     del2
+000D6E  1  4C 4A 0D             JMP     fixtp
+000D71  1               
+000D71  1               ;Called by CTRL-D.  (etc)
+000D71  1               DELETE:
+000D71  1  20 5C 0C             JSR     killbuff
+000D74  1  20 D2 13             JSR     topclr
+000D77  1  A9 65 A0 1E          PRINTMESSAGE delmsg
+000D7B  1  20 28 09     
+000D7E  1  20 39 09             JSR     getakey
+000D81  1  48                   PHA
+000D82  1  20 BC 13             JSR     sysmsg
+000D85  1  68                   PLA
+000D86  1  29 BF                AND     #191
+000D88  1  C9 17                CMP     #23             ; "W"
+000D8A  1  D0 09                BNE     NOTWORD
+000D8C  1               DELWORD:
+000D8C  1  20 78 0C             JSR     del1
+000D8F  1  20 13 0B             JSR     wleft
+000D92  1  4C 95 0C             JMP     del2
+000D95  1               NOTWORD:
+000D95  1  C9 13                CMP     #19             ; "S"
+000D97  1  D0 09                BNE     NOTSENT
+000D99  1               DELSENT:
+000D99  1  20 78 0C             JSR     del1
+000D9C  1  20 A7 0B             JSR     sleft
+000D9F  1  4C 95 0C             JMP     del2
+000DA2  1               NOTSENT:
+000DA2  1  C9 10                CMP     #16             ; "P"
+000DA4  1  D0 09                BNE     NOTPAR
+000DA6  1  20 78 0C             JSR     del1
+000DA9  1  20 54 0F             JSR     parleft
+000DAC  1  4C 95 0C             JMP     del2
+000DAF  1               NOTPAR:
+000DAF  1  60                   RTS
+000DB0  1               
+000DB0  1               
+000DB0  1               ;Home the cursor. if the cursor
+000DB0  1               ;is already home, move the cursor
+000DB0  1               ;to the top of text.
+000DB0  1               HOME:
+000DB0  1  38 A5 61 ED          COMP16  curr,toplin
+000DB4  1  C6 1F 85 5E  
+000DB8  1  A5 62 ED C7  
+000DBF  1  F0 0B                BEQ     tophome
+000DC1  1  AD C6 1F 85          COPY16  toplin,curr
+000DC5  1  61 AD C7 1F  
+000DC9  1  85 62        
+000DCB  1  60                   RTS
+000DCC  1               tophome:
+000DCC  1  AD BD 1F 85          COPY16  texstart,curr
+000DD0  1  61 AD BE 1F  
+000DD4  1  85 62        
+000DD6  1  4C 49 0A             JMP     check
+000DD9  1               
+000DD9  1               ; This deletes all spaces between the
+000DD9  1               ; cursor and following nonspace text.
+000DD9  1               ; Sometimes inventing labels can be fun.
+000DD9  1               EATSPACE:
+000DD9  1  A5 61 85 FB          COPY162 curr,tex,destl
+000DDD  1  85 57 A5 62  
+000DE1  1  85 FC 85 58  
+000DE5  1  A0 00                LDY     #0
+000DE7  1               spcsrch:
+000DE7  1  B1 FB                LDA     (tex),y
+000DE9  1  C9 20                CMP     #space
+000DEB  1  D0 1E                BNE     outspace
+000DED  1  C8                   INY
+000DEE  1  D0 F7                BNE     spcsrch
+000DF0  1  A5 FC                LDA     tex+1
+000DF2  1  CD CD 1F             CMP     lastline+1
+000DF5  1  90 0F                BCC     goinc
+000DF7  1  AD CC 1F 85          COPY16  lastline,tex
+000DFB  1  FB AD CD 1F  
+000DFF  1  85 FC        
+000E01  1  A0 00                LDY     #0
+000E03  1  4C 0B 0E             JMP     outspace
+000E06  1               goinc:
+000E06  1  E6 FC                INC     tex+1
+000E08  1  4C E7 0D             JMP     spcsrch
+000E0B  1               outspace:
+000E0B  1  18                   CLC
+000E0C  1  98                   TYA
+000E0D  1  65 FB                ADC     tex
+000E0F  1  85 55                STA     froml
+000E11  1  A9 00                LDA     #0
+000E13  1  65 FC                ADC     tex+1
+000E15  1  85 56                STA     fromh
+000E17  1               
+000E17  1  38 AD CC 1F          SUB162  lastline,destl,llen
+000E1B  1  E5 57 85 59  
+000E1F  1  AD CD 1F E5  
+000E26  1  38 A5 55 E5          SUB162  froml,destl,goblen
+000E2A  1  57 8D 6D 20  
+000E2E  1  A5 56 E5 58  
+000E35  1  20 0C 08             JSR     umove
+000E38  1  38 AD CC 1F          SUB162  lastline,goblen,lastline
+000E3C  1  ED 6D 20 8D  
+000E40  1  CC 1F AD CD  
+000E4B  1  60                   RTS
+000E4C  1               
+000E4C  1               ;Inserts 255 spaces. Notice how it and other
+000E4C  1               ;insert routines use TAB2.
+000E4C  1               lottaspaces:
+000E4C  1  A9 FF                LDA     #255
+000E4E  1  8D 86 20             STA     inslen
+000E51  1  4C 66 0E             JMP     tab2
+000E54  1               
+000E54  1               tab:
+000E54  1  A9 05                LDA     #5
+000E56  1  8D 86 20             STA     inslen
+000E59  1  20 66 0E             JSR     tab2
+000E5C  1  B1 61                LDA     (curr),y
+000E5E  1  C9 20                CMP     #space
+000E60  1  D0 01                BNE     noincy
+000E62  1  C8                   INY
+000E63  1               noincy:
+000E63  1  4C 71 0B             JMP     adycurr
+000E66  1               tab2:
+000E66  1  A9 00                LDA     #0
+000E68  1  8D 87 20             STA     inslen+1
+000E6B  1  20 A9 0E             JSR     insblock
+000E6E  1  A9 20                LDA     #space
+000E70  1  AE 86 20             LDX     inslen
+000E73  1  A0 00                LDY     #0
+000E75  1               fillsp:
+000E75  1  91 61                STA     (curr),y
+000E77  1  C8                   INY
+000E78  1  CA                   DEX
+000E79  1  D0 FA                BNE     fillsp
+000E7B  1  60                   RTS
+000E7C  1               ;SHIFT-RETURN calls this. It inserts
+000E7C  1               ;two spaces, fills them with return marks,
+000E7C  1               ;then calls tAB for a margin indent. Not
+000E7C  1               ;much code for a useful routine.
+000E7C  1               endpar:
+000E7C  1  20 97 0E             JSR     inschar
+000E7F  1  20 97 0E             JSR     inschar
+000E82  1  A9 1F                LDA     #retchar
+000E84  1  A0 00                LDY     #0
+000E86  1  91 61                STA     (curr),Y
+000E88  1  C8                   INY
+000E89  1  91 61                STA     (curr),Y
+000E8B  1  20 1A 14             JSR     refresh
+000E8E  1  20 FF 0A             JSR     right
+000E91  1  20 FF 0A             JSR     right
+000E94  1  4C 54 0E             JMP     tab
+000E97  1               ;insert a single space:
+000E97  1               inschar:
+000E97  1  A9 01                LDA     #1
+000E99  1  8D 86 20             STA     inslen
+000E9C  1  9C 87 20             STZ     inslen+1
+000E9F  1  20 A9 0E             JSR     insblock
+000EA2  1  A9 20                LDA     #space
+000EA4  1  92 61                STA     (curr)
+000EA6  1  4C 49 0A             JMP     check
+000EA9  1               ;A general routine to insert as many
+000EA9  1               ;spaces as are specified by inslen.
+000EA9  1               insblock:
+000EA9  1  18                   CLC
+000EAA  1  AD CC 1F             LDA     lastline
+000EAD  1  6D 86 20             ADC     inslen          ; discarded?
+000EB0  1  AD CD 1F             LDA     lastline+1
+000EB3  1  6D 87 20             ADC     inslen+1
+000EB6  1  CD C0 1F             CMP     texend+1
+000EB9  1  90 05                BCC     okins
+000EBB  1  68                   PLA
+000EBC  1  68                   PLA
+000EBD  1  4C F8 0E             JMP     inout
+000EC0  1               okins:
+000EC0  1  18                   CLC
+000EC1  1  A5 61                LDA     curr
+000EC3  1  85 55                STA     froml
+000EC5  1  6D 86 20             ADC     inslen
+000EC8  1  85 57                STA     destl
+000ECA  1  A5 62                LDA     curr+1
+000ECC  1  85 56                STA     froml+1
+000ECE  1  6D 87 20             ADC     inslen+1
+000ED1  1  85 58                STA     destl+1
+000ED3  1  38 AD CC 1F          SUB162  lastline,froml,llen
+000ED7  1  E5 55 85 59  
+000EDB  1  AD CD 1F E5  
+000EE2  1  20 49 08             JSR     dmove
+000EE5  1  18 AD CC 1F          ADD16   lastline,inslen
+000EE9  1  6D 86 20 8D  
+000EED  1  CC 1F AD CD  
+000EF8  1               inout:
+000EF8  1  60                   RTS
+000EF9  1               ;toggle insert mode. The INSMODE
+000EF9  1               ;flag doubles as the color of the
+000EF9  1               ;command line.
+000EF9  1               instgl:
+000EF9  1  AD C9 1F             LDA     INSMODE
+000EFC  1  49 01                EOR     #1
+000EFE  1  8D C9 1F             STA     INSMODE
+000F01  1  4C BC 13             JMP     sysmsg
+000F04  1               ;Another example of modular code.
+000F04  1               YORN:
+000F04  1  A9 74 A0 1E          PRINTMESSAGE ynmsg
+000F08  1  20 28 09     
+000F0B  1               YORNKEY:                        ;JSR scnkey
+000F0B  1  20 F3 13             JSR     chrin
+000F0E  1  F0 FB                BEQ     YORNKEY
+000F10  1  29 7F                AND     #127
+000F12  1  C9 79                CMP     #'y'
+000F14  1  60                   RTS
+000F15  1               ;Erase all text. (p108)
+000F15  1               CLEAR:
+000F15  1  20 D2 13             JSR     topclr
+000F18  1  A9 8B A0 1E          PRINTMESSAGE clrmsg
+000F1C  1  20 28 09     
+000F1F  1  20 04 0F             JSR     YORN
+000F22  1  F0 03                BEQ     DOIT
+000F24  1  4C BC 13             JMP     sysmsg
+000F27  1               DOIT:
+000F27  1  A2 FA                LDX     #$FA
+000F29  1  9A                   TXS
+000F2A  1  20 EE 08             JSR     erase
+000F2D  1  20 A4 13             JSR     INIT3
+000F30  1  4C 3F 09             JMP     main
+000F33  1               ;Paragraph right.
+000F33  1               paright:
+000F33  1  A0 00                LDY     #0
+000F35  1               parlp:
+000F35  1  B1 61                LDA     (curr),Y
+000F37  1  C9 1F                CMP     #retchar
+000F39  1  F0 11                BEQ     retfound
+000F3B  1  C8                   INY
+000F3C  1  D0 F7                BNE     parlp
+000F3E  1  E6 62                INC     curr+1
+000F40  1  A5 62                LDA     curr+1
+000F42  1  CD CD 1F             CMP     lastline+1
+000F45  1  90 EE                BCC     parlp
+000F47  1  F0 EC                BEQ     parlp
+000F49  1  4C 80 0B             JMP     lastword
+000F4C  1               retfound:
+000F4C  1  C8                   INY
+000F4D  1  D0 02                BNE     goady
+000F4F  1  E6 62                INC     curr+1
+000F51  1               goady:
+000F51  1  4C 71 0B             JMP     adycurr
+000F54  1               ;Paragraph left.
+000F54  1               parleft:
+000F54  1  A5 61 85 FB          COPY16  curr,tex
+000F58  1  A5 62 85 FC  
+000F5C  1  C6 FC                DEC     tex+1
+000F5E  1  A0 FF                LDY     #$ff
+000F60  1               parloop:
+000F60  1  B1 FB                LDA     (tex),y
+000F62  1  C9 1F                CMP     #retchar
+000F64  1  F0 11                BEQ     retf2
+000F66  1               parcont:
+000F66  1  88                   DEY
+000F67  1  C0 FF                CPY     #255
+000F69  1  D0 F5                BNE     parloop
+000F6B  1  C6 FC                DEC     tex+1
+000F6D  1  A5 FC                LDA     tex+1
+000F6F  1  CD BE 1F             CMP     texstart+1
+000F72  1  B0 EC                BCS     parloop
+000F74  1  4C 00 0C             JMP     firstword
+000F77  1               retf2:
+000F77  1  38                   SEC
+000F78  1  98                   TYA
+000F79  1  65 FB                ADC     tex
+000F7B  1  85 FB                STA     tex
+000F7D  1  A9 00                LDA     #0
+000F7F  1  65 FC                ADC     tex+1
+000F81  1  85 FC                STA     tex+1
+000F83  1  38 A5 FB E5          COMP16  tex,curr
+000F87  1  61 85 5E A5  
+000F8B  1  FC E5 62 05  
+000F90  1  D0 12                BNE     textocurr
+000F92  1  84 5E                STY     temp
+000F94  1  18                   CLC
+000F95  1  A5 FB                LDA     tex
+000F97  1  E5 5E                SBC     temp
+000F99  1  85 FB                STA     tex
+000F9B  1  A5 FC                LDA     tex+1
+000F9D  1  E9 00                SBC     #0
+000F9F  1  85 FC                STA     tex+1
+000FA1  1  4C 66 0F             JMP     parcont
+000FA4  1               textocurr:
+000FA4  1  A5 FB 85 61          COPY16  tex,curr
+000FA8  1  A5 FC 85 62  
+000FAC  1  4C 49 0A             JMP     check
+000FAF  1               
+000FAF  1               ;ERAS is called by CTRL-E. It works
+000FAF  1               ;much like CTRL-D. Notice that the
+000FAF  1               ;ORA #64 allows ....
+000FAF  1               ERAS:
+000FAF  1  4C B5 0F             B_UNLESS_SHIFT ERAS1
+000FB2  1  20 5C 0C             JSR     killbuff
+000FB5  1               ERAS1:
+000FB5  1  20 D2 13             JSR     topclr
+000FB8  1  A9 AC A0 1E          PRINTMESSAGE erasmsg
+000FBC  1  20 28 09     
+000FBF  1               erasagain:
+000FBF  1  B2 61                LDA     (curr)
+000FC1  1  49 80                EOR     #$80
+000FC3  1  92 61                STA     (curr)
+000FC5  1  20 1A 14             JSR     refresh
+000FC8  1  B2 61                LDA     (curr)
+000FCA  1  49 80                EOR     #$80
+000FCC  1  92 61                STA     (curr)
+000FCE  1  20 39 09             JSR     getakey
+000FD1  1  09 40                ORA     #64
+000FD3  1  C9 77                CMP     #'w'
+000FD5  1  D0 09                BNE     noword
+000FD7  1               erasword:
+000FD7  1  20 00 10             JSR     era1
+000FDA  1  20 49 0B             JSR     wright
+000FDD  1  4C 0F 10             JMP     era2
+000FE0  1               noword:
+000FE0  1  C9 73                CMP     #'s'
+000FE2  1  D0 09                BNE     unsent
+000FE4  1               erasent:
+000FE4  1  20 00 10             JSR     era1
+000FE7  1  20 0D 0C             JSR     sright
+000FEA  1  4C 0F 10             JMP     era2
+000FED  1               unsent:
+000FED  1  C9 70                CMP     #'p'
+000FEF  1  D0 09                BNE     nopar
+000FF1  1  20 00 10             JSR     era1
+000FF4  1  20 33 0F             JSR     paright
+000FF7  1  4C 0F 10             JMP     era2
+000FFA  1               nopar:
+000FFA  1  20 49 0A             JSR     check
+000FFD  1  4C BC 13             JMP     sysmsg
+001000  1               era1:
+001000  1  A5 61 85 57          COPY162 curr,destl,savcurr
+001004  1  8D 63 20 A5  
+001008  1  62 85 58 8D  
+00100E  1  60                   RTS
+00100F  1               era2:
+00100F  1  38                   SEC
+001010  1  A5 61                LDA     curr
+001012  1  85 55                STA     froml
+001014  1  ED 63 20             SBC     savcurr
+001017  1  8D 6D 20             STA     goblen
+00101A  1  A5 62                LDA     curr+1
+00101C  1  85 56                STA     froml+1
+00101E  1  ED 64 20             SBC     savcurr+1
+001021  1  8D 6E 20             STA     goblen+1
+001024  1  20 AC 0C             JSR     delc
+001027  1  AD 63 20 85          COPY16  savcurr,curr
+00102B  1  61 AD 64 20  
+00102F  1  85 62        
+001031  1  20 1A 14             JSR     refresh
+001034  1  4C BF 0F             JMP     erasagain
+001037  1               ;the INPUT routine is used to get responses
+001037  1               ;from the command line.
+001037  1               ;input: get a line of text from the command line.
+001037  1               ;Returns length in A, text in inbuff (null-terminated).
+001037  1               input:
+001037  1  A9 27                LDA     #39             ; max input length (inbuff is 40 bytes)
+001039  1  8D CE 1F             STA     limit
+00103C  1               inp1:
+00103C  1  A0 00                LDY     #0
+00103E  1               cursin:
+00103E  1  8C CF 1F             STY     inlen
+001041  1  20 39 09             JSR     getakey         ; blocking wait for key
+001044  1  AC CF 1F             LDY     inlen
+001047  1  C9 0D                CMP     #13             ; CR = done
+001049  1  F0 34                BEQ     inexit
+00104B  1  C9 08                CMP     #8              ; ASCII backspace
+00104D  1  F0 19                BEQ     @inback
+00104F  1  C9 7F                CMP     #127            ; ASCII DEL
+001051  1  F0 15                BEQ     @inback
+001053  1  29 7F                AND     #127
+001055  1  C9 20                CMP     #space
+001057  1  90 E5                BCC     cursin          ; ignore control chars
+001059  1  CC CE 1F             CPY     limit
+00105C  1  F0 E0                BEQ     cursin          ; buffer full
+00105E  1  99 22 20             STA     inbuff,Y
+001061  1  20 FD 13             JSR     chrout          ; echo the character
+001064  1  C8                   INY
+001065  1  4C 3E 10             JMP     cursin
+001068  1               @inback:
+001068  1  C0 00                CPY     #0
+00106A  1  F0 D2                BEQ     cursin          ; nothing to delete
+00106C  1  88                   DEY
+00106D  1  A9 08                LDA     #8              ; backspace (cursor left)
+00106F  1  20 FD 13             JSR     chrout
+001072  1  A9 20                LDA     #space          ; overwrite with space
+001074  1  20 FD 13             JSR     chrout
+001077  1  A9 08                LDA     #8              ; backspace again
+001079  1  20 FD 13             JSR     chrout
+00107C  1  4C 3E 10             JMP     cursin
+00107F  1               inexit:
+00107F  1  A9 00                LDA     #0
+001081  1  99 22 20             STA     inbuff,Y
+001084  1  98                   TYA
+001085  1  60                   RTS
+001086  1               
+001086  1               ; called by CTRL-\ to enter a format code.
+001086  1               ; It checks insert mode and inserts if necessary.
+001086  1               FORMAT:
+001086  1  20 D2 13             JSR     topclr
+001089  1  A9 CA A0 1E          PRINTMESSAGE formsg
+00108D  1  20 28 09     
+001090  1  20 39 09             JSR     getakey
+001093  1  09 80                ORA     #$80
+001095  1  48                   PHA
+001096  1  AD C9 1F             LDA     INSMODE
+001099  1  C9 00                CMP     #$00
+00109B  1  F0 03                BEQ     NOINS
+00109D  1  20 97 0E             JSR     inschar
+0010A0  1               NOINS:
+0010A0  1  20 BC 13             JSR     sysmsg
+0010A3  1  68                   PLA
+0010A4  1  4C 99 09             JMP     PUTCHR
+0010A7  1               ; oh boy
+0010A7  1               aschex:
+0010A7  1  9C 65 20             STZ     bcd
+0010AA  1  9C 66 20             STZ     bcd+1
+0010AD  1  9C 67 20             STZ     hex
+0010B0  1  9C 68 20             STZ     hex+1
+0010B3  1               digit:
+0010B3  1  38                   SEC
+0010B4  1  B1 FB                LDA     (tex),y
+0010B6  1  E9 30                SBC     #'0'
+0010B8  1  90 2A                BCC     nonum
+0010BA  1  C9 0A                CMP     #10             ;radix
+0010BC  1  B0 26                BCS     nonum
+0010BE  1  0E 65 20             ASL     bcd
+0010C1  1  2E 66 20             ROL     bcd+1
+0010C4  1  0E 65 20             ASL     bcd
+0010C7  1  2E 66 20             ROL     bcd+1
+0010CA  1  0E 65 20             ASL     bcd
+0010CD  1  2E 66 20             ROL     bcd+1
+0010D0  1  0E 65 20             ASL     bcd
+0010D3  1  2E 66 20             ROL     bcd+1
+0010D6  1  0D 65 20             ORA     bcd
+0010D9  1  8D 65 20             STA     bcd
+0010DC  1  C8                   INY
+0010DD  1  D0 D4                BNE     digit
+0010DF  1  E6 FC                INC     tex+1
+0010E1  1  4C B3 10             JMP     digit
+0010E4  1               nonum:
+0010E4  1  F8                   SED
+0010E5  1               dechex:
+0010E5  1  AD 65 20             LDA     bcd
+0010E8  1  0D 66 20             ORA     bcd+1
+0010EB  1  F0 1C                BEQ     donenum
+0010ED  1  38 AD 65 20          SUB8    bcd,#1
+0010F1  1  E9 01 8D 65  
+0010F5  1  20 AD 66 20  
+0010FE  1  EE 67 20             INC     hex
+001101  1  D0 03                BNE     nohexinc
+001103  1  EE 68 20             INC     hex+1
+001106  1               nohexinc:
+001106  1  4C E5 10             JMP     dechex
+001109  1               donenum:
+001109  1  AD 67 20             LDA     hex
+00110C  1  D8                   CLD
+00110D  1  60                   RTS
+00110E  1               
+00110E  1               ;p113
+00110E  1               
+00110E  1               insbuffer:
+00110E  1  38 AD 69 20          SUB162  tptr,texbuf,buflen
+001112  1  ED C1 1F 8D  
+001116  1  6B 20 AD 6A  
+001121  1  0D 6B 20             ORA     buflen
+001124  1  D0 10                BNE     okbuff
+001126  1  20 D2 13             JSR     topclr
+001129  1  A9 13 A0 1F          PRINTMESSAGE insmsg
+00112D  1  20 28 09     
+001130  1  A9 01                LDA     #1
+001132  1  8D C8 1F             STA     msgflg
+001135  1  60                   RTS
+001136  1               
+001136  1               okbuff:
+001136  1  18                   CLC
+001137  1  A5 61                LDA     curr
+001139  1  85 55                STA     froml
+00113B  1  6D 6B 20             ADC     buflen
+00113E  1  85 57                STA     destl
+001140  1  A5 62                LDA     curr+1
+001142  1  85 56                STA     froml+1
+001144  1  6D 6C 20             ADC     buflen+1
+001147  1  85 58                STA     destl+1
+001149  1  38 AD CC 1F          SUB162  lastline,froml, llen
+00114D  1  E5 55 85 59  
+001151  1  AD CD 1F E5  
+001158  1  18                   CLC
+001159  1  65 58                ADC     desth
+00115B  1  CD C0 1F             CMP     texend+1
+00115E  1  90 10                BCC     okmov
+001160  1  20 D2 13             JSR     topclr
+001163  1  A9 0B A0 1F          PRINTMESSAGE inserr
+001167  1  20 28 09     
+00116A  1  A9 01                LDA     #1
+00116C  1  8D C8 1F             STA     msgflg
+00116F  1  60                   RTS
+001170  1               
+001170  1               okmov:
+001170  1  20 49 08             JSR     dmove
+001173  1  18                   CLC
+001174  1  AD 6B 20             LDA     buflen
+001177  1  85 59                STA     llen
+001179  1  6D CC 1F             ADC     lastline
+00117C  1  8D CC 1F             STA     lastline
+00117F  1  AD 6C 20             LDA     buflen+1
+001182  1  85 5A                STA     llen+1
+001184  1  6D CD 1F             ADC     lastline+1
+001187  1  8D CD 1F             STA     lastline+1
+00118A  1  A5 61 85 57          COPY16  curr,destl
+00118E  1  A5 62 85 58  
+001192  1  AD C1 1F 85          COPY16  texbuf,froml
+001196  1  55 AD C2 1F  
+00119A  1  85 56        
+00119C  1               ;lda #0
+00119C  1               ;sta $d01a
+00119C  1               ;;;;; TODO         LDA     #52
+00119C  1               ;;;;; TODO         STA     map
+00119C  1               ;;;;; TODO         JSR     umove
+00119C  1               ;;;;; TODO         LDA     #54
+00119C  1               ;;;;; TODO         STA     map
+00119C  1               ;lda #1
+00119C  1               ;sta $d01a
+00119C  1               ;;;;; TODO         JMP     check
+00119C  1               
+00119C  1               switch:
+00119C  1  A0 01                LDY     #1
+00119E  1  B2 61                LDA     (curr)
+0011A0  1  AA                   TAX
+0011A1  1  B1 61                LDA     (curr),y
+0011A3  1  92 61                STA     (curr)
+0011A5  1  8A                   TXA
+0011A6  1  91 61                STA     (curr),y
+0011A8  1  60                   RTS
+0011A9  1               
+0011A9  1               alpha:
+0011A9  1  B2 61                LDA     (curr)
+0011AB  1  29 3F                AND     #63
+0011AD  1  F0 0A                BEQ     notalpha
+0011AF  1  C9 1B                CMP     #27
+0011B1  1  B0 06                BCS     notalpha
+0011B3  1  B2 61                LDA     (curr)
+0011B5  1  49 40                EOR     #64
+0011B7  1  92 61                STA     (curr)
+0011B9  1               notalpha:
+0011B9  1  4C FF 0A             JMP     right
+0011BC  1               
+0011BC  1               intoas:
+0011BC  1  85 5E                STA     temp
+0011BE  1  29 3F                AND     #$3f
+0011C0  1  06 5E                ASL     temp
+0011C2  1  24 5E                BIT     temp
+0011C4  1  10 02                BPL     isk1
+0011C6  1  09 80                ORA     #$80
+0011C8  1               isk1:
+0011C8  1  70 02                BVS     isk2
+0011CA  1  09 40                ORA     #$40
+0011CC  1               isk2:
+0011CC  1  85 5E                STA     temp
+0011CE  1  60                   RTS
+0011CF  1               
+0011CF  1               
+0011CF  1               ;Global search and replace. This just
+0011CF  1               ;links together the search-specify routine,
+0011CF  1               ;the replace-specify routine,
+0011CF  1               ;then repeatedly calls Hunt and Replace,
+0011CF  1               ;until Hunt returns "Not Found." (fpos+1
+0011CF  1               ;is $FF after a search failure.)
+0011CF  1               SANDR:
+0011CF  1  20 F3 11             JSR     reset
+0011D2  1  AD 8D 20             LDA     huntlen
+0011D5  1  F0 16                BEQ     NOSR
+0011D7  1  20 8F 12             JSR     askrep
+0011DA  1               SNR:
+0011DA  1  20 19 12             JSR     CONTSRCH
+0011DD  1  AD 8B 20             LDA     fpos+1
+0011E0  1  C9 FF                CMP     #$FF
+0011E2  1  F0 09                BEQ     NOSR
+0011E4  1  20 B2 12             JSR     repl
+0011E7  1  20 1A 14             JSR     refresh
+0011EA  1  4C DA 11             JMP     SNR
+0011ED  1               NOSR:
+0011ED  1  4C BC 13             JMP     sysmsg
+0011F0  1               ;if SHIFT is held down, we ask for and store
+0011F0  1               ;the hunt phrase. If SHIFT is not down, we
+0011F0  1               ;perform the actual hunt. The line in the inbuff is compared with
+0011F0  1               ;characters in text. (p121)
+0011F0  1               HUNT:
+0011F0  1  4C 19 12             B_UNLESS_SHIFT_CTRL CONTSRCH
+0011F3  1               reset:
+0011F3  1  20 D2 13 A9          TOPPRINTMESSAGE srchmsg
+0011F7  1  8A A0 1F 20  
+0011FB  1  28 09        
+0011FD  1  20 37 10             JSR     input
+001200  1  8D 8D 20             STA     huntlen
+001203  1  D0 03                BNE     oksrch
+001205  1  4C BC 13             JMP     sysmsg
+001208  1               oksrch:
+001208  1  A0 00                LDY     #0
+00120A  1               tobuff:
+00120A  1  B9 22 20             LDA     inbuff,Y
+00120D  1  99 8E 20             STA     huntbuff,Y
+001210  1  C8                   INY
+001211  1  CC CF 1F             CPY     inlen
+001214  1  D0 F4                BNE     tobuff
+001216  1  4C BC 13             JMP     sysmsg
+001219  1               CONTSRCH:
+001219  1  A5 61 85 FB          COPY16  curr,tex
+00121D  1  A5 62 85 FC  
+001221  1  A9 FF                LDA     #$FF
+001223  1  8D 8B 20             STA     fpos+1
+001226  1  A0 01                LDY     #1
+001228  1  A2 00                LDX     #0
+00122A  1  AD 8D 20             LDA     huntlen
+00122D  1  F0 4D                BEQ     notfound
+00122F  1               SRCH1:
+00122F  1  BD 8E 20             LDA     huntbuff,X
+001232  1  D1 FB                CMP     (tex),Y
+001234  1  F0 02                BEQ     CY
+001236  1  A2 FF                LDX     #$FF
+001238  1               CY:
+001238  1  C8                   INY
+001239  1  D0 0B                BNE     novfl
+00123B  1  E6 FC                INC     tex+1
+00123D  1  A5 FC                LDA     tex+1
+00123F  1  CD CD 1F             CMP     lastline+1
+001242  1  F0 02                BEQ     novfl
+001244  1  B0 36                BCS     notfound
+001246  1               novfl:
+001246  1  E8                   INX
+001247  1  EC 8D 20             CPX     huntlen
+00124A  1  D0 E3                BNE     SRCH1
+00124C  1  18                   CLC
+00124D  1  98                   TYA
+00124E  1  65 FB                ADC     tex
+001250  1  85 5E                STA     temp
+001252  1  A5 FC                LDA     tex+1
+001254  1  69 00                ADC     #0
+001256  1  85 5F                STA     temp+1
+001258  1  AD CC 1F             LDA     lastline
+00125B  1  C5 5E                CMP     temp
+00125D  1  AD CD 1F             LDA     lastline+1
+001260  1  E5 5F                SBC     temp+1
+001262  1  90 18                BCC     notfound
+001264  1  38                   SEC
+001265  1  A5 5E                LDA     temp
+001267  1  ED 8D 20             SBC     huntlen
+00126A  1  85 61                STA     curr
+00126C  1  8D 8A 20             STA     fpos
+00126F  1  A5 5F                LDA     temp+1
+001271  1  E9 00                SBC     #0
+001273  1  85 62                STA     curr+1
+001275  1  8D 8B 20             STA     fpos+1
+001278  1  20 49 0A             JSR     check
+00127B  1  60                   RTS
+00127C  1               
+00127C  1               
+00127C  1               notfound:
+00127C  1  20 D2 13 A9          TOPPRINTMESSAGE nfmsg
+001280  1  94 A0 1F 20  
+001284  1  28 09        
+001286  1  A9 01                LDA     #1
+001288  1  8D C8 1F             STA     msgflg
+00128B  1  60                   RTS
+00128C  1               
+00128C  1               ;replace
+00128C  1               repstart:
+00128C  1  4C B2 12             B_UNLESS_SHIFT_CTRL repl
+00128F  1               askrep:
+00128F  1  20 D2 13 A9          TOPPRINTMESSAGE repmsg
+001293  1  9E A0 1F 20  
+001297  1  28 09        
+001299  1  20 37 10             JSR     input
+00129C  1  8D AC 20             STA     replen
+00129F  1  F0 0E                BEQ     norep
+0012A1  1  A0 00                LDY     #0
+0012A3  1               repmov:
+0012A3  1  B9 22 20             LDA     inbuff,y
+0012A6  1  99 AD 20             STA     repbuff,y
+0012A9  1  C8                   INY
+0012AA  1  CC CF 1F             CPY     inlen
+0012AD  1  D0 F4                BNE     repmov
+0012AF  1               norep:
+0012AF  1  4C BC 13             JMP     sysmsg
+0012B2  1               repl:
+0012B2  1  38                   SEC
+0012B3  1  A5 61                LDA     curr
+0012B5  1  85 57                STA     destl
+0012B7  1  ED 8A 20             SBC     fpos
+0012BA  1  85 5E                STA     temp
+0012BC  1  A5 62                LDA     curr+1
+0012BE  1  85 58                STA     destl+1
+0012C0  1  ED 8B 20             SBC     fpos+1
+0012C3  1  05 5E                ORA     temp
+0012C5  1  D0 60                BNE     norepl
+0012C7  1  A9 FF                LDA     #$ff
+0012C9  1  8D 8B 20             STA     fpos+1
+0012CC  1  18                   CLC
+0012CD  1  AD 8D 20             LDA     huntlen
+0012D0  1  65 61                ADC     curr
+0012D2  1  85 55                STA     froml
+0012D4  1  A9 00                LDA     #0
+0012D6  1  65 62                ADC     curr+1
+0012D8  1  85 56                STA     fromh
+0012DA  1  38 AD CC 1F          SUB162  lastline,destl, llen
+0012DE  1  E5 57 85 59  
+0012E2  1  AD CD 1F E5  
+0012E9  1  20 0C 08             JSR     umove
+0012EC  1  38 AD CC 1F          SUB8    lastline,huntlen
+0012F0  1  ED 8D 20 8D  
+0012F4  1  CC 1F AD CD  
+0012FE  1  AD AC 20             LDA     replen
+001301  1  F0 24                BEQ     norepl
+001303  1  8D 86 20             STA     inslen
+001306  1  9C 87 20             STZ     inslen+1
+001309  1  20 A9 0E             JSR     insblock
+00130C  1  A0 00                LDY     #0
+00130E  1               reploop:
+00130E  1  B9 AD 20             LDA     repbuff,y
+001311  1  91 61                STA     (curr),y
+001313  1  C8                   INY
+001314  1  CC AC 20             CPY     replen
+001317  1  D0 F5                BNE     reploop
+001319  1  18                   CLC
+00131A  1  A5 61                LDA     curr
+00131C  1  6D AC 20             ADC     replen
+00131F  1  85 61                STA     curr
+001321  1  A5 62                LDA     curr+1
+001323  1  69 00                ADC     #0
+001325  1  85 62                STA     curr+1
+001327  1               norepl:
+001327  1  4C 49 0A             JMP     check
+00132A  1               
+00132A  1               ;display free memory
+00132A  1               FREEMEM:
+00132A  1  20 D2 13             JSR     topclr
+00132D  1  38                   SEC
+00132E  1  AD BF 1F             LDA     texend
+001331  1  ED CC 1F             SBC     lastline
+001334  1  AA                   TAX
+001335  1  AD C0 1F             LDA     texend+1
+001338  1  ED CD 1F             SBC     lastline+1
+00133B  1  20 94 08             DISPLAY_NUMBER
+00133E  1  A9 01                LDA     #1
+001340  1  8D C8 1F             STA     msgflg
+001343  1  60                   RTS
+001344  1               
+001344  1               
+001344  1               quit:
+001344  1  20 D2 13             JSR     topclr
+001347  1  A9 9A A0 1E          PRINTMESSAGE quitmsg
+00134B  1  20 28 09     
+00134E  1  20 04 0F             JSR     YORN
+001351  1  F0 03                BEQ     :+
+001353  1  4C BC 13             JMP     sysmsg
+001356  1               :
+001356  1               .ifdef ANSI
+001356  1  20 E4 16             JSR     a_screxit       ; reset terminal, clear screen
+001359  1               .else
+001359  1                       LDA     #FC_COLOR
+001359  1                       STA     farfunct
+001359  1                       LDX     #SCNCOLOR
+001359  1                       LDY     #CRCOLOR
+001359  1                       JSR     DO_FARCALL
+001359  1                       LDA     #FC_SCNCLR      ; CLEAR SCREEN
+001359  1                       STA     farfunct
+001359  1                       JSR     DO_FARCALL
+001359  1                       LDA     #1
+001359  1                       STA     SHOWCRSR        ; TURN ON CURSOR
+001359  1               .endif
+001359  1  4C 00 01             JMP     $0100
+00135C  1               
+00135C  1               
+00135C  1               .ifdef ANSI
+00135C  1                       .INCLUDE "screen_ansi.asm"
+00135C  2               ;__screen_ansi.asm______________________________________________________________
+00135C  2               ;
+00135C  2               ; Serial / ANSI (VT100) console screen driver for SpeedScript.
+00135C  2               ; Assembled in place of screen.asm when the ANSI symbol is defined:
+00135C  2               ;
+00135C  2               ;       ca65 -D ANSI spsc.asm ...
+00135C  2               ;
+00135C  2               ; Provides the same entry points as screen.asm:
+00135C  2               ;       INIT, INIT2, INIT3, sysmsg, topclr, chrin, chrout, drainkeys,
+00135C  2               ;       refresh, showcursor, hidecursor
+00135C  2               ; plus catalog (the memory mapped catalog in io.asm is excluded when ANSI
+00135C  2               ; is defined) and a_screxit (called by quit).
+00135C  2               ;
+00135C  2               ; Console I/O goes through the BIOS console FARCALLs (#0 write, #1 read),
+00135C  2               ; which route to whichever device DOS/65 has selected as the console.
+00135C  2               ;
+00135C  2               ; Because a serial line is slow (the 6502PC UART defaults to 9600 baud),
+00135C  2               ; the editing area (screen rows 1-22) is mirrored in a shadow buffer.
+00135C  2               ; refresh lays out the text exactly as screen.asm does, but only sends
+00135C  2               ; the characters that differ from the shadow, and uses the terminal's
+00135C  2               ; scrolling region to scroll when the top of the screen moves by whole
+00135C  2               ; lines.  The shadow buffer always holds what the terminal shows.
+00135C  2               ;
+00135C  2               ; The UART has no receive buffer, so every character sent also polls
+00135C  2               ; for an incoming key and keeps it in a small type-ahead ring.  Cursor,
+00135C  2               ; Home/End, Insert/Delete and F1/F3/F9 escape sequences are translated
+00135C  2               ; into the same key codes the memory mapped keyboard produces, so CTBL
+00135C  2               ; is shared by both versions.
+00135C  2               ;
+00135C  2               ; Terminal assumptions: 80x24 VT100/ANSI compatible, software flow
+00135C  2               ; control (XON/XOFF) turned OFF, because Ctrl+S and Ctrl+Q are editor
+00135C  2               ; commands.
+00135C  2               ;______________________________________________________________________________
+00135C  2               
+00135C  2               FC_CONOUT       = 0             ; FARCALL: write console (A=char)
+00135C  2               FC_CONIN        = 1             ; FARCALL: read console (non-blocking)
+00135C  2               
+00135C  2               NROWS           = 22            ; editing rows (screen rows 1-22)
+00135C  2               RINGMASK        = 31            ; type-ahead ring size - 1 (32 bytes)
+00135C  2               ESC_TIMEOUT     = $1000         ; polls to wait for the rest of an ESC sequence
+00135C  2               
+00135C  2               ;------------------------------------------------------------------------------
+00135C  2               ; INIT: set up screen state and the memory map.
+00135C  2               ;------------------------------------------------------------------------------
+00135C  2               INIT:
+00135C  2               ; 80 col, rows 1-22 for text (same layout as the memory mapped version)
+00135C  2  A2 50                LDX     #80
+00135E  2  86 50                STX     COLUMNS
+001360  2  A0 17                LDY     #23
+001362  2  84 51                STY     ROWS
+001364  2               ; reset terminal and screen state
+001364  2  20 C0 16             JSR     a_scrinit
+001367  2               ; init default cursor tracking
+001367  2  A9 01                LDA     #1
+001369  2  85 5D                STA     csrrow
+00136B  2  64 5C                STZ     csrcol
+00136D  2               
+00136D  2  9C C9 1F             STZ     INSMODE
+001370  2  9C BD 1F             STZ     texstart
+001373  2  9C BF 1F             STZ     texend
+001376  2  9C C1 1F             STZ     texbuf
+001379  2  9C C3 1F             STZ     bufend
+00137C  2  9C 8D 20             STZ     huntlen
+00137F  2  9C AC 20             STZ     replen
+001382  2  9C 62 20             STZ     fnlen           ; no previous filename (storage is not cleared at load)
+001385  2  9C CF 1F             STZ     inlen
+001388  2               
+001388  2  A9 2B                LDA     #>END           ;
+00138A  2  1A                   INC
+00138B  2  8D BE 1F             STA     texstart+1
+00138E  2  A9 90                LDA     #>TEXEND_INIT
+001390  2  8D C0 1F             STA     texend+1
+001393  2  A9 A0                LDA     #>TEXBUF_INIT
+001395  2  8D C2 1F             STA     texbuf+1
+001398  2  A9 B8                LDA     #>BUFEND_INIT
+00139A  2  8D C4 1F             STA     bufend+1
+00139D  2  8D 8B 20             STA     fpos+1
+0013A0  2  60                   RTS
+0013A1  2               INIT2:
+0013A1  2  20 5C 0C             JSR     killbuff
+0013A4  2               INIT3:
+0013A4  2  AD BD 1F 85          COPY16  texstart,curr
+0013A8  2  61 AD BE 1F  
+0013AC  2  85 62        
+0013AE  2               ; display program title
+0013AE  2  20 BC 13             JSR     sysmsg
+0013B1  2               ; display author name
+0013B1  2  A9 36 A0 1E          PRINTMESSAGE MSG2
+0013B5  2  20 28 09     
+0013B8  2  EE C8 1F             INC     msgflg
+0013BB  2  60                   RTS
+0013BC  2               
+0013BC  2               ;sysmsg displays "SpeedScript" and the version.
+0013BC  2               ;The command line colour shows the insert mode.
+0013BC  2               sysmsg:
+0013BC  2  AD C9 1F             LDA     INSMODE
+0013BF  2  29 01                AND     #1
+0013C1  2  8D 74 24             STA     a_cmdsel
+0013C4  2  20 D2 13             JSR     topclr
+0013C7  2  A9 26 A0 1E          PRINTMESSAGE MSG1
+0013CB  2  20 28 09     
+0013CE  2  9C C8 1F             STZ     msgflg
+0013D1  2  60                   RTS
+0013D2  2               
+0013D2  2               ;topclr clears the command line (row 0) and leaves the
+0013D2  2               ;terminal cursor at row 0, col 0 for PRINTMESSAGE.
+0013D2  2               topclr:
+0013D2  2  A9 9B                LDA     #<s_home
+0013D4  2  A0 1A                LDY     #>s_home
+0013D6  2  20 B8 18             JSR     a_str
+0013D9  2  20 9C 18             JSR     a_cmdattr
+0013DC  2  A2 50                LDX     #80
+0013DE  2  A9 20                LDA     #space
+0013E0  2               @tcl:
+0013E0  2  20 CE 18             JSR     a_out
+0013E3  2  CA                   DEX
+0013E4  2  D0 FA                BNE     @tcl
+0013E6  2  A9 9B                LDA     #<s_home
+0013E8  2  A0 1A                LDY     #>s_home
+0013EA  2  20 B8 18             JSR     a_str
+0013ED  2  A9 FF                LDA     #$FF            ; terminal cursor now used by command line
+0013EF  2  8D 71 24             STA     a_trow
+0013F2  2  60                   RTS
+0013F3  2               
+0013F3  2               ;------------------------------------------------------------------------------
+0013F3  2               ; chrin: non-blocking key read. Returns A=key (Z clear) or A=0 (Z set).
+0013F3  2               ; Preserves X and Y.
+0013F3  2               ;------------------------------------------------------------------------------
+0013F3  2               chrin:
+0013F3  2  DA                   PHX
+0013F4  2  5A                   PHY
+0013F5  2  20 3F 19             JSR     a_key
+0013F8  2  7A                   PLY
+0013F9  2  FA                   PLX
+0013FA  2  C9 00                CMP     #0
+0013FC  2  60                   RTS
+0013FD  2               
+0013FD  2               ;------------------------------------------------------------------------------
+0013FD  2               ; chrout: print a character on the command line. Preserves X and Y.
+0013FD  2               ;------------------------------------------------------------------------------
+0013FD  2               chrout:
+0013FD  2  48                   PHA
+0013FE  2  AD 73 24             LDA     a_attr
+001401  2  C9 01                CMP     #1
+001403  2  F0 03                BEQ     @attrok
+001405  2  20 9C 18             JSR     a_cmdattr
+001408  2               @attrok:
+001408  2  68                   PLA
+001409  2  20 CE 18             JSR     a_out
+00140C  2  48                   PHA
+00140D  2  A9 FF                LDA     #$FF            ; cursor is on the command line now
+00140F  2  8D 71 24             STA     a_trow
+001412  2  68                   PLA
+001413  2  60                   RTS
+001414  2               
+001414  2               ; drain all pending keystrokes (type-ahead ring and UART)
+001414  2               drainkeys:
+001414  2  20 F5 18             JSR     a_rawin
+001417  2  D0 FB                BNE     drainkeys
+001419  2  60                   RTS
+00141A  2               
+00141A  2               ;------------------------------------------------------------------------------
+00141A  2               ; refresh: lay out a screenful of text from toplin (same word wrap as
+00141A  2               ; screen.asm), set LENTABLE, BOTSCR, csrrow and csrcol, then bring the
+00141A  2               ; terminal up to date by scrolling and/or sending changed characters.
+00141A  2               ; Trashes A, Y, tex, temp, indir. Preserves X.
+00141A  2               ;------------------------------------------------------------------------------
+00141A  2               refresh:
+00141A  2  DA                   PHX
+00141B  2               ; force screen dimensions (protect against corruption)
+00141B  2  A9 17                LDA     #23
+00141D  2  85 51                STA     ROWS
+00141F  2  A9 50                LDA     #80
+001421  2  85 50                STA     COLUMNS
+001423  2               
+001423  2               ; ---- pass 1: find where each screen row starts and how long it is ----
+001423  2  AD C6 1F 85          COPY16  toplin,tex
+001427  2  FB AD C7 1F  
+00142B  2  85 FC        
+00142D  2  A2 00                LDX     #0
+00142F  2               @lay:
+00142F  2  A5 FB                LDA     tex
+001431  2  9D D0 24             STA     a_nslo,X
+001434  2  A5 FC                LDA     tex+1
+001436  2  9D E6 24             STA     a_nshi,X
+001439  2  A0 00                LDY     #0
+00143B  2               @scan:
+00143B  2  B1 FB                LDA     (tex),Y
+00143D  2  C8                   INY
+00143E  2  29 7F                AND     #$7F            ; strip high bit for comparison
+001440  2  C9 1F                CMP     #retchar        ; end of paragraph?
+001442  2  F0 14                BEQ     @brk
+001444  2  C4 50                CPY     COLUMNS
+001446  2  D0 F3                BNE     @scan
+001448  2               ; hit screen width without a paragraph break - word wrap
+001448  2  88                   DEY
+001449  2               @sp:
+001449  2  B1 FB                LDA     (tex),Y
+00144B  2  29 7F                AND     #$7F
+00144D  2  C9 20                CMP     #space
+00144F  2  F0 06                BEQ     @spf            ; found a space - wrap here
+001451  2  88                   DEY
+001452  2  D0 F5                BNE     @sp
+001454  2               ; no space found in entire line - force break at column width
+001454  2  A4 50                LDY     COLUMNS
+001456  2  88                   DEY
+001457  2               @spf:
+001457  2  C8                   INY                     ; wrap point (char after the space)
+001458  2               @brk:
+001458  2  98                   TYA
+001459  2  9D FC 24             STA     a_nlen,X        ; chars in this row
+00145C  2  18                   CLC
+00145D  2  65 FB                ADC     tex
+00145F  2  85 FB                STA     tex
+001461  2  A5 FC                LDA     tex+1
+001463  2  69 00                ADC     #0
+001465  2  85 FC                STA     tex+1
+001467  2  E8                   INX
+001468  2  E0 16                CPX     #NROWS
+00146A  2  D0 C3                BNE     @lay
+00146C  2               ; record bottom-of-screen text address and first line length
+00146C  2  A5 FB 8D D0          COPY16  tex,BOTSCR
+001470  2  1F A5 FC 8D  
+001474  2  D1 1F        
+001476  2  AD FC 24             LDA     a_nlen
+001479  2  8D C5 1F             STA     LENTABLE
+00147C  2               
+00147C  2               ; ---- scroll the terminal if the top moved by whole screen rows ----
+00147C  2  AD 7C 24             LDA     a_ovalid
+00147F  2  F0 48                BEQ     @noscr
+001481  2  AD D0 24             LDA     a_nslo
+001484  2  CD A4 24             CMP     a_oslo
+001487  2  D0 08                BNE     @try
+001489  2  AD E6 24             LDA     a_nshi
+00148C  2  CD BA 24             CMP     a_oshi
+00148F  2  F0 38                BEQ     @noscr          ; same top line - no scroll
+001491  2               @try:
+001491  2               ; forward: new top row was old row n -> scroll up n
+001491  2  A2 01                LDX     #1
+001493  2               @fw:
+001493  2  BD A4 24             LDA     a_oslo,X
+001496  2  CD D0 24             CMP     a_nslo
+001499  2  D0 0D                BNE     @fwn
+00149B  2  BD BA 24             LDA     a_oshi,X
+00149E  2  CD E6 24             CMP     a_nshi
+0014A1  2  D0 05                BNE     @fwn
+0014A3  2  20 35 17             JSR     a_scrup
+0014A6  2  80 21                BRA     @noscr
+0014A8  2               @fwn:
+0014A8  2  E8                   INX
+0014A9  2  E0 16                CPX     #NROWS
+0014AB  2  D0 E6                BNE     @fw
+0014AD  2               ; backward: old top row is new row n -> scroll down n
+0014AD  2  A2 01                LDX     #1
+0014AF  2               @bw:
+0014AF  2  BD D0 24             LDA     a_nslo,X
+0014B2  2  CD A4 24             CMP     a_oslo
+0014B5  2  D0 0D                BNE     @bwn
+0014B7  2  BD E6 24             LDA     a_nshi,X
+0014BA  2  CD BA 24             CMP     a_oshi
+0014BD  2  D0 05                BNE     @bwn
+0014BF  2  20 7B 17             JSR     a_scrdn
+0014C2  2  80 05                BRA     @noscr
+0014C4  2               @bwn:
+0014C4  2  E8                   INX
+0014C5  2  E0 16                CPX     #NROWS
+0014C7  2  D0 E6                BNE     @bw
+0014C9  2               @noscr:
+0014C9  2               ; remember this layout for next time
+0014C9  2  A2 15                LDX     #NROWS-1
+0014CB  2               @sv:
+0014CB  2  BD D0 24             LDA     a_nslo,X
+0014CE  2  9D A4 24             STA     a_oslo,X
+0014D1  2  BD E6 24             LDA     a_nshi,X
+0014D4  2  9D BA 24             STA     a_oshi,X
+0014D7  2  CA                   DEX
+0014D8  2  10 F1                BPL     @sv
+0014DA  2  A9 01                LDA     #1
+0014DC  2  8D 7C 24             STA     a_ovalid
+0014DF  2               
+0014DF  2               ; ---- pass 2: send changed characters, find the cursor ----
+0014DF  2  AD C6 1F 85          COPY16  toplin,tex
+0014E3  2  FB AD C7 1F  
+0014E7  2  85 FC        
+0014E9  2  A9 01                LDA     #1
+0014EB  2  85 5B                STA     scrrow          ; screen row 1 (row 0 = command line)
+0014ED  2  85 5D                STA     csrrow          ; default cursor position (curr off-screen)
+0014EF  2  64 5C                STZ     csrcol
+0014F1  2  A2 00                LDX     #0
+0014F3  2               @prow:
+0014F3  2  BD 30 1A             LDA     a_rowlo,X       ; indir -> shadow row
+0014F6  2  85 FD                STA     indir
+0014F8  2  BD 46 1A             LDA     a_rowhi,X
+0014FB  2  85 FE                STA     indir+1
+0014FD  2  BD FC 24             LDA     a_nlen,X
+001500  2  85 5E                STA     temp            ; temp = number of chars in this row
+001502  2  A0 00                LDY     #0
+001504  2               @pc:
+001504  2               ; check if this text position is the cursor (tex + Y == curr?)
+001504  2  98                   TYA
+001505  2  18                   CLC
+001506  2  65 FB                ADC     tex
+001508  2  48                   PHA
+001509  2  A5 FC                LDA     tex+1
+00150B  2  69 00                ADC     #0
+00150D  2  C5 62                CMP     curr+1
+00150F  2  D0 0D                BNE     @nc
+001511  2  68                   PLA
+001512  2  C5 61                CMP     curr
+001514  2  D0 09                BNE     @dc
+001516  2  84 5C                STY     csrcol
+001518  2  A5 5B                LDA     scrrow
+00151A  2  85 5D                STA     csrrow
+00151C  2  80 01                BRA     @dc
+00151E  2               @nc:
+00151E  2  68                   PLA
+00151F  2               @dc:
+00151F  2  B1 FB                LDA     (tex),Y
+001521  2  29 7F                AND     #$7F            ; strip high bit
+001523  2  C9 20                CMP     #space
+001525  2  B0 02                BCS     @pr
+001527  2  A9 20                LDA     #space          ; control chars show as space
+001529  2               @pr:
+001529  2  C9 7F                CMP     #$7F
+00152B  2  D0 02                BNE     @pr2
+00152D  2  A9 20                LDA     #space          ; so does DEL
+00152F  2               @pr2:
+00152F  2  D1 FD                CMP     (indir),Y       ; already on the terminal?
+001531  2  F0 03                BEQ     @same
+001533  2  20 C2 17             JSR     a_put
+001536  2               @same:
+001536  2  C8                   INY
+001537  2  C4 5E                CPY     temp
+001539  2  D0 C9                BNE     @pc
+00153B  2               ; pad remainder of row with spaces
+00153B  2               @pad:
+00153B  2  C4 50                CPY     COLUMNS
+00153D  2  F0 0C                BEQ     @rdone
+00153F  2  A9 20                LDA     #space
+001541  2  D1 FD                CMP     (indir),Y
+001543  2  F0 03                BEQ     @ps
+001545  2  20 C2 17             JSR     a_put
+001548  2               @ps:
+001548  2  C8                   INY
+001549  2  80 F0                BRA     @pad
+00154B  2               @rdone:
+00154B  2               ; advance tex past the characters consumed
+00154B  2  18                   CLC
+00154C  2  A5 5E                LDA     temp
+00154E  2  65 FB                ADC     tex
+001550  2  85 FB                STA     tex
+001552  2  A5 FC                LDA     tex+1
+001554  2  69 00                ADC     #0
+001556  2  85 FC                STA     tex+1
+001558  2  E6 5B                INC     scrrow
+00155A  2  E8                   INX
+00155B  2  E0 16                CPX     #NROWS
+00155D  2  F0 03                BEQ     @done
+00155F  2  4C F3 14             JMP     @prow
+001562  2               @done:
+001562  2  FA                   PLX
+001563  2  60                   RTS
+001564  2               
+001564  2               ; Put the terminal cursor at the position found by refresh.
+001564  2               showcursor:
+001564  2  A5 5D                LDA     csrrow
+001566  2  A4 5C                LDY     csrcol
+001568  2  4C 09 18             JMP     a_goto
+00156B  2               
+00156B  2               ; The terminal draws its own cursor - nothing to hide.
+00156B  2               hidecursor:
+00156B  2  60                   RTS
+00156C  2               
+00156C  2               ;------------------------------------------------------------------------------
+00156C  2               ; catalog: show the disk directory in 5 columns in the editing area.
+00156C  2               ; Same layout as the memory mapped version; goes through the shadow
+00156C  2               ; buffer so refresh restores the text afterwards.
+00156C  2               ;------------------------------------------------------------------------------
+00156C  2               catalog:
+00156C  2               ; set up wildcard FCB (match all files on default drive)
+00156C  2  A2 20                LDX     #32
+00156E  2  A9 00                LDA     #0
+001570  2               @clrfcb:
+001570  2  9D 50 24             STA     fcb,X
+001573  2  CA                   DEX
+001574  2  10 FA                BPL     @clrfcb
+001576  2  A2 01                LDX     #1
+001578  2  A9 3F                LDA     #'?'
+00157A  2               @wcfcb:
+00157A  2  9D 50 24             STA     fcb,X
+00157D  2  E8                   INX
+00157E  2  E0 0C                CPX     #12
+001580  2  D0 F8                BNE     @wcfcb
+001582  2               
+001582  2               ; initialize DOS/65
+001582  2  A2 0D                LDX     #13
+001584  2  20 03 01             JSR     PEM
+001587  2               
+001587  2               ; set DMA buffer to codebuffer
+001587  2  A9 CB                LDA     #<codebuffer
+001589  2  A0 20                LDY     #>codebuffer
+00158B  2  A2 1A                LDX     #26             ; PEM: set DMA address
+00158D  2  20 03 01             JSR     PEM
+001590  2               
+001590  2               ; clear editing area and show header
+001590  2  20 EB 16             JSR     a_clrbody
+001593  2  20 D2 13             JSR     topclr
+001596  2  A9 74 A0 16          PRINTMESSAGE a_cathdr
+00159A  2  20 28 09     
+00159D  2  20 5B 16             JSR     a_catreset
+0015A0  2               
+0015A0  2               ; find first file
+0015A0  2  A9 50                LDA     #<fcb
+0015A2  2  A0 24                LDY     #>fcb
+0015A4  2  A2 11                LDX     #17             ; PEM: find first match
+0015A6  2  20 03 01             JSR     PEM
+0015A9  2  C9 FF                CMP     #$FF
+0015AB  2  D0 03                BNE     @catshow
+0015AD  2  4C 3A 16             JMP     @nofiles
+0015B0  2               
+0015B0  2               @catshow:
+0015B0  2               ; A = dirmod (0-3), compute offset = dirmod * 32
+0015B0  2  0A                   ASL
+0015B1  2  0A                   ASL
+0015B2  2  0A                   ASL
+0015B3  2  0A                   ASL
+0015B4  2  0A                   ASL
+0015B5  2  AA                   TAX                     ; X = base offset in codebuffer
+0015B6  2  E8                   INX                     ; +1 to skip user number byte
+0015B7  2               ; Y = starting column in current row
+0015B7  2  A4 5C                LDY     csrcol
+0015B9  2               ; write 8 filename chars
+0015B9  2  A9 08                LDA     #8
+0015BB  2  85 5E                STA     temp
+0015BD  2               @cfname:
+0015BD  2  BD CB 20             LDA     codebuffer,X
+0015C0  2  29 7F                AND     #$7F            ; strip read-only flag
+0015C2  2  20 6C 16             JSR     a_cput
+0015C5  2  E8                   INX
+0015C6  2  C8                   INY
+0015C7  2  C6 5E                DEC     temp
+0015C9  2  D0 F2                BNE     @cfname
+0015CB  2               ; write dot separator
+0015CB  2  A9 2E                LDA     #'.'
+0015CD  2  20 6C 16             JSR     a_cput
+0015D0  2  C8                   INY
+0015D1  2               ; write 3 extension chars
+0015D1  2  A9 03                LDA     #3
+0015D3  2  85 5E                STA     temp
+0015D5  2               @cfext:
+0015D5  2  BD CB 20             LDA     codebuffer,X
+0015D8  2  29 7F                AND     #$7F
+0015DA  2  20 6C 16             JSR     a_cput
+0015DD  2  E8                   INX
+0015DE  2  C8                   INY
+0015DF  2  C6 5E                DEC     temp
+0015E1  2  D0 F2                BNE     @cfext
+0015E3  2               ; pad remainder to 16-char column with spaces
+0015E3  2               @cfpad:
+0015E3  2  C0 50                CPY     #80
+0015E5  2  B0 10                BCS     @cfpaddn
+0015E7  2  98                   TYA
+0015E8  2  38                   SEC
+0015E9  2  E5 5C                SBC     csrcol
+0015EB  2  C9 10                CMP     #16
+0015ED  2  B0 08                BCS     @cfpaddn
+0015EF  2  A9 20                LDA     #space
+0015F1  2  20 6C 16             JSR     a_cput
+0015F4  2  C8                   INY
+0015F5  2  80 EC                BRA     @cfpad
+0015F7  2               @cfpaddn:
+0015F7  2               ; advance to next column
+0015F7  2  18                   CLC
+0015F8  2  A5 5C                LDA     csrcol
+0015FA  2  69 10                ADC     #16
+0015FC  2  85 5C                STA     csrcol
+0015FE  2  C9 50                CMP     #80
+001600  2  90 2A                BCC     @catnext        ; still on same row
+001602  2               ; wrap to next row
+001602  2  64 5C                STZ     csrcol
+001604  2  E6 5B                INC     scrrow
+001606  2  18                   CLC
+001607  2  A5 FD                LDA     indir
+001609  2  69 50                ADC     #80
+00160B  2  85 FD                STA     indir
+00160D  2  A5 FE                LDA     indir+1
+00160F  2  69 00                ADC     #0
+001611  2  85 FE                STA     indir+1
+001613  2               ; check if page full (row 23 = past editing area)
+001613  2  A5 5B                LDA     scrrow
+001615  2  C9 17                CMP     #23
+001617  2  90 13                BCC     @catnext
+001619  2               ; page full - prompt and reset
+001619  2  20 D2 13             JSR     topclr
+00161C  2  A9 7E A0 16          PRINTMESSAGE a_catmore
+001620  2  20 28 09     
+001623  2  20 39 09             JSR     getakey
+001626  2  20 EB 16             JSR     a_clrbody
+001629  2  20 5B 16             JSR     a_catreset
+00162C  2               
+00162C  2               @catnext:
+00162C  2               ; find next file
+00162C  2  A9 50                LDA     #<fcb
+00162E  2  A0 24                LDY     #>fcb
+001630  2  A2 12                LDX     #18             ; PEM: find next match
+001632  2  20 03 01             JSR     PEM
+001635  2  30 13                BMI     @catdone
+001637  2  4C B0 15             JMP     @catshow
+00163A  2               
+00163A  2               @nofiles:
+00163A  2  20 D2 13             JSR     topclr
+00163D  2  A9 99 A0 16          PRINTMESSAGE a_catnf
+001641  2  20 28 09     
+001644  2  20 39 09             JSR     getakey
+001647  2  4C 57 16             JMP     @catreturn
+00164A  2               
+00164A  2               @catdone:
+00164A  2  20 D2 13             JSR     topclr
+00164D  2  A9 A8 A0 16          PRINTMESSAGE a_catdone
+001651  2  20 28 09     
+001654  2  20 39 09             JSR     getakey
+001657  2               
+001657  2               @catreturn:
+001657  2               ; restore banner (main loop will refresh editing area)
+001657  2  20 BC 13             JSR     sysmsg
+00165A  2  60                   RTS
+00165B  2               
+00165B  2               ; catalog position: screen row 1, column 0
+00165B  2               a_catreset:
+00165B  2  A9 01                LDA     #1
+00165D  2  85 5B                STA     scrrow
+00165F  2  64 5C                STZ     csrcol
+001661  2  AD 30 1A             LDA     a_rowlo
+001664  2  85 FD                STA     indir
+001666  2  AD 46 1A             LDA     a_rowhi
+001669  2  85 FE                STA     indir+1
+00166B  2  60                   RTS
+00166C  2               
+00166C  2               ; put A at (scrrow, Y) if it differs from the shadow. Preserves X, Y.
+00166C  2               a_cput:
+00166C  2  D1 FD                CMP     (indir),Y
+00166E  2  F0 03                BEQ     @same
+001670  2  20 C2 17             JSR     a_put
+001673  2               @same:
+001673  2  60                   RTS
+001674  2               
+001674  2               a_cathdr:
+001674  2  44 69 72 65          .ASCIIZ "Directory"
+001678  2  63 74 6F 72  
+00167C  2  79 00        
+00167E  2               a_catmore:
+00167E  2  2D 2D 20 6D          .ASCIIZ "-- more -- (press any key)"
+001682  2  6F 72 65 20  
+001686  2  2D 2D 20 28  
+001699  2               a_catnf:
+001699  2  4E 6F 20 66          .ASCIIZ "No files found"
+00169D  2  69 6C 65 73  
+0016A1  2  20 66 6F 75  
+0016A8  2               a_catdone:
+0016A8  2  50 72 65 73          .ASCIIZ "Press any key to return"
+0016AC  2  73 20 61 6E  
+0016B0  2  79 20 6B 65  
+0016C0  2               
+0016C0  2               ;------------------------------------------------------------------------------
+0016C0  2               ; Terminal setup / teardown
+0016C0  2               ;------------------------------------------------------------------------------
+0016C0  2               
+0016C0  2               ; reset terminal: attributes off, autowrap off, clear screen
+0016C0  2               a_scrinit:
+0016C0  2  9C 79 24             STZ     a_rhead
+0016C3  2  9C 7A 24             STZ     a_rtail
+0016C6  2  9C 7B 24             STZ     a_lastcr
+0016C9  2  9C 7C 24             STZ     a_ovalid
+0016CC  2  9C 74 24             STZ     a_cmdsel
+0016CF  2  A9 FF                LDA     #$FF
+0016D1  2  8D 73 24             STA     a_attr          ; unknown - forces ESC[0m
+0016D4  2  8D 71 24             STA     a_trow          ; cursor position unknown
+0016D7  2  20 8A 18             JSR     a_normal
+0016DA  2  A9 5C                LDA     #<s_init
+0016DC  2  A0 1A                LDY     #>s_init
+0016DE  2  20 B8 18             JSR     a_str
+0016E1  2  4C FA 16             JMP     a_blankall
+0016E4  2               
+0016E4  2               ; restore terminal on exit: attributes off, autowrap on, clear screen
+0016E4  2               a_screxit:
+0016E4  2  A9 69                LDA     #<s_exit
+0016E6  2  A0 1A                LDY     #>s_exit
+0016E8  2  4C B8 18             JMP     a_str
+0016EB  2               
+0016EB  2               ; clear editing area (rows 1-23) on the terminal and in the shadow
+0016EB  2               a_clrbody:
+0016EB  2  20 8A 18             JSR     a_normal
+0016EE  2  A9 BA                LDA     #<s_clrbody
+0016F0  2  A0 1A                LDY     #>s_clrbody
+0016F2  2  20 B8 18             JSR     a_str
+0016F5  2  A9 FF                LDA     #$FF
+0016F7  2  8D 71 24             STA     a_trow
+0016FA  2               ; fall through
+0016FA  2               a_blankall:
+0016FA  2  A2 15                LDX     #NROWS-1
+0016FC  2               @ba:
+0016FC  2  20 03 17             JSR     a_blankrow
+0016FF  2  CA                   DEX
+001700  2  10 FA                BPL     @ba
+001702  2  60                   RTS
+001703  2               
+001703  2               ; fill shadow row X with spaces. Preserves X.
+001703  2               a_blankrow:
+001703  2  BD 30 1A             LDA     a_rowlo,X
+001706  2  85 FD                STA     indir
+001708  2  BD 46 1A             LDA     a_rowhi,X
+00170B  2  85 FE                STA     indir+1
+00170D  2  A0 4F                LDY     #79
+00170F  2  A9 20                LDA     #space
+001711  2               @br:
+001711  2  91 FD                STA     (indir),Y
+001713  2  88                   DEY
+001714  2  10 FB                BPL     @br
+001716  2  60                   RTS
+001717  2               
+001717  2               ; copy shadow row Y to shadow row X. Preserves X.
+001717  2               a_cprow:
+001717  2  B9 30 1A             LDA     a_rowlo,Y
+00171A  2  85 FB                STA     tex
+00171C  2  B9 46 1A             LDA     a_rowhi,Y
+00171F  2  85 FC                STA     tex+1
+001721  2  BD 30 1A             LDA     a_rowlo,X
+001724  2  85 FD                STA     indir
+001726  2  BD 46 1A             LDA     a_rowhi,X
+001729  2  85 FE                STA     indir+1
+00172B  2  A0 4F                LDY     #79
+00172D  2               @cr:
+00172D  2  B1 FB                LDA     (tex),Y
+00172F  2  91 FD                STA     (indir),Y
+001731  2  88                   DEY
+001732  2  10 F9                BPL     @cr
+001734  2  60                   RTS
+001735  2               
+001735  2               ;------------------------------------------------------------------------------
+001735  2               ; a_scrup: scroll editing area up X rows (text moved toward the end).
+001735  2               ; a_scrdn: scroll editing area down X rows (text moved toward the start).
+001735  2               ; Uses a VT100 scrolling region of screen rows 1-22 (terminal rows 2-23).
+001735  2               ; Trashes A, X, Y, tex, indir.
+001735  2               ;------------------------------------------------------------------------------
+001735  2               a_scrup:
+001735  2  8E 78 24             STX     a_n
+001738  2  20 8A 18             JSR     a_normal        ; new lines get the normal background
+00173B  2  A9 9F                LDA     #<s_region
+00173D  2  A0 1A                LDY     #>s_region
+00173F  2  20 B8 18             JSR     a_str
+001742  2  A9 A7                LDA     #<s_regbot
+001744  2  A0 1A                LDY     #>s_regbot
+001746  2  20 B8 18             JSR     a_str
+001749  2  AE 78 24             LDX     a_n
+00174C  2               @lf:
+00174C  2  A9 0A                LDA     #10             ; LF at bottom margin scrolls the region
+00174E  2  20 CE 18             JSR     a_out
+001751  2  CA                   DEX
+001752  2  D0 F8                BNE     @lf
+001754  2  A9 B6                LDA     #<s_noreg
+001756  2  A0 1A                LDY     #>s_noreg
+001758  2  20 B8 18             JSR     a_str
+00175B  2  A9 FF                LDA     #$FF
+00175D  2  8D 71 24             STA     a_trow
+001760  2               ; shadow: row d <- row d+n
+001760  2  A2 00                LDX     #0
+001762  2               @mv:
+001762  2  8A                   TXA
+001763  2  18                   CLC
+001764  2  6D 78 24             ADC     a_n
+001767  2  C9 16                CMP     #NROWS
+001769  2  B0 07                BCS     @fl
+00176B  2  A8                   TAY
+00176C  2  20 17 17             JSR     a_cprow
+00176F  2  E8                   INX
+001770  2  80 F0                BRA     @mv
+001772  2               ; blank the bottom n rows
+001772  2               @fl:
+001772  2  20 03 17             JSR     a_blankrow
+001775  2  E8                   INX
+001776  2  E0 16                CPX     #NROWS
+001778  2  D0 F8                BNE     @fl
+00177A  2  60                   RTS
+00177B  2               
+00177B  2               a_scrdn:
+00177B  2  8E 78 24             STX     a_n
+00177E  2  20 8A 18             JSR     a_normal
+001781  2  A9 9F                LDA     #<s_region
+001783  2  A0 1A                LDY     #>s_region
+001785  2  20 B8 18             JSR     a_str
+001788  2  A9 AF                LDA     #<s_regtop
+00178A  2  A0 1A                LDY     #>s_regtop
+00178C  2  20 B8 18             JSR     a_str
+00178F  2  AE 78 24             LDX     a_n
+001792  2               @ri:
+001792  2  A9 1B                LDA     #27             ; ESC M (reverse index) at top margin
+001794  2  20 CE 18             JSR     a_out
+001797  2  A9 4D                LDA     #'M'
+001799  2  20 CE 18             JSR     a_out
+00179C  2  CA                   DEX
+00179D  2  D0 F3                BNE     @ri
+00179F  2  A9 B6                LDA     #<s_noreg
+0017A1  2  A0 1A                LDY     #>s_noreg
+0017A3  2  20 B8 18             JSR     a_str
+0017A6  2  A9 FF                LDA     #$FF
+0017A8  2  8D 71 24             STA     a_trow
+0017AB  2               ; shadow: row d <- row d-n, from the bottom up
+0017AB  2  A2 15                LDX     #NROWS-1
+0017AD  2               @mv:
+0017AD  2  8A                   TXA
+0017AE  2  38                   SEC
+0017AF  2  ED 78 24             SBC     a_n
+0017B2  2  90 07                BCC     @fl
+0017B4  2  A8                   TAY
+0017B5  2  20 17 17             JSR     a_cprow
+0017B8  2  CA                   DEX
+0017B9  2  80 F2                BRA     @mv
+0017BB  2               ; blank the top n rows (X = n-1 here)
+0017BB  2               @fl:
+0017BB  2  20 03 17             JSR     a_blankrow
+0017BE  2  CA                   DEX
+0017BF  2  10 FA                BPL     @fl
+0017C1  2  60                   RTS
+0017C2  2               
+0017C2  2               ;------------------------------------------------------------------------------
+0017C2  2               ; a_put: write A at screen row scrrow, column Y; indir -> shadow row.
+0017C2  2               ; Stores A in the shadow, moves the terminal cursor if needed and sends
+0017C2  2               ; the character. Preserves X and Y.
+0017C2  2               ;------------------------------------------------------------------------------
+0017C2  2               a_put:
+0017C2  2  91 FD                STA     (indir),Y
+0017C4  2  8D 75 24             STA     a_ch
+0017C7  2  DA                   PHX
+0017C8  2  AD 73 24             LDA     a_attr
+0017CB  2  F0 03                BEQ     @attrok
+0017CD  2  20 8A 18             JSR     a_normal
+0017D0  2               @attrok:
+0017D0  2  A5 5B                LDA     scrrow
+0017D2  2  CD 71 24             CMP     a_trow
+0017D5  2  D0 20                BNE     @move
+0017D7  2  98                   TYA
+0017D8  2  38                   SEC
+0017D9  2  ED 72 24             SBC     a_tcol
+0017DC  2  F0 1E                BEQ     @here           ; cursor already there
+0017DE  2  90 17                BCC     @move           ; cursor is to the right
+0017E0  2  C9 05                CMP     #5
+0017E2  2  B0 13                BCS     @move           ; gap too big - cheaper to position
+0017E4  2               ; small gap: resend the (unchanged) characters in between
+0017E4  2  8C 76 24             STY     a_ysv
+0017E7  2  AC 72 24             LDY     a_tcol
+0017EA  2               @gap:
+0017EA  2  B1 FD                LDA     (indir),Y
+0017EC  2  20 CE 18             JSR     a_out
+0017EF  2  C8                   INY
+0017F0  2  CC 76 24             CPY     a_ysv
+0017F3  2  D0 F5                BNE     @gap
+0017F5  2  80 05                BRA     @here
+0017F7  2               @move:
+0017F7  2  A5 5B                LDA     scrrow
+0017F9  2  20 09 18             JSR     a_goto
+0017FC  2               @here:
+0017FC  2  AD 75 24             LDA     a_ch
+0017FF  2  20 CE 18             JSR     a_out
+001802  2  C8                   INY
+001803  2  8C 72 24             STY     a_tcol
+001806  2  88                   DEY
+001807  2  FA                   PLX
+001808  2  60                   RTS
+001809  2               
+001809  2               ;------------------------------------------------------------------------------
+001809  2               ; a_goto: move terminal cursor to screen row A, column Y (both 0-based).
+001809  2               ; Preserves X and Y.
+001809  2               ;------------------------------------------------------------------------------
+001809  2               a_goto:
+001809  2  CD 71 24             CMP     a_trow
+00180C  2  D0 06                BNE     @go
+00180E  2  CC 72 24             CPY     a_tcol
+001811  2  D0 01                BNE     @go
+001813  2  60                   RTS                     ; already there
+001814  2               @go:
+001814  2  8D 77 24             STA     a_grow
+001817  2  DA                   PHX
+001818  2  5A                   PHY
+001819  2  C0 00                CPY     #0
+00181B  2  D0 25                BNE     @full
+00181D  2               ; column 0: CR, or CR LF for the next row, is shorter than ESC[r;cH
+00181D  2  AD 71 24             LDA     a_trow
+001820  2  C9 FF                CMP     #$FF
+001822  2  F0 1E                BEQ     @full
+001824  2  CD 77 24             CMP     a_grow
+001827  2  F0 12                BEQ     @cr
+001829  2  1A                   INC
+00182A  2  CD 77 24             CMP     a_grow
+00182D  2  D0 13                BNE     @full
+00182F  2  A9 0D                LDA     #13
+001831  2  20 CE 18             JSR     a_out
+001834  2  A9 0A                LDA     #10
+001836  2  20 CE 18             JSR     a_out
+001839  2  80 29                BRA     @done
+00183B  2               @cr:
+00183B  2  A9 0D                LDA     #13
+00183D  2  20 CE 18             JSR     a_out
+001840  2  80 22                BRA     @done
+001842  2               @full:
+001842  2  A9 1B                LDA     #27
+001844  2  20 CE 18             JSR     a_out
+001847  2  A9 5B                LDA     #'['
+001849  2  20 CE 18             JSR     a_out
+00184C  2  AD 77 24             LDA     a_grow
+00184F  2  1A                   INC
+001850  2  20 70 18             JSR     a_dec
+001853  2  A9 3B                LDA     #';'
+001855  2  20 CE 18             JSR     a_out
+001858  2  7A                   PLY
+001859  2  5A                   PHY
+00185A  2  98                   TYA
+00185B  2  1A                   INC
+00185C  2  20 70 18             JSR     a_dec
+00185F  2  A9 48                LDA     #'H'
+001861  2  20 CE 18             JSR     a_out
+001864  2               @done:
+001864  2  AD 77 24             LDA     a_grow
+001867  2  8D 71 24             STA     a_trow
+00186A  2  7A                   PLY
+00186B  2  8C 72 24             STY     a_tcol
+00186E  2  FA                   PLX
+00186F  2  60                   RTS
+001870  2               
+001870  2               ; send A (1-99) as decimal. Trashes A, X.
+001870  2               a_dec:
+001870  2  A2 00                LDX     #0
+001872  2               @tens:
+001872  2  C9 0A                CMP     #10
+001874  2  90 05                BCC     @ones
+001876  2  E9 0A                SBC     #10             ; carry is set
+001878  2  E8                   INX
+001879  2  80 F7                BRA     @tens
+00187B  2               @ones:
+00187B  2  48                   PHA
+00187C  2  8A                   TXA
+00187D  2  F0 05                BEQ     @nt
+00187F  2  09 30                ORA     #'0'
+001881  2  20 CE 18             JSR     a_out
+001884  2               @nt:
+001884  2  68                   PLA
+001885  2  09 30                ORA     #'0'
+001887  2  4C CE 18             JMP     a_out
+00188A  2               
+00188A  2               ;------------------------------------------------------------------------------
+00188A  2               ; Attributes
+00188A  2               ;------------------------------------------------------------------------------
+00188A  2               
+00188A  2               ; switch to normal attributes if not already. Trashes A.
+00188A  2               a_normal:
+00188A  2  AD 73 24             LDA     a_attr
+00188D  2  F0 0C                BEQ     @done
+00188F  2  5A                   PHY
+001890  2  A9 7A                LDA     #<s_norm
+001892  2  A0 1A                LDY     #>s_norm
+001894  2  20 B8 18             JSR     a_str
+001897  2  9C 73 24             STZ     a_attr
+00189A  2  7A                   PLY
+00189B  2               @done:
+00189B  2  60                   RTS
+00189C  2               
+00189C  2               ; switch to command line attributes (by a_cmdsel). Trashes A.
+00189C  2               a_cmdattr:
+00189C  2  DA                   PHX
+00189D  2  5A                   PHY
+00189E  2  AD 74 24             LDA     a_cmdsel
+0018A1  2  D0 06                BNE     @ins
+0018A3  2  A9 7F                LDA     #<s_cmd0
+0018A5  2  A0 1A                LDY     #>s_cmd0
+0018A7  2  80 04                BRA     @set
+0018A9  2               @ins:
+0018A9  2  A9 8C                LDA     #<s_cmd1
+0018AB  2  A0 1A                LDY     #>s_cmd1
+0018AD  2               @set:
+0018AD  2  20 B8 18             JSR     a_str
+0018B0  2  A9 01                LDA     #1
+0018B2  2  8D 73 24             STA     a_attr
+0018B5  2  7A                   PLY
+0018B6  2  FA                   PLX
+0018B7  2  60                   RTS
+0018B8  2               
+0018B8  2               ;------------------------------------------------------------------------------
+0018B8  2               ; Low level console I/O
+0018B8  2               ;------------------------------------------------------------------------------
+0018B8  2               
+0018B8  2               ; send zero terminated string at A(lo)/Y(hi). Preserves X.
+0018B8  2               a_str:
+0018B8  2  8D C2 18             STA     @ld+1
+0018BB  2  8C C3 18             STY     @ld+2
+0018BE  2  DA                   PHX
+0018BF  2  A2 00                LDX     #0
+0018C1  2               @ld:
+0018C1  2  BD FF FF             LDA     $FFFF,X         ; address patched above
+0018C4  2  F0 06                BEQ     @end
+0018C6  2  20 CE 18             JSR     a_out
+0018C9  2  E8                   INX
+0018CA  2  D0 F5                BNE     @ld
+0018CC  2               @end:
+0018CC  2  FA                   PLX
+0018CD  2  60                   RTS
+0018CE  2               
+0018CE  2               ; send A to the console. Preserves A, X, Y.
+0018CE  2               ; Also polls the UART so keys typed during long updates are not lost.
+0018CE  2               a_out:
+0018CE  2  DA                   PHX
+0018CF  2  5A                   PHY
+0018D0  2  48                   PHA
+0018D1  2  20 0A 19             JSR     a_hwin
+0018D4  2  F0 12                BEQ     @tx
+0018D6  2  AE 7A 24             LDX     a_rtail
+0018D9  2  9D 84 24             STA     a_ring,X
+0018DC  2  E8                   INX
+0018DD  2  8A                   TXA
+0018DE  2  29 1F                AND     #RINGMASK
+0018E0  2  CD 79 24             CMP     a_rhead
+0018E3  2  F0 03                BEQ     @tx             ; ring full - drop the key
+0018E5  2  8D 7A 24             STA     a_rtail
+0018E8  2               @tx:
+0018E8  2  A9 00                LDA     #FC_CONOUT
+0018EA  2  85 32                STA     farfunct
+0018EC  2  68                   PLA
+0018ED  2  48                   PHA
+0018EE  2  20 F0 FF             JSR     DO_FARCALL
+0018F1  2  68                   PLA
+0018F2  2  7A                   PLY
+0018F3  2  FA                   PLX
+0018F4  2  60                   RTS
+0018F5  2               
+0018F5  2               ; next raw byte from the type-ahead ring or the console.
+0018F5  2               ; Returns A=byte (Z clear) or A=0 (Z set). Trashes X, Y.
+0018F5  2               a_rawin:
+0018F5  2  AE 79 24             LDX     a_rhead
+0018F8  2  EC 7A 24             CPX     a_rtail
+0018FB  2  F0 0D                BEQ     a_hwin
+0018FD  2  BD 84 24             LDA     a_ring,X
+001900  2  48                   PHA
+001901  2  E8                   INX
+001902  2  8A                   TXA
+001903  2  29 1F                AND     #RINGMASK
+001905  2  8D 79 24             STA     a_rhead
+001908  2  68                   PLA                     ; ring never holds 0, so Z is clear
+001909  2  60                   RTS
+00190A  2               
+00190A  2               ; read the console directly. Returns A=byte (Z clear) or A=0 (Z set).
+00190A  2               a_hwin:
+00190A  2  A9 01                LDA     #FC_CONIN
+00190C  2  85 32                STA     farfunct
+00190E  2  20 F0 FF             JSR     DO_FARCALL
+001911  2  C9 FF                CMP     #$FF            ; video keyboard reports "no key" as $FF
+001913  2  D0 02                BNE     @ok
+001915  2  A9 00                LDA     #0
+001917  2               @ok:
+001917  2  C9 00                CMP     #0
+001919  2  60                   RTS
+00191A  2               
+00191A  2               ; wait a short time for the next byte of an escape sequence.
+00191A  2               ; Returns A=byte (Z clear) or A=0 on timeout (Z set). Trashes X, Y.
+00191A  2               a_wait:
+00191A  2  A9 00                LDA     #<ESC_TIMEOUT
+00191C  2  8D 82 24             STA     a_cnt
+00191F  2  A9 10                LDA     #>ESC_TIMEOUT
+001921  2  8D 83 24             STA     a_cnt+1
+001924  2               @lp:
+001924  2  20 F5 18             JSR     a_rawin
+001927  2  D0 15                BNE     @got
+001929  2  AD 82 24             LDA     a_cnt
+00192C  2  D0 03                BNE     @lo
+00192E  2  CE 83 24             DEC     a_cnt+1
+001931  2               @lo:
+001931  2  CE 82 24             DEC     a_cnt
+001934  2  AD 82 24             LDA     a_cnt
+001937  2  0D 83 24             ORA     a_cnt+1
+00193A  2  D0 E8                BNE     @lp
+00193C  2  A9 00                LDA     #0
+00193E  2               @got:
+00193E  2  60                   RTS
+00193F  2               
+00193F  2               ;------------------------------------------------------------------------------
+00193F  2               ; a_key: read and translate one key. Returns A=key code or 0.
+00193F  2               ; Escape sequences become the memory mapped keyboard codes used by CTBL:
+00193F  2               ;   Up $F6, Down $F7, Left $F8, Right $F9, Ins $F0, Del $F1,
+00193F  2               ;   F1 $E0, F3 $E2, F9 $E8, Home -> Ctrl+S, End -> Ctrl+Z.
+00193F  2               ; Bytes >= $80 are dropped so they cannot be taken as commands, and a LF
+00193F  2               ; straight after a CR (terminals set to send CR/LF) is ignored.
+00193F  2               ; Trashes X, Y.
+00193F  2               ;------------------------------------------------------------------------------
+00193F  2               a_key:
+00193F  2  20 F5 18             JSR     a_rawin
+001942  2  F0 21                BEQ     @ret            ; no key
+001944  2  C9 1B                CMP     #27
+001946  2  F0 21                BEQ     a_esc
+001948  2  C9 80                CMP     #$80
+00194A  2  B0 1A                BCS     a_kzero
+00194C  2  C9 0A                CMP     #10
+00194E  2  D0 0B                BNE     @notlf
+001950  2  AE 7B 24             LDX     a_lastcr
+001953  2  9C 7B 24             STZ     a_lastcr
+001956  2  E0 00                CPX     #0
+001958  2  D0 0C                BNE     a_kzero         ; LF of a CR/LF pair
+00195A  2  60                   RTS
+00195B  2               @notlf:
+00195B  2  A2 00                LDX     #0
+00195D  2  C9 0D                CMP     #13
+00195F  2  D0 01                BNE     @setcr
+001961  2  E8                   INX
+001962  2               @setcr:
+001962  2  8E 7B 24             STX     a_lastcr
+001965  2               @ret:
+001965  2  60                   RTS
+001966  2               
+001966  2               a_kzero:
+001966  2  A9 00                LDA     #0
+001968  2  60                   RTS
+001969  2               
+001969  2               a_esc:
+001969  2  9C 7B 24             STZ     a_lastcr
+00196C  2  20 1A 19             JSR     a_wait
+00196F  2  F0 F5                BEQ     a_kzero         ; lone ESC - ignored
+001971  2  C9 5B                CMP     #'['
+001973  2  F0 0C                BEQ     @csi
+001975  2  C9 4F                CMP     #'O'
+001977  2  D0 ED                BNE     a_kzero         ; ESC + key (Alt) - ignored
+001979  2               ; SS3: ESC O <final>
+001979  2  20 1A 19             JSR     a_wait
+00197C  2  F0 E8                BEQ     a_kzero
+00197E  2  4C F7 19             JMP     a_eslet
+001981  2               ; CSI: ESC [ <params> <final>
+001981  2               @csi:
+001981  2  9C 7D 24             STZ     a_escp
+001984  2  9C 7E 24             STZ     a_escsemi
+001987  2  A9 0C                LDA     #12             ; give up after this many bytes
+001989  2  8D 7F 24             STA     a_esccnt
+00198C  2               @cl:
+00198C  2  CE 7F 24             DEC     a_esccnt
+00198F  2  F0 D5                BEQ     a_kzero
+001991  2  20 1A 19             JSR     a_wait
+001994  2  F0 D0                BEQ     a_kzero
+001996  2  C9 3B                CMP     #';'
+001998  2  D0 05                BNE     @notsemi
+00199A  2  EE 7E 24             INC     a_escsemi       ; later parameters (modifiers) ignored
+00199D  2  80 ED                BRA     @cl
+00199F  2               @notsemi:
+00199F  2  C9 30                CMP     #'0'
+0019A1  2  90 24                BCC     @notdig
+0019A3  2  C9 3A                CMP     #'9'+1
+0019A5  2  B0 20                BCS     @notdig
+0019A7  2  AE 7E 24             LDX     a_escsemi
+0019AA  2  D0 E0                BNE     @cl
+0019AC  2               ; a_escp = a_escp * 10 + digit
+0019AC  2  29 0F                AND     #$0F
+0019AE  2  8D 80 24             STA     a_tmp
+0019B1  2  AD 7D 24             LDA     a_escp
+0019B4  2  0A                   ASL
+0019B5  2  8D 81 24             STA     a_t2
+0019B8  2  0A                   ASL
+0019B9  2  0A                   ASL
+0019BA  2  18                   CLC
+0019BB  2  6D 81 24             ADC     a_t2
+0019BE  2  18                   CLC
+0019BF  2  6D 80 24             ADC     a_tmp
+0019C2  2  8D 7D 24             STA     a_escp
+0019C5  2  80 C5                BRA     @cl
+0019C7  2               @notdig:
+0019C7  2  C9 40                CMP     #$40
+0019C9  2  90 C1                BCC     @cl             ; '?', '<' etc - keep reading
+0019CB  2  C9 7E                CMP     #'~'
+0019CD  2  F0 15                BEQ     a_estil
+0019CF  2  C9 5B                CMP     #'['
+0019D1  2  D0 24                BNE     a_eslet
+0019D3  2               ; Linux console: ESC [ [ A = F1, ESC [ [ C = F3
+0019D3  2  20 1A 19             JSR     a_wait
+0019D6  2  C9 41                CMP     #'A'
+0019D8  2  F0 07                BEQ     @lf1
+0019DA  2  C9 43                CMP     #'C'
+0019DC  2  D0 29                BNE     a_esz
+0019DE  2  A9 E2                LDA     #$E2
+0019E0  2  60                   RTS
+0019E1  2               @lf1:
+0019E1  2  A9 E0                LDA     #$E0
+0019E3  2  60                   RTS
+0019E4  2               
+0019E4  2               ; ESC [ n ~
+0019E4  2               a_estil:
+0019E4  2  AD 7D 24             LDA     a_escp
+0019E7  2  A2 0A                LDX     #a_tkey-a_tnum
+0019E9  2               @tl:
+0019E9  2  DD 1B 1A             CMP     a_tnum-1,X
+0019EC  2  F0 05                BEQ     @found
+0019EE  2  CA                   DEX
+0019EF  2  D0 F8                BNE     @tl
+0019F1  2  80 14                BRA     a_esz
+0019F3  2               @found:
+0019F3  2  BD 25 1A             LDA     a_tkey-1,X
+0019F6  2  60                   RTS
+0019F7  2               
+0019F7  2               ; letter final (CSI or SS3)
+0019F7  2               a_eslet:
+0019F7  2  A2 09                LDX     #a_lkey-a_lfin
+0019F9  2               @ll:
+0019F9  2  DD 09 1A             CMP     a_lfin-1,X
+0019FC  2  F0 05                BEQ     @found
+0019FE  2  CA                   DEX
+0019FF  2  D0 F8                BNE     @ll
+001A01  2  80 04                BRA     a_esz
+001A03  2               @found:
+001A03  2  BD 12 1A             LDA     a_lkey-1,X
+001A06  2  60                   RTS
+001A07  2               
+001A07  2               a_esz:
+001A07  2  A9 00                LDA     #0
+001A09  2  60                   RTS
+001A0A  2               
+001A0A  2               ; F2 (ESC O Q / ESC [ 12 ~) = Ctrl+V save, for terminals that use Ctrl+V as paste
+001A0A  2               a_lfin:
+001A0A  2  41 42 43 44          .BYTE   'A','B','C','D','H','F','P','R','Q'
+001A0E  2  48 46 50 52  
+001A12  2  51           
+001A13  2               a_lkey:
+001A13  2  F6 F7 F9 F8          .BYTE   $F6,$F7,$F9,$F8,19,26,$E0,$E2,22
+001A17  2  13 1A E0 E2  
+001A1B  2  16           
+001A1C  2               a_tnum:
+001A1C  2  01 07 04 08          .BYTE   1,7,4,8,2,3,11,13,20,12
+001A20  2  02 03 0B 0D  
+001A24  2  14 0C        
+001A26  2               a_tkey:
+001A26  2  13 13 1A 1A          .BYTE   19,19,26,26,$F0,$F1,$E0,$E2,$E8,22
+001A2A  2  F0 F1 E0 E2  
+001A2E  2  E8 16        
+001A30  2               
+001A30  2               ;------------------------------------------------------------------------------
+001A30  2               ; Shadow row addresses (row 0 = screen row 1)
+001A30  2               ;------------------------------------------------------------------------------
+001A30  2               a_rowlo:
+001A30  2  12 62 B2 02          .REPEAT NROWS, I
+001A34  2  52 A2 F2 42  
+001A38  2  92 E2 32 82  
+001A46  2                       .BYTE   <(a_shadow + I*80)
+001A46  2                       .ENDREP
+001A46  2               a_rowhi:
+001A46  2  25 25 25 26          .REPEAT NROWS, I
+001A4A  2  26 26 26 27  
+001A4E  2  27 27 28 28  
+001A5C  2                       .BYTE   >(a_shadow + I*80)
+001A5C  2                       .ENDREP
+001A5C  2               
+001A5C  2               ;------------------------------------------------------------------------------
+001A5C  2               ; Escape sequences
+001A5C  2               ;------------------------------------------------------------------------------
+001A5C  2               s_init:
+001A5C  2  1B 5B 3F 37          .BYTE   27,"[?7l",27,"[H",27,"[2J",0    ; autowrap off, home, clear
+001A60  2  6C 1B 5B 48  
+001A64  2  1B 5B 32 4A  
+001A69  2               s_exit:
+001A69  2  1B 5B 30 6D          .BYTE   27,"[0m",27,"[?7h",27,"[2J",27,"[H",0
+001A6D  2  1B 5B 3F 37  
+001A71  2  68 1B 5B 32  
+001A7A  2               s_norm:
+001A7A  2  1B 5B 30 6D          .BYTE   27,"[0m",0
+001A7E  2  00           
+001A7F  2               s_cmd0:
+001A7F  2  1B 5B 30 3B          .BYTE   27,"[0;7;34;47m",0              ; command line: white on blue
+001A83  2  37 3B 33 34  
+001A87  2  3B 34 37 6D  
+001A8C  2               s_cmd1:
+001A8C  2  1B 5B 30 3B          .BYTE   27,"[0;1;7;36;40m",0            ; insert mode: black on cyan
+001A90  2  31 3B 37 3B  
+001A94  2  33 36 3B 34  
+001A9B  2               s_home:
+001A9B  2  1B 5B 48 00          .BYTE   27,"[H",0
+001A9F  2               s_region:
+001A9F  2  1B 5B 32 3B          .BYTE   27,"[2;23r",0                   ; scroll region = rows 1-22
+001AA3  2  32 33 72 00  
+001AA7  2               s_regbot:
+001AA7  2  1B 5B 32 33          .BYTE   27,"[23;1H",0
+001AAB  2  3B 31 48 00  
+001AAF  2               s_regtop:
+001AAF  2  1B 5B 32 3B          .BYTE   27,"[2;1H",0
+001AB3  2  31 48 00     
+001AB6  2               s_noreg:
+001AB6  2  1B 5B 72 00          .BYTE   27,"[r",0
+001ABA  2               s_clrbody:
+001ABA  2  1B 5B 32 3B          .BYTE   27,"[2;1H",27,"[J",0
+001ABE  2  31 48 1B 5B  
+001AC2  2  4A 00        
+001AC4  2               
+001AC4  1               .else
+001AC4  1                       .INCLUDE "screen.asm"
+001AC4  1               .endif
+001AC4  1                       .INCLUDE "io.asm"
+001AC4  2               ;
+001AC4  2               ;
+001AC4  2               ;
+001AC4  2               ; i/o
+001AC4  2               ;--------------------------------------------------------------
+001AC4  2               ; TLOAD: Load a text file from disk into the editor.
+001AC4  2               ; Prompts for filename, opens via DOS/65 PEM, reads sequential
+001AC4  2               ; 128-byte records into text memory, stops at CP/M EOF ($1A).
+001AC4  2               ;--------------------------------------------------------------
+001AC4  2               TLOAD:
+001AC4  2  20 D2 13 A9          TOPPRINTMESSAGE loadmsg ; "Load:" on command line
+001AC8  2  05 A0 1F 20  
+001ACC  2  28 09        
+001ACE  2  A9 01                LDA     #1
+001AD0  2  8D 49 06             STA     SHOWCRSR        ; TURN ON CURSOR
+001AD3  2  20 37 10             JSR     input           ; get filename in inbuff, length in A
+001AD6  2  F0 4C                BEQ     @tabort         ; empty = abort
+001AD8  2  8D CF 1F             STA     inlen
+001ADB  2  20 B2 1B             JSR     fcb_prep        ; parse inbuff → fcb
+001ADE  2               
+001ADE  2               ; initialize DOS/65 file system
+001ADE  2  A2 0D                LDX     #13
+001AE0  2  20 03 01             JSR     PEM
+001AE3  2               
+001AE3  2  9C 49 06             STZ     SHOWCRSR        ; TURN OFF CURSOR
+001AE6  2               ; open the file (before erasing text!)
+001AE6  2  A9 00                LDA     #0
+001AE8  2  8D 70 24             STA     fcb+32          ; next record = 0
+001AEB  2  A9 50                LDA     #<fcb
+001AED  2  A0 24                LDY     #>fcb
+001AEF  2  A2 0F                LDX     #15             ; PEM: open file
+001AF1  2  20 03 01             JSR     PEM
+001AF4  2  C9 FF                CMP     #$FF
+001AF6  2  D0 03                BNE     :+
+001AF8  2  4C 89 1B             JMP     @notfound       ; file not found
+001AFB  2               :
+001AFB  2               ; file opened successfully - now erase existing text
+001AFB  2  20 EE 08             JSR     erase           ; resets curr/toplin/lastline to texstart
+001AFE  2               
+001AFE  2               ; set DMA buffer to codebuffer (128 bytes)
+001AFE  2  A9 CB                LDA     #<codebuffer
+001B00  2  A0 20                LDY     #>codebuffer
+001B02  2  A2 1A                LDX     #26             ; PEM: set DMA address
+001B04  2  20 03 01             JSR     PEM
+001B07  2               
+001B07  2               ; destination pointer: load at curr (= texstart after erase)
+001B07  2  A5 61 85 FB          COPY16  curr,tex
+001B0B  2  A5 62 85 FC  
+001B0F  2               
+001B0F  2               @readloop:
+001B0F  2  A9 50                LDA     #<fcb
+001B11  2  A0 24                LDY     #>fcb
+001B13  2  A2 14                LDX     #20             ; PEM: read sequential
+001B15  2  20 03 01             JSR     PEM
+001B18  2  A0 00                LDY     #0              ; default: no bytes to copy
+001B1A  2  C9 00                CMP     #$00
+001B1C  2  F0 0A                BEQ     @gotdata        ; success - 128 bytes in codebuffer
+001B1E  2  C9 01                CMP     #$01
+001B20  2  F0 3D                BEQ     @closefile      ; EOF - done reading
+001B22  2  80 75                BRA     @ioerror        ; any other value = error
+001B24  2               
+001B24  2               @tabort:
+001B24  2  20 BC 13             JSR     sysmsg          ; restore banner
+001B27  2  60                   RTS
+001B28  2               
+001B28  2               @gotdata:
+001B28  2               @copybyte:
+001B28  2  B9 CB 20             LDA     codebuffer,Y
+001B2B  2  C9 1A                CMP     #$1A            ; CP/M EOF marker?
+001B2D  2  F0 30                BEQ     @closefile
+001B2F  2  C9 0A                CMP     #10
+001B31  2  D0 0B                BNE     :++
+001B33  2  A5 FB                LDA     tex
+001B35  2  D0 02                BNE     :+
+001B37  2  C6 FC                DEC     tex+1
+001B39  2               :
+001B39  2  C6 FB                DEC     tex
+001B3B  2  4C 46 1B             JMP     @skipbyte
+001B3E  2               :
+001B3E  2  C9 0D                CMP     #13
+001B40  2  D0 02                bne     :+
+001B42  2  A9 1F                LDA     #retchar
+001B44  2               :
+001B44  2  91 FB                STA     (tex),Y         ; store in text memory
+001B46  2               @skipbyte:
+001B46  2  C8                   INY
+001B47  2  C0 80                CPY     #128
+001B49  2  D0 DD                BNE     @copybyte
+001B4B  2               
+001B4B  2               ; advance destination by 128 bytes
+001B4B  2  18                   CLC
+001B4C  2  A5 FB                LDA     tex
+001B4E  2  69 80                ADC     #128
+001B50  2  85 FB                STA     tex
+001B52  2  A5 FC                LDA     tex+1
+001B54  2  69 00                ADC     #0
+001B56  2  85 FC                STA     tex+1
+001B58  2               
+001B58  2               ; check for text area overflow
+001B58  2  A5 FC                LDA     tex+1
+001B5A  2  CD C0 1F             CMP     texend+1
+001B5D  2  90 B0                BCC     @readloop       ; still room
+001B5F  2               ; fall through to close (text area full)
+001B5F  2               
+001B5F  2               @closefile:
+001B5F  2               ; lastline = tex + Y (end of loaded data)
+001B5F  2  98                   TYA
+001B60  2  18                   CLC
+001B61  2  65 FB                ADC     tex
+001B63  2  8D CC 1F             STA     lastline
+001B66  2  A5 FC                LDA     tex+1
+001B68  2  69 00                ADC     #0
+001B6A  2  8D CD 1F             STA     lastline+1
+001B6D  2               
+001B6D  2               ; close the file
+001B6D  2  A9 50                LDA     #<fcb
+001B6F  2  A0 24                LDY     #>fcb
+001B71  2  A2 10                LDX     #16             ; PEM: close file
+001B73  2  20 03 01             JSR     PEM
+001B76  2               
+001B76  2               ; save filename for reuse by TSAVE
+001B76  2  20 53 1D             JSR     savefn
+001B79  2               
+001B79  2  20 D2 13 A9          TOPPRINTMESSAGE okmsg
+001B7D  2  FB A0 1E 20  
+001B81  2  28 09        
+001B83  2  A9 01                LDA     #1
+001B85  2  8D C8 1F             STA     msgflg
+001B88  2  60                   RTS                     ; returns to main (via stacked return addr)
+001B89  2               
+001B89  2               @notfound:
+001B89  2  20 D2 13 A9          TOPPRINTMESSAGE fnfmsg
+001B8D  2  E2 A0 1E 20  
+001B91  2  28 09        
+001B93  2  A9 01                LDA     #1
+001B95  2  8D C8 1F             STA     msgflg
+001B98  2  60                   RTS
+001B99  2               
+001B99  2               @ioerror:
+001B99  2               ; close file on error
+001B99  2  A9 50                LDA     #<fcb
+001B9B  2  A0 24                LDY     #>fcb
+001B9D  2  A2 10                LDX     #16
+001B9F  2  20 03 01             JSR     PEM
+001BA2  2  20 D2 13 A9          TOPPRINTMESSAGE ioerrmsg
+001BA6  2  F1 A0 1E 20  
+001BAA  2  28 09        
+001BAC  2  A9 01                LDA     #1
+001BAE  2  8D C8 1F             STA     msgflg
+001BB1  2  60                   RTS
+001BB2  2               
+001BB2  2               
+001BB2  2               
+001BB2  2               ;--------------------------------------------------------------
+001BB2  2               ; fcb_prep: Parse filename from inbuff into fcb (33-byte FCB).
+001BB2  2               ; Handles optional "X:" drive prefix, 8.3 format, uppercase.
+001BB2  2               ; Input: inbuff (null-terminated filename)
+001BB2  2               ; Output: fcb filled with drive, name, extension, zeros
+001BB2  2               ;--------------------------------------------------------------
+001BB2  2               fcb_prep:
+001BB2  2               ; clear entire fcb to zeros
+001BB2  2  A2 20                LDX     #32
+001BB4  2  A9 00                LDA     #0
+001BB6  2               @clr:
+001BB6  2  9D 50 24             STA     fcb,X
+001BB9  2  CA                   DEX
+001BBA  2  10 FA                BPL     @clr
+001BBC  2               
+001BBC  2               ; fill name (bytes 1-8) and extension (bytes 9-11) with spaces
+001BBC  2  A2 01                LDX     #1
+001BBE  2  A9 20                LDA     #space
+001BC0  2               @spc:
+001BC0  2  9D 50 24             STA     fcb,X
+001BC3  2  E8                   INX
+001BC4  2  E0 0C                CPX     #12
+001BC6  2  D0 F8                BNE     @spc
+001BC8  2               
+001BC8  2               ; check for drive prefix (e.g., "A:")
+001BC8  2  A0 00                LDY     #0              ; Y = index into inbuff
+001BCA  2  AD 23 20             LDA     inbuff+1
+001BCD  2  C9 3A                CMP     #':'
+001BCF  2  D0 0E                BNE     @nodrive
+001BD1  2               ; extract drive letter
+001BD1  2  AD 22 20             LDA     inbuff
+001BD4  2  20 17 1C             JSR     @toupper
+001BD7  2  38                   SEC
+001BD8  2  E9 40                SBC     #'A'-1          ; A=1, B=2, etc.
+001BDA  2  8D 50 24             STA     fcb             ; fcb+0 = drive number
+001BDD  2  A0 02                LDY     #2              ; skip past "X:"
+001BDF  2               @nodrive:
+001BDF  2               ; copy filename (up to 8 chars, until '.' or null)
+001BDF  2  A2 01                LDX     #1              ; X = FCB position (1-8)
+001BE1  2               @fname:
+001BE1  2  B9 22 20             LDA     inbuff,Y
+001BE4  2  F0 30                BEQ     @done           ; null terminator = end
+001BE6  2  C9 2E                CMP     #'.'
+001BE8  2  F0 18                BEQ     @doext          ; dot = start extension
+001BEA  2  20 17 1C             JSR     @toupper
+001BED  2  9D 50 24             STA     fcb,X
+001BF0  2  C8                   INY
+001BF1  2  E8                   INX
+001BF2  2  E0 09                CPX     #9              ; max 8 chars for name
+001BF4  2  D0 EB                BNE     @fname
+001BF6  2               ; if name > 8 chars, skip to dot or end
+001BF6  2               @skip:
+001BF6  2  B9 22 20             LDA     inbuff,Y
+001BF9  2  F0 1B                BEQ     @done
+001BFB  2  C9 2E                CMP     #'.'
+001BFD  2  F0 03                BEQ     @doext
+001BFF  2  C8                   INY
+001C00  2  80 F4                BRA     @skip
+001C02  2               
+001C02  2               @doext:
+001C02  2  C8                   INY                     ; skip the '.'
+001C03  2  A2 09                LDX     #9              ; X = FCB position (9-11)
+001C05  2               @ext:
+001C05  2  B9 22 20             LDA     inbuff,Y
+001C08  2  F0 0C                BEQ     @done           ; null terminator
+001C0A  2  20 17 1C             JSR     @toupper
+001C0D  2  9D 50 24             STA     fcb,X
+001C10  2  C8                   INY
+001C11  2  E8                   INX
+001C12  2  E0 0C                CPX     #12             ; max 3 chars for extension
+001C14  2  D0 EF                BNE     @ext
+001C16  2               @done:
+001C16  2  60                   RTS
+001C17  2               
+001C17  2               @toupper:
+001C17  2  C9 61                CMP     #'a'
+001C19  2  90 06                BCC     @noup
+001C1B  2  C9 7B                CMP     #'z'+1
+001C1D  2  B0 02                BCS     @noup
+001C1F  2  29 DF                AND     #$DF            ; clear bit 5 → uppercase
+001C21  2               @noup:
+001C21  2  60                   RTS
+001C22  2               
+001C22  2               ;--------------------------------------------------------------
+001C22  2               ; TSAVE: Save text to disk as a text file.
+001C22  2               ; Prompts for filename (shows previous name if available).
+001C22  2               ; Converts retchar to CR/LF. Pads final record with $1A.
+001C22  2               ; Overwrites existing files (delete + create).
+001C22  2               ;--------------------------------------------------------------
+001C22  2               TSAVE:
+001C22  2  20 D2 13 A9          TOPPRINTMESSAGE savmsg  ; "Save:" on command line
+001C26  2  DC A0 1E 20  
+001C2A  2  28 09        
+001C2C  2  A9 01                LDA     #1
+001C2E  2  8D 49 06             STA     SHOWCRSR        ; TURN ON CURSOR
+001C31  2               ; pre-fill inbuff with stored filename (if any) so user can edit it
+001C31  2  AE 62 20             LDX     fnlen
+001C34  2  F0 19                BEQ     @noprev
+001C36  2  A0 00                LDY     #0
+001C38  2               @prefill:
+001C38  2  B9 4A 20             LDA     filename,Y
+001C3B  2  99 22 20             STA     inbuff,Y        ; copy to inbuff
+001C3E  2  20 FD 13             JSR     chrout          ; echo to screen
+001C41  2  C8                   INY
+001C42  2  CA                   DEX
+001C43  2  D0 F3                BNE     @prefill
+001C45  2               ; enter input loop with Y = fnlen (backspace works on pre-filled text)
+001C45  2  A9 27                LDA     #39
+001C47  2  8D CE 1F             STA     limit
+001C4A  2  20 3E 10             JSR     cursin          ; returns length in A
+001C4D  2  80 03                BRA     @chkname
+001C4F  2               @noprev:
+001C4F  2  20 37 10             JSR     input           ; no previous filename, start fresh
+001C52  2               @chkname:
+001C52  2  9C 49 06             STZ     SHOWCRSR        ; TURN OFF CURSOR
+001C55  2  D0 04                BNE     @gotname
+001C57  2               ; empty = abort (user backspaced everything or pressed Enter with nothing)
+001C57  2  20 BC 13             JSR     sysmsg          ; restore banner
+001C5A  2  60                   RTS
+001C5B  2               
+001C5B  2               @gotname:
+001C5B  2  8D CF 1F             STA     inlen
+001C5E  2               ; save this as the working filename
+001C5E  2  20 53 1D             JSR     savefn
+001C61  2               
+001C61  2               @doprep:
+001C61  2  20 B2 1B             JSR     fcb_prep        ; parse inbuff -> fcb
+001C64  2               
+001C64  2               ; initialize DOS/65
+001C64  2  A2 0D                LDX     #13
+001C66  2  20 03 01             JSR     PEM
+001C69  2               
+001C69  2               ; delete existing file (ignore error - file may not exist)
+001C69  2  A9 50                LDA     #<fcb
+001C6B  2  A0 24                LDY     #>fcb
+001C6D  2  A2 13                LDX     #19             ; PEM: delete file
+001C6F  2  20 03 01             JSR     PEM
+001C72  2               
+001C72  2               ; re-prep FCB (delete modifies it)
+001C72  2  20 B2 1B             JSR     fcb_prep
+001C75  2               
+001C75  2               ; create new file
+001C75  2  A9 50                LDA     #<fcb
+001C77  2  A0 24                LDY     #>fcb
+001C79  2  A2 16                LDX     #22             ; PEM: create file
+001C7B  2  20 03 01             JSR     PEM
+001C7E  2  C9 FF                CMP     #$FF
+001C80  2  D0 03                BNE     :+
+001C82  2  4C 2E 1D             JMP     @diskerr        ; directory full
+001C85  2               :
+001C85  2               
+001C85  2               ; clear record number
+001C85  2  A9 00                LDA     #0
+001C87  2  8D 70 24             STA     fcb+32
+001C8A  2               
+001C8A  2               ; open file
+001C8A  2  A9 50                LDA     #<fcb
+001C8C  2  A0 24                LDY     #>fcb
+001C8E  2  A2 0F                LDX     #15             ; PEM: open file
+001C90  2  20 03 01             JSR     PEM
+001C93  2  C9 FF                CMP     #$FF
+001C95  2  D0 03                BNE     :+
+001C97  2  4C 2E 1D             JMP     @diskerr
+001C9A  2               :
+001C9A  2               
+001C9A  2               ; set DMA buffer to codebuffer
+001C9A  2  A9 CB                LDA     #<codebuffer
+001C9C  2  A0 20                LDY     #>codebuffer
+001C9E  2  A2 1A                LDX     #26             ; PEM: set DMA address
+001CA0  2  20 03 01             JSR     PEM
+001CA3  2               
+001CA3  2               ; source pointer: start of text
+001CA3  2  AD BD 1F 85          COPY16  texstart,tex
+001CA7  2  FB AD BE 1F  
+001CAB  2  85 FC        
+001CAD  2  A0 00                LDY     #0              ; Y = codebuffer index
+001CAF  2               
+001CAF  2               ; --- main save loop ---
+001CAF  2               @saveloop:
+001CAF  2               ; check if tex >= lastline
+001CAF  2  A5 FC                LDA     tex+1
+001CB1  2  CD CD 1F             CMP     lastline+1
+001CB4  2  90 09                BCC     @getbyte        ; high byte less = more to go
+001CB6  2  D0 4A                BNE     @padeof         ; high byte greater = past end
+001CB8  2  A5 FB                LDA     tex
+001CBA  2  CD CC 1F             CMP     lastline
+001CBD  2  B0 43                BCS     @padeof         ; low byte >= = at or past end
+001CBF  2               
+001CBF  2               @getbyte:
+001CBF  2  B2 FB                LDA     (tex)           ; 65C02 indirect (no index)
+001CC1  2  C9 1F                CMP     #retchar
+001CC3  2  F0 13                BEQ     @savecrlf
+001CC5  2               
+001CC5  2               ; normal character - strip high bit and store
+001CC5  2  29 7F                AND     #$7F
+001CC7  2  99 CB 20             STA     codebuffer,Y
+001CCA  2  C8                   INY
+001CCB  2  C0 80                CPY     #128
+001CCD  2  D0 2B                BNE     @nexttex
+001CCF  2  20 47 1D             JSR     @flush
+001CD2  2  D0 5A                BNE     @writerr
+001CD4  2  A0 00                LDY     #0
+001CD6  2  80 22                BRA     @nexttex
+001CD8  2               
+001CD8  2               @savecrlf:
+001CD8  2               ; convert retchar to CR + LF
+001CD8  2  A9 0D                LDA     #13             ; CR
+001CDA  2  99 CB 20             STA     codebuffer,Y
+001CDD  2  C8                   INY
+001CDE  2  C0 80                CPY     #128
+001CE0  2  D0 07                BNE     :+
+001CE2  2  20 47 1D             JSR     @flush
+001CE5  2  D0 47                BNE     @writerr
+001CE7  2  A0 00                LDY     #0
+001CE9  2               :
+001CE9  2  A9 0A                LDA     #10             ; LF
+001CEB  2  99 CB 20             STA     codebuffer,Y
+001CEE  2  C8                   INY
+001CEF  2  C0 80                CPY     #128
+001CF1  2  D0 07                BNE     @nexttex
+001CF3  2  20 47 1D             JSR     @flush
+001CF6  2  D0 36                BNE     @writerr
+001CF8  2  A0 00                LDY     #0
+001CFA  2               
+001CFA  2               @nexttex:
+001CFA  2               ; advance source pointer
+001CFA  2  E6 FB                INC     tex
+001CFC  2  D0 B1                BNE     @saveloop
+001CFE  2  E6 FC                INC     tex+1
+001D00  2  80 AD                BRA     @saveloop
+001D02  2               
+001D02  2               ; --- end of text: pad with $1A and write final record ---
+001D02  2               @padeof:
+001D02  2  C0 00                CPY     #0
+001D04  2  F0 0F                BEQ     @closesave      ; nothing to flush
+001D06  2  A9 1A                LDA     #$1A            ; CP/M EOF marker
+001D08  2               @padlp:
+001D08  2  99 CB 20             STA     codebuffer,Y
+001D0B  2  C8                   INY
+001D0C  2  C0 80                CPY     #128
+001D0E  2  D0 F8                BNE     @padlp
+001D10  2  20 47 1D             JSR     @flush
+001D13  2  D0 19                BNE     @writerr
+001D15  2               
+001D15  2               @closesave:
+001D15  2               ; close the file
+001D15  2  A9 50                LDA     #<fcb
+001D17  2  A0 24                LDY     #>fcb
+001D19  2  A2 10                LDX     #16             ; PEM: close file
+001D1B  2  20 03 01             JSR     PEM
+001D1E  2               
+001D1E  2  20 D2 13 A9          TOPPRINTMESSAGE okmsg
+001D22  2  FB A0 1E 20  
+001D26  2  28 09        
+001D28  2  A9 01                LDA     #1
+001D2A  2  8D C8 1F             STA     msgflg
+001D2D  2  60                   RTS
+001D2E  2               
+001D2E  2               @writerr:
+001D2E  2               @diskerr:
+001D2E  2               ; close file on error (harmless if never opened)
+001D2E  2  A9 50                LDA     #<fcb
+001D30  2  A0 24                LDY     #>fcb
+001D32  2  A2 10                LDX     #16
+001D34  2  20 03 01             JSR     PEM
+001D37  2  20 D2 13 A9          TOPPRINTMESSAGE ioerrmsg
+001D3B  2  F1 A0 1E 20  
+001D3F  2  28 09        
+001D41  2  A9 01                LDA     #1
+001D43  2  8D C8 1F             STA     msgflg
+001D46  2  60                   RTS
+001D47  2               
+001D47  2               ; --- write codebuffer to disk ---
+001D47  2               ; Returns Z=1 (BEQ) on success, Z=0 (BNE) on error.
+001D47  2               @flush:
+001D47  2  A9 50                LDA     #<fcb
+001D49  2  A0 24                LDY     #>fcb
+001D4B  2  A2 15                LDX     #21             ; PEM: write sequential
+001D4D  2  20 03 01             JSR     PEM
+001D50  2  C9 00                CMP     #0              ; Z flag set if success
+001D52  2  60                   RTS
+001D53  2               
+001D53  2               ;--------------------------------------------------------------
+001D53  2               ; savefn: Copy inbuff/inlen to filename/fnlen for reuse.
+001D53  2               ;--------------------------------------------------------------
+001D53  2               savefn:
+001D53  2  AE CF 1F             LDX     inlen
+001D56  2  8E 62 20             STX     fnlen
+001D59  2  F0 0A                BEQ     @sfnret
+001D5B  2  CA                   DEX
+001D5C  2               @sfnlp:
+001D5C  2  BD 22 20             LDA     inbuff,X
+001D5F  2  9D 4A 20             STA     filename,X
+001D62  2  CA                   DEX
+001D63  2  10 F7                BPL     @sfnlp
+001D65  2               @sfnret:
+001D65  2  60                   RTS
+001D66  2               
+001D66  2               .ifndef ANSI    ; ANSI build: catalog is in screen_ansi.asm
+001D66  2               ;--------------------------------------------------------------
+001D66  2               ; catalog: Display disk directory in 5-column layout.
+001D66  2               ; Uses direct video writes so text memory is untouched.
+001D66  2               ; Paginates at 22 rows. Refresh restores editor on return.
+001D66  2               ;--------------------------------------------------------------
+001D66  2               catalog:
+001D66  2               ; set up wildcard FCB (match all files on default drive)
+001D66  2                       LDX     #32
+001D66  2                       LDA     #0
+001D66  2               @clrfcb:
+001D66  2                       STA     fcb,X
+001D66  2                       DEX
+001D66  2                       BPL     @clrfcb
+001D66  2                       LDX     #1
+001D66  2                       LDA     #'?'
+001D66  2               @wcfcb:
+001D66  2                       STA     fcb,X
+001D66  2                       INX
+001D66  2                       CPX     #12
+001D66  2                       BNE     @wcfcb
+001D66  2               
+001D66  2               ; initialize DOS/65
+001D66  2                       LDX     #13
+001D66  2                       JSR     PEM
+001D66  2               
+001D66  2               ; set DMA buffer to codebuffer
+001D66  2                       LDA     #<codebuffer
+001D66  2                       LDY     #>codebuffer
+001D66  2                       LDX     #26             ; PEM: set DMA address
+001D66  2                       JSR     PEM
+001D66  2               
+001D66  2               ; clear editing area (rows 1-22) via direct video
+001D66  2                       JSR     @catclr
+001D66  2               
+001D66  2               ; show header
+001D66  2                       JSR     topclr
+001D66  2                       PRINTMESSAGE @hdrmsg
+001D66  2               
+001D66  2               ; initialize display position
+001D66  2                       LDA     #1
+001D66  2                       STA     scrrow          ; current display row (1-22)
+001D66  2                       STZ     csrcol          ; column offset (0,16,32,48,64)
+001D66  2                       LDA     #$50            ; video pointer = $A050 (row 1)
+001D66  2                       STA     indir
+001D66  2                       LDA     #$A0
+001D66  2                       STA     indir+1
+001D66  2               
+001D66  2               ; find first file
+001D66  2                       LDA     #<fcb
+001D66  2                       LDY     #>fcb
+001D66  2                       LDX     #17             ; PEM: find first match
+001D66  2                       JSR     PEM
+001D66  2                       CMP     #$FF
+001D66  2                       BNE     @catshow
+001D66  2                       JMP     @nofiles
+001D66  2               
+001D66  2               @catshow:
+001D66  2               ; A = dirmod (0-3), compute offset = dirmod * 32
+001D66  2                       ASL
+001D66  2                       ASL
+001D66  2                       ASL
+001D66  2                       ASL
+001D66  2                       ASL
+001D66  2                       TAX                     ; X = base offset in codebuffer
+001D66  2                       INX                     ; +1 to skip user number byte
+001D66  2               
+001D66  2               ; map video and write filename at current position
+001D66  2                       PHX                     ; save codebuffer offset
+001D66  2                       LDY     #VIDTEXT_PAGE
+001D66  2                       JSR     vid_enter
+001D66  2                       PLX                     ; restore offset
+001D66  2               
+001D66  2               ; Y = starting column in current video row
+001D66  2                       LDY     csrcol
+001D66  2               
+001D66  2               ; write 8 filename chars
+001D66  2                       LDA     #8
+001D66  2                       STA     temp
+001D66  2               @cfname:
+001D66  2                       LDA     codebuffer,X
+001D66  2                       AND     #$7F            ; strip read-only flag
+001D66  2                       STA     (indir),Y
+001D66  2                       INX
+001D66  2                       INY
+001D66  2                       DEC     temp
+001D66  2                       BNE     @cfname
+001D66  2               
+001D66  2               ; write dot separator
+001D66  2                       LDA     #'.'
+001D66  2                       STA     (indir),Y
+001D66  2                       INY
+001D66  2               
+001D66  2               ; write 3 extension chars
+001D66  2                       LDA     #3
+001D66  2                       STA     temp
+001D66  2               @cfext:
+001D66  2                       LDA     codebuffer,X
+001D66  2                       AND     #$7F
+001D66  2                       STA     (indir),Y
+001D66  2                       INX
+001D66  2                       INY
+001D66  2                       DEC     temp
+001D66  2                       BNE     @cfext
+001D66  2               
+001D66  2               ; pad remainder to 16-char column with spaces
+001D66  2                       LDA     #space
+001D66  2               @cfpad:
+001D66  2                       CPY     #80             ; don't write past end of row
+001D66  2                       BCS     @cfpaddn
+001D66  2                       TYA
+001D66  2                       SEC
+001D66  2                       SBC     csrcol
+001D66  2                       CMP     #16
+001D66  2                       BCS     @cfpaddn
+001D66  2                       LDA     #space
+001D66  2                       STA     (indir),Y
+001D66  2                       INY
+001D66  2                       BRA     @cfpad
+001D66  2               @cfpaddn:
+001D66  2               
+001D66  2                       JSR     vid_exit
+001D66  2               
+001D66  2               ; advance to next column
+001D66  2                       CLC
+001D66  2                       LDA     csrcol
+001D66  2                       ADC     #16
+001D66  2                       STA     csrcol
+001D66  2                       CMP     #80
+001D66  2                       BCC     @catnext        ; still on same row
+001D66  2               
+001D66  2               ; wrap to next row
+001D66  2                       STZ     csrcol
+001D66  2                       INC     scrrow
+001D66  2               ; advance video pointer by 80
+001D66  2                       CLC
+001D66  2                       LDA     indir
+001D66  2                       ADC     #80
+001D66  2                       STA     indir
+001D66  2                       LDA     indir+1
+001D66  2                       ADC     #0
+001D66  2                       STA     indir+1
+001D66  2               ; check if page full (row 23 = past editing area)
+001D66  2                       LDA     scrrow
+001D66  2                       CMP     #23
+001D66  2                       BCC     @catnext
+001D66  2               
+001D66  2               ; page full - prompt and reset
+001D66  2                       JSR     topclr
+001D66  2                       PRINTMESSAGE @moremsg
+001D66  2                       JSR     getakey
+001D66  2                       JSR     @catclr
+001D66  2               ; reset display position to row 1
+001D66  2                       LDA     #1
+001D66  2                       STA     scrrow
+001D66  2                       STZ     csrcol
+001D66  2                       LDA     #$50
+001D66  2                       STA     indir
+001D66  2                       LDA     #$A0
+001D66  2                       STA     indir+1
+001D66  2               
+001D66  2               @catnext:
+001D66  2               ; find next file
+001D66  2                       LDA     #<fcb
+001D66  2                       LDY     #>fcb
+001D66  2                       LDX     #18             ; PEM: find next match
+001D66  2                       JSR     PEM
+001D66  2                       BMI     @catdone
+001D66  2                       JMP     @catshow
+001D66  2               
+001D66  2               @nofiles:
+001D66  2                       JSR     topclr
+001D66  2                       PRINTMESSAGE @nfmsg
+001D66  2                       JSR     getakey
+001D66  2                       JMP     @catreturn
+001D66  2               
+001D66  2               @catdone:
+001D66  2               ; all files listed - wait for key
+001D66  2                       JSR     topclr
+001D66  2                       PRINTMESSAGE @donemsg
+001D66  2                       JSR     getakey
+001D66  2               
+001D66  2               @catreturn:
+001D66  2               ; restore banner (main loop will refresh editing area)
+001D66  2                       JSR     sysmsg
+001D66  2                       RTS
+001D66  2               
+001D66  2               ; --- clear rows 1-22 via direct video writes ---
+001D66  2               @catclr:
+001D66  2                       PHY
+001D66  2                       LDY     #VIDTEXT_PAGE
+001D66  2                       JSR     vid_enter
+001D66  2                       LDA     #$50
+001D66  2                       STA     indir
+001D66  2                       LDA     #$A0
+001D66  2                       STA     indir+1
+001D66  2                       LDX     #22             ; 22 rows to clear
+001D66  2               @clrrow:
+001D66  2                       LDY     #79
+001D66  2                       LDA     #space
+001D66  2               @clrcol:
+001D66  2                       STA     (indir),Y
+001D66  2                       DEY
+001D66  2                       BPL     @clrcol
+001D66  2               ; advance indir by 80
+001D66  2                       CLC
+001D66  2                       LDA     indir
+001D66  2                       ADC     #80
+001D66  2                       STA     indir
+001D66  2                       LDA     indir+1
+001D66  2                       ADC     #0
+001D66  2                       STA     indir+1
+001D66  2                       DEX
+001D66  2                       BNE     @clrrow
+001D66  2                       JSR     vid_exit
+001D66  2                       PLY
+001D66  2                       RTS
+001D66  2               
+001D66  2               ; --- catalog messages ---
+001D66  2               @hdrmsg:
+001D66  2                       .ASCIIZ "Directory"
+001D66  2               @moremsg:
+001D66  2                       .ASCIIZ "-- more -- (press any key)"
+001D66  2               @nfmsg:
+001D66  2                       .ASCIIZ "No files found"
+001D66  2               @donemsg:
+001D66  2                       .ASCIIZ "Press any key to return"
+001D66  2               .endif
+001D66  2               
+001D66  2               ;--------------------------------------------------------------
+001D66  2               ; print: Print formatted document to list device (printer).
+001D66  2               ; Word-wraps at 80 columns (same as screen display).
+001D66  2               ; Converts retchar to CR/LF. Press any key to abort.
+001D66  2               ;--------------------------------------------------------------
+001D66  2               print:
+001D66  2  20 D2 13 A9          TOPPRINTMESSAGE @prtmsg
+001D6A  2  12 A0 1E 20  
+001D6E  2  28 09        
+001D70  2               ; source pointer: start of text
+001D70  2  AD BD 1F 85          COPY16  texstart,tex
+001D74  2  FB AD BE 1F  
+001D78  2  85 FC        
+001D7A  2               
+001D7A  2               @prtpage:
+001D7A  2               ; check if done: tex >= lastline
+001D7A  2  A5 FC                LDA     tex+1
+001D7C  2  CD CD 1F             CMP     lastline+1
+001D7F  2  90 09                BCC     @prtscan        ; high byte less = more to go
+001D81  2  D0 78                BNE     @prtdone        ; high byte greater = past end
+001D83  2  A5 FB                LDA     tex
+001D85  2  CD CC 1F             CMP     lastline
+001D88  2  B0 71                BCS     @prtdone        ; low byte >= = done
+001D8A  2               
+001D8A  2               @prtscan:
+001D8A  2               ; scan for line break (same word-wrap algorithm as refresh)
+001D8A  2  A0 00                LDY     #0
+001D8C  2               @scanloop:
+001D8C  2  B1 FB                LDA     (tex),Y
+001D8E  2  C8                   INY
+001D8F  2  29 7F                AND     #$7F
+001D91  2  C9 1F                CMP     #retchar
+001D93  2  F0 13                BEQ     @gotbreak
+001D95  2  C0 50                CPY     #80
+001D97  2  D0 F3                BNE     @scanloop
+001D99  2               ; hit 80 chars without paragraph break - word wrap
+001D99  2               ; scan backward for a space to break at
+001D99  2  88                   DEY
+001D9A  2               @wrapback:
+001D9A  2  B1 FB                LDA     (tex),Y
+001D9C  2  29 7F                AND     #$7F
+001D9E  2  C9 20                CMP     #space
+001DA0  2  F0 05                BEQ     @wrapfound
+001DA2  2  88                   DEY
+001DA3  2  D0 F5                BNE     @wrapback
+001DA5  2               ; no space in entire line - force break at column width
+001DA5  2  A0 4F                LDY     #79
+001DA7  2               @wrapfound:
+001DA7  2  C8                   INY                     ; wrap point (char after space)
+001DA8  2               @gotbreak:
+001DA8  2  84 5E                STY     temp            ; temp = chars to consume this line
+001DAA  2               
+001DAA  2               ; output the line characters to list device
+001DAA  2  A0 00                LDY     #0
+001DAC  2               @prtchar:
+001DAC  2  C4 5E                CPY     temp
+001DAE  2  F0 18                BEQ     @endline
+001DB0  2  B1 FB                LDA     (tex),Y
+001DB2  2  29 7F                AND     #$7F
+001DB4  2  C9 1F                CMP     #retchar
+001DB6  2  F0 0D                BEQ     @skipchar       ; don't print paragraph marker
+001DB8  2  C9 20                CMP     #space
+001DBA  2  B0 02                BCS     @printable
+001DBC  2  A9 20                LDA     #space          ; replace control chars with space
+001DBE  2               @printable:
+001DBE  2  5A                   PHY                     ; save index (PEM trashes regs)
+001DBF  2  A2 05                LDX     #5              ; PEM fn 5: list output
+001DC1  2  20 03 01             JSR     PEM
+001DC4  2  7A                   PLY                     ; restore index
+001DC5  2               @skipchar:
+001DC5  2  C8                   INY
+001DC6  2  80 E4                BRA     @prtchar
+001DC8  2               
+001DC8  2               @endline:
+001DC8  2               ; send CR + LF to list device
+001DC8  2  A9 0D                LDA     #13             ; CR
+001DCA  2  A2 05                LDX     #5
+001DCC  2  20 03 01             JSR     PEM
+001DCF  2  A9 0A                LDA     #10             ; LF
+001DD1  2  A2 05                LDX     #5
+001DD3  2  20 03 01             JSR     PEM
+001DD6  2               
+001DD6  2               ; advance tex past consumed characters
+001DD6  2  18                   CLC
+001DD7  2  A5 5E                LDA     temp
+001DD9  2  65 FB                ADC     tex
+001DDB  2  85 FB                STA     tex
+001DDD  2  A5 FC                LDA     tex+1
+001DDF  2  69 00                ADC     #0
+001DE1  2  85 FC                STA     tex+1
+001DE3  2               
+001DE3  2               ; check for abort (any key pressed?)
+001DE3  2  20 F3 13             JSR     chrin           ; non-blocking keyboard check
+001DE6  2  D0 03                BNE     @prtabort       ; non-zero = key pressed, abort
+001DE8  2  4C 7A 1D             JMP     @prtpage
+001DEB  2               
+001DEB  2               @prtabort:
+001DEB  2  20 D2 13 A9          TOPPRINTMESSAGE @abrtmsg
+001DEF  2  1E A0 1E 20  
+001DF3  2  28 09        
+001DF5  2  A9 01                LDA     #1
+001DF7  2  8D C8 1F             STA     msgflg
+001DFA  2  60                   RTS
+001DFB  2               
+001DFB  2               @prtdone:
+001DFB  2               ; send form feed to eject page
+001DFB  2  A9 0C                LDA     #12             ; FF (form feed)
+001DFD  2  A2 05                LDX     #5              ; PEM fn 5: list output
+001DFF  2  20 03 01             JSR     PEM
+001E02  2  20 D2 13 A9          TOPPRINTMESSAGE okmsg
+001E06  2  FB A0 1E 20  
+001E0A  2  28 09        
+001E0C  2  A9 01                LDA     #1
+001E0E  2  8D C8 1F             STA     msgflg
+001E11  2  60                   RTS
+001E12  2               
+001E12  2               @prtmsg:
+001E12  2  50 72 69 6E          .ASCIIZ "Printing..."
+001E16  2  74 69 6E 67  
+001E1A  2  2E 2E 2E 00  
+001E1E  2               @abrtmsg:
+001E1E  2  41 62 6F 72          .ASCIIZ "Aborted"
+001E22  2  74 65 64 00  
+001E26  2               
+001E26  1               
+001E26  1               ; speedscript 3.1 by charles brannon
+001E26  1               MSG1:
+001E26  1  53 70 65 65          .ASCIIZ "SpeedScript 3.1"
+001E2A  1  64 53 63 72  
+001E2E  1  69 70 74 20  
+001E36  1               MSG2:
+001E36  1  20 62 79 20          .ASCIIZ " by Charles Brannon"
+001E3A  1  43 68 61 72  
+001E3E  1  6C 65 73 20  
+001E4A  1               killmsg:
+001E4A  1  42 75 66 66          .ASCIIZ "Buffer Cleared"
+001E4E  1  65 72 20 43  
+001E52  1  6C 65 61 72  
+001E59  1               buferr:
+001E59  1  42 75 66 66          .ASCIIZ "Buffer Full"
+001E5D  1  65 72 20 46  
+001E61  1  75 6C 6C 00  
+001E65  1               delmsg:
+001E65  1  44 65 6C 65          .ASCIIZ "Delete (S,W,P)"
+001E69  1  74 65 20 28  
+001E6D  1  53 2C 57 2C  
+001E74  1               ynmsg:
+001E74  1  3A 20 41 72          .ASCIIZ ": Are you sure? (Y/N):"
+001E78  1  65 20 79 6F  
+001E7C  1  75 20 73 75  
+001E8B  1               clrmsg:
+001E8B  1  45 52 41 53          .ASCIIZ "ERASE ALL TEXT"
+001E8F  1  45 20 41 4C  
+001E93  1  4C 20 54 45  
+001E9A  1               quitmsg:
+001E9A  1  4C 65 61 76          .ASCIIZ "Leave SpeedScript"
+001E9E  1  65 20 53 70  
+001EA2  1  65 65 64 53  
+001EAC  1               erasmsg:
+001EAC  1  45 72 61 73          .ASCIIZ "Erase (S,W,P): RETURN to exit"
+001EB0  1  65 20 28 53  
+001EB4  1  2C 57 2C 50  
+001ECA  1               formsg:
+001ECA  1  50 72 65 73          .ASCIIZ "Press format key:"
+001ECE  1  73 20 66 6F  
+001ED2  1  72 6D 61 74  
+001EDC  1               savmsg:
+001EDC  1  53 61 76 65          .ASCIIZ "Save:"
+001EE0  1  3A 00        
+001EE2  1               fnfmsg:
+001EE2  1  46 69 6C 65          .ASCIIZ "File not found"
+001EE6  1  20 6E 6F 74  
+001EEA  1  20 66 6F 75  
+001EF1  1               ioerrmsg:
+001EF1  1  49 2F 4F 20          .ASCIIZ "I/O error"
+001EF5  1  65 72 72 6F  
+001EF9  1  72 00        
+001EFB  1               okmsg:
+001EFB  1  4E 6F 20 65          .ASCIIZ "No errors"
+001EFF  1  72 72 6F 72  
+001F03  1  73 00        
+001F05  1               loadmsg:
+001F05  1  4C 6F 61 64          .ASCIIZ "Load:"
+001F09  1  3A 00        
+001F0B  1               inserr:
+001F0B  1  4E 6F 20 52          .ASCIIZ "No Room"
+001F0F  1  6F 6F 6D 00  
+001F13  1               insmsg:
+001F13  1  4E 6F 20 74          .ASCIIZ "No text in buffer."
+001F17  1  65 78 74 20  
+001F1B  1  69 6E 20 62  
+001F26  1               choosemsg:
+001F26  1  50 72 69 6E          .ASCIIZ "Print to: [S]creen,[D]isk,[P]rinter?"
+001F2A  1  74 20 74 6F  
+001F2E  1  3A 20 5B 53  
+001F4B  1               fnmsg:
+001F4B  1  50 72 69 6E          .ASCIIZ "Print to filename:"
+001F4F  1  74 20 74 6F  
+001F53  1  20 66 69 6C  
+001F5E  1               prinmsg:
+001F5E  1  50 72 69 6E          .ASCIIZ "Printing..."
+001F62  1  74 69 6E 67  
+001F66  1  2E 2E 2E 00  
+001F6A  1               waitmsg:
+001F6A  1  49 6E 73 65          .ASCIIZ "Insert next sheet, press RETURN"
+001F6E  1  72 74 20 6E  
+001F72  1  65 78 74 20  
+001F8A  1               srchmsg:
+001F8A  1  48 75 6E 74          .ASCIIZ "Hunt for:"
+001F8E  1  20 66 6F 72  
+001F92  1  3A 00        
+001F94  1               nfmsg:
+001F94  1  4E 6F 74 20          .ASCIIZ "Not Found"
+001F98  1  46 6F 75 6E  
+001F9C  1  64 00        
+001F9E  1               repmsg:
+001F9E  1  52 65 70 6C          .ASCIIZ "Replace with:"
+001FA2  1  61 63 65 20  
+001FA6  1  77 69 74 68  
+001FAC  1               xitmsg:
+001FAC  1               ;EXIT SpeedScript
+001FAC  1  45 58 49 54          .ASCIIZ "EXIT SpeedScript"
+001FB0  1  20 53 70 65  
+001FB4  1  65 64 53 63  
+001FBD  1               
+001FBD  1               texstart:
+001FBD  1                       .ORG    *+2
+001FBF  1               texend:
+001FBF  1                       .ORG    *+2
+001FC1  1               texbuf:
+001FC1  1                       .ORG    *+2
+001FC3  1               bufend:
+001FC3  1                       .ORG    *+2
+001FC5  1               LENTABLE:
+001FC5  1                       .ORG    *+1
+001FC6  1               toplin:
+001FC6  1                       .ORG    *+2
+001FC8  1               msgflg:
+001FC8  1                       .ORG    *+1
+001FC9  1               INSMODE:
+001FC9  1                       .ORG    *+1
+001FCA  1               endpos:
+001FCA  1                       .ORG    *+1
+001FCB  1               finpos:
+001FCB  1                       .ORG    *+1
+001FCC  1               lastline:
+001FCC  1                       .ORG    *+2
+001FCE  1               limit:
+001FCE  1                       .ORG    *+1
+001FCF  1               inlen:
+001FCF  1                       .ORG    *+1
+001FD0  1               BOTSCR:
+001FD0  1                       .ORG    *+2
+001FD2  1               lbuff:
+001FD2  1                       .ORG    *+80
+002022  1               inbuff:
+002022  1                       .ORG    *+40
+00204A  1               filename:
+00204A  1                       .ORG    *+24
+002062  1               fnlen:
+002062  1                       .ORG    *+1
+002063  1               savcurr:
+002063  1                       .ORG    *+2
+002065  1               bcd:
+002065  1                       .ORG    *+2
+002067  1               hex:
+002067  1                       .ORG    *+2
+002069  1               tptr:
+002069  1                       .ORG    *+2
+00206B  1               buflen:
+00206B  1                       .ORG    *+2
+00206D  1               goblen:
+00206D  1                       .ORG    *+2
+00206F  1               fromsav:
+00206F  1                       .ORG    *+2
+002071  1               destsav:
+002071  1                       .ORG    *+2
+002073  1               hdlen:
+002073  1                       .ORG    *+1
+002074  1               ftlen:
+002074  1                       .ORG    *+1
+002075  1               lmargin:
+002075  1                       .ORG    *+1
+002076  1               rmargin:
+002076  1                       .ORG    *+1
+002077  1               pagelength:
+002077  1                       .ORG    *+1
+002078  1               topmarg:
+002078  1                       .ORG    *+1
+002079  1               botmarg:
+002079  1                       .ORG    *+1
+00207A  1               spacing:
+00207A  1                       .ORG    *+1
+00207B  1               continuous:
+00207B  1                       .ORG    *+1
+00207C  1               pagenum:
+00207C  1                       .ORG    *+2
+00207E  1               startnum:
+00207E  1                       .ORG    *+2
+002080  1               pagewidth:
+002080  1                       .ORG    *+1
+002081  1               nomarg:
+002081  1                       .ORG    *+1
+002082  1               pos:
+002082  1                       .ORG    *+1
+002083  1               line:
+002083  1                       .ORG    *+1
+002084  1               ysave:
+002084  1                       .ORG    *+1
+002085  1               savchar:
+002085  1                       .ORG    *+1
+002086  1               inslen:
+002086  1                       .ORG    *+1
+002087  1               devno:
+002087  1                       .ORG    *+1
+002088  1               needasc:
+002088  1                       .ORG    *+1
+002089  1               underline:
+002089  1                       .ORG    *+1
+00208A  1               fpos:
+00208A  1                       .ORG    *+2
+00208C  1               pcr:
+00208C  1                       .ORG    *+1
+00208D  1               huntlen:
+00208D  1                       .ORG    *+1
+00208E  1               huntbuff:
+00208E  1                       .ORG    *+30
+0020AC  1               replen:
+0020AC  1                       .ORG    *+1
+0020AD  1               repbuff:
+0020AD  1                       .ORG    *+30
+0020CB  1               codebuffer:
+0020CB  1                       .ORG    *+128
+00214B  1               prbuff:
+00214B  1                       .ORG    *+256
+00224B  1               hdbuff:
+00224B  1                       .ORG    *+256
+00234B  1               firstrun:
+00234B  1                       .ORG    *+1
+00234C  1               ftbuff:
+00234C  1                       .ORG    *+256
+00244C  1               savcol:
+00244C  1                       .ORG    *+1
+00244D  1               linefeed:
+00244D  1                       .ORG    *+1
+00244E  1               blinkflag:
+00244E  1                       .ORG    *+1
+00244F  1               blinktimer:
+00244F  1                       .ORG    *+1
+002450  1               fcb:
+002450  1                       .ORG    *+33
+002471  1               .ifdef ANSI
+002471  1               ; serial/ANSI screen state (see screen_ansi.asm)
+002471  1               a_trow:                         ; terminal cursor row ($FF = unknown)
+002471  1                       .ORG    *+1
+002472  1               a_tcol:                         ; terminal cursor column
+002472  1                       .ORG    *+1
+002473  1               a_attr:                         ; 0=normal, 1=command line, $FF=unknown
+002473  1                       .ORG    *+1
+002474  1               a_cmdsel:                       ; command line colour: 0=normal, 1=insert
+002474  1                       .ORG    *+1
+002475  1               a_ch:
+002475  1                       .ORG    *+1
+002476  1               a_ysv:
+002476  1                       .ORG    *+1
+002477  1               a_grow:
+002477  1                       .ORG    *+1
+002478  1               a_n:
+002478  1                       .ORG    *+1
+002479  1               a_rhead:                        ; type-ahead ring read index
+002479  1                       .ORG    *+1
+00247A  1               a_rtail:                        ; type-ahead ring write index
+00247A  1                       .ORG    *+1
+00247B  1               a_lastcr:
+00247B  1                       .ORG    *+1
+00247C  1               a_ovalid:                       ; a_oslo/a_oshi hold a valid layout
+00247C  1                       .ORG    *+1
+00247D  1               a_escp:
+00247D  1                       .ORG    *+1
+00247E  1               a_escsemi:
+00247E  1                       .ORG    *+1
+00247F  1               a_esccnt:
+00247F  1                       .ORG    *+1
+002480  1               a_tmp:
+002480  1                       .ORG    *+1
+002481  1               a_t2:
+002481  1                       .ORG    *+1
+002482  1               a_cnt:
+002482  1                       .ORG    *+2
+002484  1               a_ring:
+002484  1                       .ORG    *+RINGMASK+1
+0024A4  1               a_oslo:                         ; row start addresses, last refresh
+0024A4  1                       .ORG    *+NROWS
+0024BA  1               a_oshi:
+0024BA  1                       .ORG    *+NROWS
+0024D0  1               a_nslo:                         ; row start addresses, this refresh
+0024D0  1                       .ORG    *+NROWS
+0024E6  1               a_nshi:
+0024E6  1                       .ORG    *+NROWS
+0024FC  1               a_nlen:                         ; row lengths, this refresh
+0024FC  1                       .ORG    *+NROWS
+002512  1               a_shadow:                       ; copy of screen rows 1-22 on the terminal
+002512  1                       .ORG    *+NROWS*80
+002BF2  1               .endif
+002BF2  1               END:
+002BF2  1               

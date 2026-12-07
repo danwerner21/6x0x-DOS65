@@ -26,6 +26,7 @@ Command Keys:
 * `Ctrl+E`: erase (S,W,P)
 * `Ctrl+L`: load file
 * `Ctrl+V`: save file
+* `<F2>`:   save file (alternate for `Ctrl+V`)
 * `Ctrl+R`: insert buffer
 * `Ctrl+X`: switch (cut to buffer)
 * `Ctrl+Z`: go to end of text
@@ -48,3 +49,22 @@ Command Keys:
 
 
 
+
+Serial / ANSI Terminal Version
+------------------------------
+`spscansi.com` is built from the same source with the `ANSI` symbol
+defined (`ca65 -D ANSI ...`; `make` builds both versions). It runs when
+the DOS/65 console is set to the serial port, and drives an 80x24
+VT100/ANSI terminal through the BIOS console functions.
+
+* Only changed characters are sent, and the terminal's scrolling region
+  is used when the text scrolls, so it works at 9600 baud.
+* Keys typed while the screen is updating are held in a small type-ahead
+  buffer.
+* Arrow keys, Insert, Delete, F1, F2, F3 and F9 work as above. Home and
+  End map to `Ctrl+S` (home) and `Ctrl+Z` (end of text). `F2` is handy
+  on terminals that take `Ctrl+V` as paste (e.g. Windows Terminal).
+* Turn **off** XON/XOFF flow control in the terminal: `Ctrl+S` and
+  `Ctrl+Q` are editor commands.
+* The command line is white on blue in overwrite mode and black on cyan
+  in insert mode (reverse / bold reverse on monochrome terminals).

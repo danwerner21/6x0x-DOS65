@@ -1,4 +1,4 @@
-all: spsc.com
+all: spsc.com spscansi.com
 
 spsc.out: spsc.asm macro.asm io.asm screen.asm defines.asm print.asm
 	ca65 spsc.asm -l spsc.lst
@@ -13,6 +13,20 @@ spsc.com: spsc.out
 	sed -i -e '$$aS9' spsc.s19
 	@cpmrm -f wbw_hd512 ../../bin/6502PC/DOS65_6502PC.IMG 0:spsc.com
 	cpmcp -f wbw_hd512 ../../bin/6502PC/DOS65_6502PC.IMG  spsc.com 0:spsc.com
+
+# serial / ANSI terminal version (same source, assembled with -D ANSI)
+spscansi.out: spsc.asm macro.asm io.asm screen_ansi.asm defines.asm print.asm
+	ca65 -D ANSI -o spscansi.o -l spscansi.lst spsc.asm
+	ld65 spscansi.o -vm -v -m spscansi.map -C dos65.cfg -o spscansi.out
+
+spscansi.com: spscansi.out
+	srec_cat  spscansi.out -binary -offset 0x0100 -exclude 0x0000 0x0800 -o  spscansi.s19  -data-only
+	srec_cat  spscansi.s19  -offset -0x0800  -o  spscansiA.s  -data-only
+	srec_cat  spscansiA.s -o spscansi.com  -BINARY
+	@rm -f spscansiA.s
+	sed -i -e '$$aS9' spscansi.s19
+	@cpmrm -f wbw_hd512 ../../bin/6502PC/DOS65_6502PC.IMG 0:spscansi.com
+	cpmcp -f wbw_hd512 ../../bin/6502PC/DOS65_6502PC.IMG  spscansi.com 0:spscansi.com
 
 
 

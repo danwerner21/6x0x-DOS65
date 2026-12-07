@@ -42,6 +42,8 @@ INIT:
         STZ     bufend
         STZ     huntlen
         STZ     replen
+        STZ     fnlen           ; no previous filename (storage is not cleared at load)
+        STZ     inlen
         STZ     SHOWCRSR        ; TURN OFF CURSOR
 
         LDA     #>END           ;

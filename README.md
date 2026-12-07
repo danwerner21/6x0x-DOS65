@@ -296,6 +296,7 @@ then use your terminal software to upload the following utilities (one at a time
 * ZORK1.Z3
 * ZIPTEST.Z3
 * SPSC.COM (FOR 6502PC WITH MEMORY MAPPED VIDEO)
+* SPSCANSI.COM (SPEEDSCRIPT FOR 6502PC WITH SERIAL ANSI/VT100 CONSOLE)
 * DBASICMM.COM (FOR 6502PC WITH MEMORY MAPPED VIDEO)
 
 ### Monitor Commands

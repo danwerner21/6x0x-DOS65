@@ -358,7 +358,7 @@ FOUND:
 ; Command key table - remapped for ASCII (Ctrl+letter combos)
 ; CTBL[1..N] are key codes, VECT[0..N-1] are matching function addresses
 CTBL:
-        .BYTE   30              ; 30 commands
+        .BYTE   31              ; 31 commands
         .BYTE   $F9             ; <RIGHT>:cursor right
         .BYTE   $F8             ; <LEFT>: cursor left
         .BYTE   $F1             ; <DEL>:  delete character at cursor
@@ -389,6 +389,7 @@ CTBL:
         .BYTE   $E2             ; <F3>:   return to os
         .BYTE   $E0             ; <F1>:   disk catalog
         .BYTE   $E8             ; <F9>:   print
+        .BYTE   $E1             ; <F2>:   save file (alternate for Ctrl+V)
 VECT:
         .WORD   right-1         ; <RIGHT>
         .WORD   left-1          ; <LEFT>
@@ -420,6 +421,7 @@ VECT:
         .WORD   quit-1          ; <F3>
         .WORD   catalog-1       ; <F1>
         .WORD   print-1         ; <F9>
+        .WORD   TSAVE-1         ; <F2>
 ;The check routine first prevents the cursor from
 ;disappearing past the beginning or end-of-text memory,
 ;and prevents us from cursoring past the end-of-text pointer.
@@ -1497,6 +1499,9 @@ quit:
         BEQ     :+
         JMP     sysmsg
 :
+.ifdef ANSI
+        JSR     a_screxit       ; reset terminal, clear screen
+.else
         LDA     #FC_COLOR
         STA     farfunct
         LDX     #SCNCOLOR
@@ -1507,10 +1512,15 @@ quit:
         JSR     DO_FARCALL
         LDA     #1
         STA     SHOWCRSR        ; TURN ON CURSOR
+.endif
         JMP     $0100
 
 
+.ifdef ANSI
+        .INCLUDE "screen_ansi.asm"
+.else
         .INCLUDE "screen.asm"
+.endif
         .INCLUDE "io.asm"
 
 ; speedscript 3.1 by charles brannon
@@ -1692,4 +1702,57 @@ blinktimer:
         .ORG    *+1
 fcb:
         .ORG    *+33
+.ifdef ANSI
+; serial/ANSI screen state (see screen_ansi.asm)
+a_trow:                         ; terminal cursor row ($FF = unknown)
+        .ORG    *+1
+a_tcol:                         ; terminal cursor column
+        .ORG    *+1
+a_attr:                         ; 0=normal, 1=command line, $FF=unknown
+        .ORG    *+1
+a_cmdsel:                       ; command line colour: 0=normal, 1=insert
+        .ORG    *+1
+a_ch:
+        .ORG    *+1
+a_ysv:
+        .ORG    *+1
+a_grow:
+        .ORG    *+1
+a_n:
+        .ORG    *+1
+a_rhead:                        ; type-ahead ring read index
+        .ORG    *+1
+a_rtail:                        ; type-ahead ring write index
+        .ORG    *+1
+a_lastcr:
+        .ORG    *+1
+a_ovalid:                       ; a_oslo/a_oshi hold a valid layout
+        .ORG    *+1
+a_escp:
+        .ORG    *+1
+a_escsemi:
+        .ORG    *+1
+a_esccnt:
+        .ORG    *+1
+a_tmp:
+        .ORG    *+1
+a_t2:
+        .ORG    *+1
+a_cnt:
+        .ORG    *+2
+a_ring:
+        .ORG    *+RINGMASK+1
+a_oslo:                         ; row start addresses, last refresh
+        .ORG    *+NROWS
+a_oshi:
+        .ORG    *+NROWS
+a_nslo:                         ; row start addresses, this refresh
+        .ORG    *+NROWS
+a_nshi:
+        .ORG    *+NROWS
+a_nlen:                         ; row lengths, this refresh
+        .ORG    *+NROWS
+a_shadow:                       ; copy of screen rows 1-22 on the terminal
+        .ORG    *+NROWS*80
+.endif
 END:
