@@ -20,22 +20,22 @@ castle_use:
         CMP     #QUEST_HAVE_KEY
         BEQ     @unlock
         CMP     #QUEST_DRAGON_DEAD
-        BEQ     @finale
+        BNE     @open
+        JMP     @finale         ; (too far to branch past the speeches)
+@open:
 ; QUEST_DUNG_OPEN while the dragon still lives
         JSR     sfx_talk
-        PRINTMSG_MSG c_open
+        DIALOG  DLG_KING, c_open, 0
         RTS
 @commission:
         LDA     #QUEST_FIND_KEY
         STA     queststate
-        JSR     sfx_levelup
-        PRINTMSG_MSG c_commission1
-        PRINTMSG_MSG c_commission2
+        JSR     jg_quest
+        DIALOG  DLG_KING, c_commission1, c_commission2
         RTS
 @reminder:
         JSR     sfx_talk
-        PRINTMSG_MSG c_reminder1
-        PRINTMSG_MSG c_reminder2
+        DIALOG  DLG_KING, c_reminder1, c_reminder2
         RTS
 @unlock:
         LDA     #QUEST_DUNG_OPEN
@@ -53,17 +53,15 @@ castle_use:
         ADC     #0
         STA     pfood+1
         JSR     sfx_door
-        PRINTMSG_MSG c_unlock1
-        PRINTMSG_MSG c_unlock2
+        DIALOG  DLG_KING, c_unlock1, c_unlock2
         RTS
 @finale:
         LDA     #QUEST_COMPLETE
         STA     queststate
         LDA     #1
         STA     bosskilled
-        JSR     sfx_levelup
-        PRINTMSG_MSG c_finale1
-        PRINTMSG_MSG c_finale2
+        JSR     jg_quest
+        DIALOG  DLG_KING, c_finale1, c_finale2
         RTS
 
 ;----------------------------------------------------------------

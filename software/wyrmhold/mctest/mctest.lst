@@ -1,0 +1,3625 @@
+ca65 V2.18 - Ubuntu 2.19-1
+Main file   : mctest.asm
+Current file: mctest.asm
+
+000000r 1               ;______________________________________________________________________________
+000000r 1               ;  MCTEST - hardware check for the Wyrmhold audio-visual overhaul
+000000r 1               ;
+000000r 1               ;  Runs the checks listed in AV_OVERHAUL.md section 12 on the real 6502PC:
+000000r 1               ;  multicolor tile mode, 256 glyphs, two-bank MMU mapping, custom palette,
+000000r 1               ;  sprites, hardware scroll, glyph animation, text page 2, scanlines,
+000000r 1               ;  frame-timing calibration (via the RTC), PSG stereo / envelope / clock,
+000000r 1               ;  and the joysticks.  Each group starts with a text-mode explanation; you
+000000r 1               ;  answer Y (looks right), N (wrong) or S (skip).  ESC jumps to the summary.
+000000r 1               ;  The summary screen lists every result and the measured numbers.
+000000r 1               ;
+000000r 1               ;  Standalone: does not include any Wyrmhold source.  ca65, loads at $0800.
+000000r 1               ;______________________________________________________________________________
+000000r 1                       .PSC02
+000000r 1               
+000000r 1                       .SEGMENT "TEA"
+000000r 1                       .ORG    $0800
+000800  1               
+000800  1               ;----------------------------------------------------------------
+000800  1               ; System
+000800  1               ;----------------------------------------------------------------
+000800  1               BOOT            = $0100
+000800  1               DO_FARCALL      = $FFF0
+000800  1               farfunct        = $32
+000800  1               SETPAGE         = $FFF6         ; A=task, X=CPU bank, Y=physical page
+000800  1               PC6502_ACT_TASK = $EFE0         ; write 0=normal task, 1=driver task
+000800  1               SHOWCRSR        = $0649
+000800  1               CURCOLOR        = $064A
+000800  1               
+000800  1               FC_CHROUT       = 19
+000800  1               FC_CHRIN        = 20            ; non-blocking, $FF = no key
+000800  1               FC_LOCATE       = 37            ; X=col, Y=row
+000800  1               FC_SCNCLR       = 38
+000800  1               FC_RTCREAD      = 51            ; X=register, returns Y
+000800  1               FC_SETMODE      = 57            ; A=0 40 col, 1 80 col (text mode, clears)
+000800  1               
+000800  1               PPI_BASE        = $E230
+000800  1               ppiPortB        = PPI_BASE+1
+000800  1               ppiPortC        = PPI_BASE+2
+000800  1               ppiControl      = PPI_BASE+3
+000800  1               
+000800  1               ;----------------------------------------------------------------
+000800  1               ; Video card (VIDEO_PROGRAMMERS_REFERENCE.md).  Physical pages:
+000800  1               ;   $F8 registers/palette/sprite table  $F9 text page 1 chars+colors
+000800  1               ;   $FA text page 2   $FB multicolor 2nd color pair   $FC sprite patterns
+000800  1               ;----------------------------------------------------------------
+000800  1               PG_REGS         = $F8
+000800  1               PG_TEXT1        = $F9
+000800  1               PG_TEXT2        = $FA
+000800  1               PG_MC2          = $FB
+000800  1               PG_PAT          = $FC
+000800  1               WIN             = $A000         ; CPU bank A window
+000800  1               WINB            = $B000         ; CPU bank B window
+000800  1               WIN_COLOR       = $A800         ; color bytes when bank A = text page
+000800  1               
+000800  1               R_SCAN          = $00
+000800  1               R_PAGE          = $01
+000800  1               R_CGADDR        = $02
+000800  1               R_CGDATA        = $03
+000800  1               R_DEVCMD        = $04
+000800  1               R_TEXT          = $05
+000800  1               R_LORES         = $06
+000800  1               R_HIRES         = $08
+000800  1               R_80COL         = $0A
+000800  1               R_MIXED         = $0B
+000800  1               R_MULTI         = $0E
+000800  1               R_PALSEL        = $10
+000800  1               R_SCXL          = $11
+000800  1               R_SCXH          = $12
+000800  1               R_SCY           = $13
+000800  1               R_MASK          = $14
+000800  1               R_SPRBASE       = $15
+000800  1               R_SPRON         = $16
+000800  1               R_HOLD          = $17
+000800  1               PALTAB          = WIN+$100
+000800  1               SPRTAB          = WIN+$200
+000800  1               ON              = $01
+000800  1               OFF             = $02
+000800  1               
+000800  1               ; test glyphs (multicolor format)
+000800  1               G_STRIPE        = $01           ; FG,FG2,BG,BG2 left to right
+000800  1               G_SOLID         = $80           ; all FG
+000800  1               G_CHECK         = $81           ; 2x2 FG / BG2 checker
+000800  1               G_WATER         = $90           ; $90-$97 water metatile cells
+000800  1               
+000800  1               DEFAULT_FU      = 30            ; frame_wait units if the RTC can't be read
+000800  1               
+000800  1               ;----------------------------------------------------------------
+000800  1               ; Zero page ($32 = farfunct is the system's)
+000800  1               ;----------------------------------------------------------------
+000800  1               ptr             = $10
+000800  1               vptr            = $12
+000800  1               cptr            = $14
+000800  1               c2ptr           = $16
+000800  1               srcp            = $18
+000800  1               strp            = $1A
+000800  1               cbptr           = $1C
+000800  1               cnt             = $1E
+000800  1               tmp0            = $20
+000800  1               tmp1            = $21
+000800  1               tmp2            = $22
+000800  1               tmp3            = $23
+000800  1               rr              = $24
+000800  1               cc              = $25
+000800  1               nn              = $26
+000800  1               gg              = $27
+000800  1               ginc            = $28
+000800  1               col1            = $29
+000800  1               col2            = $2A
+000800  1               frm             = $2B
+000800  1               prow            = $2C
+000800  1               pcol            = $2D
+000800  1               keyv            = $2E
+000800  1               
+000800  1               ;----------------------------------------------------------------
+000800  1               ; Results.  0 = not run, 1 = pass, 2 = fail, 3 = skipped
+000800  1               ;----------------------------------------------------------------
+000800  1               T_TIMING        = 0
+000800  1               T_BLINK         = 1
+000800  1               T_MIXED         = 2
+000800  1               T_GLYPHS        = 3
+000800  1               T_MMU           = 4
+000800  1               T_PAL           = 5
+000800  1               T_FADE          = 6
+000800  1               T_SPRITES       = 7
+000800  1               T_SPRFLIP       = 8
+000800  1               T_SPRCOL        = 9
+000800  1               T_SCROLL        = 10
+000800  1               T_MASK          = 11
+000800  1               T_TEXTFIX       = 12
+000800  1               T_ANIM          = 13
+000800  1               T_PAGE2         = 14
+000800  1               T_SCANL         = 15
+000800  1               T_STEREO        = 16
+000800  1               T_ENV           = 17
+000800  1               T_CLOCK         = 18
+000800  1               T_JOY           = 19
+000800  1               NRES            = 20
+000800  1               
+000800  1               RES_PASS        = 1
+000800  1               RES_FAIL        = 2
+000800  1               RES_SKIP        = 3
+000800  1               
+000800  1               ;----------------------------------------------------------------
+000800  1               ; Macros
+000800  1               ;----------------------------------------------------------------
+000800  1                       .MACRO  FARCALL func
+000800  1                       LDA     #func
+000800  1                       STA     farfunct
+000800  1                       JSR     DO_FARCALL
+000800  1                       .ENDMACRO
+000800  1               
+000800  1                       .MACRO  SETW16  dst, value
+000800  1                       LDA     #<(value)
+000800  1                       STA     dst
+000800  1                       LDA     #>(value)
+000800  1                       STA     dst+1
+000800  1                       .ENDMACRO
+000800  1               
+000800  1               ; print a 0-terminated string at col,row in color.  '|' starts a new
+000800  1               ; line at the same column.
+000800  1                       .MACRO  PRINTAT col, row, str, colr
+000800  1                       LDA     #colr
+000800  1                       STA     CURCOLOR
+000800  1                       LDX     #col
+000800  1                       LDY     #row
+000800  1                       JSR     locate_p
+000800  1                       LDA     #<str
+000800  1                       LDY     #>str
+000800  1                       JSR     print
+000800  1                       .ENDMACRO
+000800  1               
+000800  1               ; set a video register (the register page must be mapped: JSR regs)
+000800  1                       .MACRO  SETREG  reg, value
+000800  1                       LDA     #value
+000800  1                       STA     WIN+reg
+000800  1                       .ENDMACRO
+000800  1               
+000800  1               ;==============================================================================
+000800  1               ; Entry
+000800  1               ;==============================================================================
+000800  1               start:
+000800  1  D8                   CLD
+000801  1  A9 00                LDA     #0
+000803  1  8D 49 06             STA     SHOWCRSR
+000806  1  8D AA 3A             STA     abort
+000809  1  A2 13                LDX     #NRES-1
+00080B  1               @clr:
+00080B  1  9D 96 3A             STA     res,X
+00080E  1  CA                   DEX
+00080F  1  10 FA                BPL     @clr
+000811  1  A9 1E 8D AB          SETW16  frame_units, DEFAULT_FU
+000815  1  3A A9 00 8D  
+000819  1  AC 3A        
+00081B  1  20 56 1B             JSR     psg_init
+00081E  1  A9 39                LDA     #FC_SETMODE
+000820  1  85 32                STA     farfunct
+000822  1  A9 01                LDA     #1
+000824  1  20 F0 FF             JSR     DO_FARCALL      ; 80-column text, clear
+000827  1               
+000827  1  20 F7 18             JSR     text_begin
+00082A  1  A9 0E 8D 4A          PRINTAT 2, 1, s_title, $0E
+00082E  1  06 A2 02 A0  
+000832  1  01 20 15 1A  
+00083D  1  A9 0F 8D 4A          PRINTAT 2, 3, s_welcome, $0F
+000841  1  06 A2 02 A0  
+000845  1  03 20 15 1A  
+000850  1  20 56 1A             JSR     getkey_block
+000853  1               
+000853  1  20 74 08             JSR     group_timing
+000856  1  20 5E 0A             JSR     group_glyphs
+000859  1  20 D7 0B             JSR     group_palette
+00085C  1  20 5B 0D             JSR     group_sprites
+00085F  1  20 62 0F             JSR     group_scroll
+000862  1  20 DF 10             JSR     group_anim
+000865  1  20 A1 12             JSR     group_sound
+000868  1  20 25 15             JSR     group_joy
+00086B  1               
+00086B  1  20 00 16             JSR     summary
+00086E  1  20 AF 19             JSR     restore_all
+000871  1  4C 00 01             JMP     BOOT
+000874  1               
+000874  1               ;==============================================================================
+000874  1               ; Group 1: frame timing (RTC) and one-second blink
+000874  1               ;==============================================================================
+000874  1               group_timing:
+000874  1  A2 00                LDX     #T_TIMING
+000876  1  A9 02                LDA     #2
+000878  1  85 26                STA     nn
+00087A  1  A9 DC                LDA     #<s_i_timing
+00087C  1  A0 20                LDY     #>s_i_timing
+00087E  1  20 58 17             JSR     group_intro
+000881  1  90 01                BCC     @run
+000883  1  60                   RTS
+000884  1               @run:
+000884  1  A9 0E 8D 4A          PRINTAT 2, 12, s_measuring, $0E
+000888  1  06 A2 02 A0  
+00088C  1  0C 20 15 1A  
+000897  1  20 5E 09             JSR     calibrate
+00089A  1  B0 07                BCS     @nortc
+00089C  1  A9 01                LDA     #RES_PASS
+00089E  1  8D 96 3A             STA     res+T_TIMING
+0008A1  1  80 05                BRA     @show
+0008A3  1               @nortc:
+0008A3  1  A9 02                LDA     #RES_FAIL
+0008A5  1  8D 96 3A             STA     res+T_TIMING
+0008A8  1               @show:
+0008A8  1  20 F7 18             JSR     text_begin
+0008AB  1  A9 0E 8D 4A          PRINTAT 2, 2, s_timing_hdr, $0E
+0008AF  1  06 A2 02 A0  
+0008B3  1  02 20 15 1A  
+0008BE  1  20 E9 08             JSR     print_timing_info
+0008C1  1  A9 0F 8D 4A          PRINTAT 2, 8, s_blink_q, $0F
+0008C5  1  06 A2 02 A0  
+0008C9  1  08 20 15 1A  
+0008D4  1  A9 3A 85 1C          SETW16  cbptr, blink_cb
+0008D8  1  A9 09 85 1D  
+0008DC  1  A9 00                LDA     #0
+0008DE  1  85 2B                STA     frm
+0008E0  1  85 23                STA     tmp3            ; blink state
+0008E2  1  20 BF 17             JSR     ask
+0008E5  1  8D 97 3A             STA     res+T_BLINK
+0008E8  1  60                   RTS
+0008E9  1               
+0008E9  1               ; print "units/frame N  units/s N  CPU ~N kHz" (or the no-RTC note) at the
+0008E9  1               ; current cursor position
+0008E9  1               print_timing_info:
+0008E9  1  A9 0F                LDA     #$0F
+0008EB  1  8D 4A 06             STA     CURCOLOR
+0008EE  1  A2 02                LDX     #2
+0008F0  1  A0 04                LDY     #4
+0008F2  1  20 15 1A             JSR     locate_p
+0008F5  1  AD 96 3A             LDA     res+T_TIMING
+0008F8  1  C9 01                CMP     #RES_PASS
+0008FA  1  F0 07                BEQ     @ok
+0008FC  1  A9 62                LDA     #<s_nortc
+0008FE  1  A0 22                LDY     #>s_nortc
+000900  1  4C 2A 1A             JMP     print
+000903  1               @ok:
+000903  1  A9 99                LDA     #<s_ufr
+000905  1  A0 22                LDY     #>s_ufr
+000907  1  20 2A 1A             JSR     print
+00090A  1  AD AB 3A             LDA     frame_units
+00090D  1  AC AC 3A             LDY     frame_units+1
+000910  1  20 95 1A             JSR     print_u16
+000913  1  A9 A6                LDA     #<s_ups
+000915  1  A0 22                LDY     #>s_ups
+000917  1  20 2A 1A             JSR     print
+00091A  1  AD AD 3A             LDA     units_sec
+00091D  1  AC AE 3A             LDY     units_sec+1
+000920  1  20 95 1A             JSR     print_u16
+000923  1  A9 B1                LDA     #<s_cpu
+000925  1  A0 22                LDY     #>s_cpu
+000927  1  20 2A 1A             JSR     print
+00092A  1  AD AF 3A             LDA     cpu_khz
+00092D  1  AC B0 3A             LDY     cpu_khz+1
+000930  1  20 95 1A             JSR     print_u16
+000933  1  A9 B9                LDA     #<s_khz
+000935  1  A0 22                LDY     #>s_khz
+000937  1  4C 2A 1A             JMP     print
+00093A  1               
+00093A  1               ; toggles a white block every 60 frames
+00093A  1               blink_cb:
+00093A  1  E6 2B                INC     frm
+00093C  1  A5 2B                LDA     frm
+00093E  1  C9 3C                CMP     #60
+000940  1  D0 1B                BNE     @done
+000942  1  A9 00                LDA     #0
+000944  1  85 2B                STA     frm
+000946  1  A5 23                LDA     tmp3
+000948  1  49 F0                EOR     #$F0
+00094A  1  85 23                STA     tmp3
+00094C  1  8D 4A 06             STA     CURCOLOR
+00094F  1  A2 26                LDX     #38
+000951  1  A0 0E                LDY     #14
+000953  1  20 15 1A             JSR     locate_p
+000956  1  A9 F7                LDA     #<s_block
+000958  1  A0 22                LDY     #>s_block
+00095A  1  20 2A 1A             JSR     print
+00095D  1               @done:
+00095D  1  60                   RTS
+00095E  1               
+00095E  1               ;----------------------------------------------------------------
+00095E  1               ; calibrate - count dly_unit calls per RTC second, over 4 seconds.
+00095E  1               ;   OUT: C=0 ok: frame_units, units_sec, cpu_khz set.  C=1 no RTC.
+00095E  1               ;----------------------------------------------------------------
+00095E  1               calibrate:
+00095E  1  20 3A 0A             JSR     rtc_sec
+000961  1  85 20                STA     tmp0
+000963  1  A9 B8 85 1E          SETW16  cnt, 3000       ; timeout in blocks while finding an edge
+000967  1  A9 0B 85 1F  
+00096B  1               @edge:
+00096B  1  20 00 18             JSR     block16
+00096E  1  20 3A 0A             JSR     rtc_sec
+000971  1  C5 20                CMP     tmp0
+000973  1  D0 10                BNE     @go
+000975  1  A5 1E                LDA     cnt
+000977  1  D0 02                BNE     @dl
+000979  1  C6 1F                DEC     cnt+1
+00097B  1               @dl:
+00097B  1  C6 1E                DEC     cnt
+00097D  1  A5 1E                LDA     cnt
+00097F  1  05 1F                ORA     cnt+1
+000981  1  D0 E8                BNE     @edge
+000983  1  38                   SEC                     ; never ticked
+000984  1  60                   RTS
+000985  1               @go:
+000985  1  85 20                STA     tmp0
+000987  1  A9 00                LDA     #0
+000989  1  8D B5 3A             STA     n32
+00098C  1  8D B6 3A             STA     n32+1
+00098F  1  8D B7 3A             STA     n32+2
+000992  1  8D B8 3A             STA     n32+3
+000995  1  A9 04                LDA     #4
+000997  1  85 21                STA     tmp1            ; seconds to measure
+000999  1               @meas:
+000999  1  20 00 18             JSR     block16
+00099C  1  18                   CLC
+00099D  1  AD B5 3A             LDA     n32
+0009A0  1  69 10                ADC     #16
+0009A2  1  8D B5 3A             STA     n32
+0009A5  1  90 08                BCC     @nc
+0009A7  1  EE B6 3A             INC     n32+1
+0009AA  1  D0 03                BNE     @nc
+0009AC  1  EE B7 3A             INC     n32+2
+0009AF  1               @nc:
+0009AF  1  20 3A 0A             JSR     rtc_sec
+0009B2  1  C5 20                CMP     tmp0
+0009B4  1  F0 E3                BEQ     @meas
+0009B6  1  85 20                STA     tmp0
+0009B8  1  C6 21                DEC     tmp1
+0009BA  1  D0 DD                BNE     @meas
+0009BC  1               ; n32 = units in 4 seconds.  Keep a copy.
+0009BC  1  A2 03                LDX     #3
+0009BE  1               @cp:
+0009BE  1  BD B5 3A             LDA     n32,X
+0009C1  1  9D B1 3A             STA     u4s,X
+0009C4  1  CA                   DEX
+0009C5  1  10 F7                BPL     @cp
+0009C7  1               ; frame_units = units / 240 (4 s x 60 frames)
+0009C7  1  A9 F0 8D B9          SETW16  d16, 240
+0009CB  1  3A A9 00 8D  
+0009CF  1  BA 3A        
+0009D1  1  20 E8 1A             JSR     div32_16
+0009D4  1  AD B5 3A             LDA     n32
+0009D7  1  8D AB 3A             STA     frame_units
+0009DA  1  AD B6 3A             LDA     n32+1
+0009DD  1  8D AC 3A             STA     frame_units+1
+0009E0  1  0D AB 3A             ORA     frame_units
+0009E3  1  D0 03                BNE     @fu
+0009E5  1  EE AB 3A             INC     frame_units     ; never 0
+0009E8  1               @fu:
+0009E8  1               ; units_sec = units / 4
+0009E8  1  A2 03                LDX     #3
+0009EA  1               @cp2:
+0009EA  1  BD B1 3A             LDA     u4s,X
+0009ED  1  9D B5 3A             STA     n32,X
+0009F0  1  CA                   DEX
+0009F1  1  10 F7                BPL     @cp2
+0009F3  1  A9 04 8D B9          SETW16  d16, 4
+0009F7  1  3A A9 00 8D  
+0009FB  1  BA 3A        
+0009FD  1  20 E8 1A             JSR     div32_16
+000A00  1  AD B5 3A             LDA     n32
+000A03  1  8D AD 3A             STA     units_sec
+000A06  1  8D BD 3A             STA     m1
+000A09  1  AD B6 3A             LDA     n32+1
+000A0C  1  8D AE 3A             STA     units_sec+1
+000A0F  1  8D BE 3A             STA     m1+1
+000A12  1               ; cpu_khz ~= units_sec * 1298 cycles / 1000
+000A12  1  A9 12 8D BF          SETW16  m2, 1298
+000A16  1  3A A9 05 8D  
+000A1A  1  C0 3A        
+000A1C  1  20 21 1B             JSR     mul16
+000A1F  1  A9 E8 8D B9          SETW16  d16, 1000
+000A23  1  3A A9 03 8D  
+000A27  1  BA 3A        
+000A29  1  20 E8 1A             JSR     div32_16
+000A2C  1  AD B5 3A             LDA     n32
+000A2F  1  8D AF 3A             STA     cpu_khz
+000A32  1  AD B6 3A             LDA     n32+1
+000A35  1  8D B0 3A             STA     cpu_khz+1
+000A38  1  18                   CLC
+000A39  1  60                   RTS
+000A3A  1               
+000A3A  1               ; rtc_sec - RTC seconds register, read until two reads agree
+000A3A  1               rtc_sec:
+000A3A  1  A9 08                LDA     #8
+000A3C  1  8D D7 3A             STA     rtry
+000A3F  1               @again:
+000A3F  1  A2 00                LDX     #0
+000A41  1  A9 33 85 32          FARCALL FC_RTCREAD
+000A45  1  20 F0 FF     
+000A48  1  84 22                STY     tmp2
+000A4A  1  A2 00                LDX     #0
+000A4C  1  A9 33 85 32          FARCALL FC_RTCREAD
+000A50  1  20 F0 FF     
+000A53  1  C4 22                CPY     tmp2
+000A55  1  F0 05                BEQ     @ok
+000A57  1  CE D7 3A             DEC     rtry
+000A5A  1  D0 E3                BNE     @again
+000A5C  1               @ok:
+000A5C  1  98                   TYA
+000A5D  1  60                   RTS
+000A5E  1               
+000A5E  1               ;==============================================================================
+000A5E  1               ; Group 2: mixed text rows, 256 glyphs + four-color cells, two-bank MMU
+000A5E  1               ;==============================================================================
+000A5E  1               group_glyphs:
+000A5E  1  A2 02                LDX     #T_MIXED
+000A60  1  A9 03                LDA     #3
+000A62  1  85 26                STA     nn
+000A64  1  A9 FC                LDA     #<s_i_glyphs
+000A66  1  A0 22                LDY     #>s_i_glyphs
+000A68  1  20 58 17             JSR     group_intro
+000A6B  1  90 01                BCC     @run
+000A6D  1  60                   RTS
+000A6E  1               @run:
+000A6E  1               ; --- automatic MMU test first (needs nothing on screen) ---
+000A6E  1  20 3F 0B             JSR     mmu_test
+000A71  1               ; --- glyph definitions ---
+000A71  1  20 3F 18             JSR     regs
+000A74  1  A9 02                LDA     #2              ; barcodes for 2..31
+000A76  1               @g1:
+000A76  1  48                   PHA
+000A77  1  20 C1 0B             JSR     barcode_glyph
+000A7A  1  68                   PLA
+000A7B  1  1A                   INC     A
+000A7C  1  C9 20                CMP     #32
+000A7E  1  D0 F6                BNE     @g1
+000A80  1  A9 80                LDA     #128            ; and 128..255
+000A82  1               @g2:
+000A82  1  48                   PHA
+000A83  1  20 C1 0B             JSR     barcode_glyph
+000A86  1  68                   PLA
+000A87  1  1A                   INC     A
+000A88  1  D0 F8                BNE     @g2
+000A8A  1  A9 29 85 18          SETW16  srcp, gl_stripe
+000A8E  1  A9 1C 85 19  
+000A92  1  A9 01                LDA     #G_STRIPE
+000A94  1  20 64 18             JSR     defglyph
+000A97  1  20 51 18             JSR     vid_off
+000A9A  1               ; --- screen ---
+000A9A  1  20 32 19             JSR     mc_begin
+000A9D  1  20 47 18             JSR     cells_on
+000AA0  1               ; row 2: glyphs 128..207, row 4: 208..255, row 6: 2..31
+000AA0  1  A9 01                LDA     #1
+000AA2  1  85 28                STA     ginc
+000AA4  1  A9 0F                LDA     #$0F            ; FG white
+000AA6  1  85 29                STA     col1
+000AA8  1  A9 10                LDA     #$10            ; BG2 blue
+000AAA  1  85 2A                STA     col2
+000AAC  1  A9 02                LDA     #2
+000AAE  1  85 24                STA     rr
+000AB0  1  A9 00                LDA     #0
+000AB2  1  85 25                STA     cc
+000AB4  1  A9 50                LDA     #80
+000AB6  1  85 26                STA     nn
+000AB8  1  A9 80                LDA     #128
+000ABA  1  85 27                STA     gg
+000ABC  1  20 8F 18             JSR     run_cells
+000ABF  1  A9 04                LDA     #4
+000AC1  1  85 24                STA     rr
+000AC3  1  A9 30                LDA     #48
+000AC5  1  85 26                STA     nn
+000AC7  1  A9 D0                LDA     #208
+000AC9  1  85 27                STA     gg
+000ACB  1  20 8F 18             JSR     run_cells
+000ACE  1  A9 06                LDA     #6
+000AD0  1  85 24                STA     rr
+000AD2  1  A9 1E                LDA     #30
+000AD4  1  85 26                STA     nn
+000AD6  1  A9 02                LDA     #2
+000AD8  1  85 27                STA     gg
+000ADA  1  20 8F 18             JSR     run_cells
+000ADD  1               ; row 9-10: four-color stripes (yellow, red, green, blue)
+000ADD  1  A9 00                LDA     #0
+000ADF  1  85 28                STA     ginc
+000AE1  1  A9 AE                LDA     #$AE            ; BG bright green, FG yellow
+000AE3  1  85 29                STA     col1
+000AE5  1  A9 9C                LDA     #$9C            ; BG2 bright blue, FG2 bright red
+000AE7  1  85 2A                STA     col2
+000AE9  1  A9 01                LDA     #G_STRIPE
+000AEB  1  85 27                STA     gg
+000AED  1  A9 14                LDA     #20
+000AEF  1  85 26                STA     nn
+000AF1  1  A9 09                LDA     #9
+000AF3  1  85 24                STA     rr
+000AF5  1  20 8F 18             JSR     run_cells
+000AF8  1  A9 0A                LDA     #10
+000AFA  1  85 24                STA     rr
+000AFC  1  20 8F 18             JSR     run_cells
+000AFF  1  20 51 18             JSR     vid_off
+000B02  1               ; --- questions ---
+000B02  1  20 7F 19             JSR     qclear
+000B05  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_mixed, $0F
+000B09  1  06 A2 01 A0  
+000B0D  1  14 20 15 1A  
+000B18  1  A9 00                LDA     #0
+000B1A  1  85 1D                STA     cbptr+1
+000B1C  1  20 BF 17             JSR     ask
+000B1F  1  8D 98 3A             STA     res+T_MIXED
+000B22  1  20 7F 19             JSR     qclear
+000B25  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_glyphs, $0F
+000B29  1  06 A2 01 A0  
+000B2D  1  14 20 15 1A  
+000B38  1  20 BF 17             JSR     ask
+000B3B  1  8D 99 3A             STA     res+T_GLYPHS
+000B3E  1  60                   RTS
+000B3F  1               
+000B3F  1               ;----------------------------------------------------------------
+000B3F  1               ; mmu_test - map bank A = $F9 and bank B = $FB together, write the
+000B3F  1               ; multicolor color2 row 0 through bank B, read it back through bank A
+000B3F  1               ; = $FB.  Then make a FARCALL, note whether bank B is still mapped,
+000B3F  1               ; re-map, and repeat on row 1.  Sets res+T_MMU and mmu_kept.
+000B3F  1               ;----------------------------------------------------------------
+000B3F  1               mmu_test:
+000B3F  1  A9 00                LDA     #0
+000B41  1  85 23                STA     tmp3            ; error count
+000B43  1  20 47 18             JSR     cells_on
+000B46  1  A0 4F                LDY     #79
+000B48  1               @w0:
+000B48  1  98                   TYA
+000B49  1  49 5A                EOR     #$5A
+000B4B  1  99 00 B0             STA     WINB,Y
+000B4E  1  88                   DEY
+000B4F  1  10 F7                BPL     @w0
+000B51  1  A0 FB                LDY     #PG_MC2         ; verify through the other bank
+000B53  1  20 25 18             JSR     map_a
+000B56  1  A0 4F                LDY     #79
+000B58  1               @r0:
+000B58  1  98                   TYA
+000B59  1  49 5A                EOR     #$5A
+000B5B  1  D9 00 A0             CMP     WIN,Y
+000B5E  1  F0 02                BEQ     @k0
+000B60  1  E6 23                INC     tmp3
+000B62  1               @k0:
+000B62  1  88                   DEY
+000B63  1  10 F3                BPL     @r0
+000B65  1  A9 00                LDA     #0              ; task 0 WITHOUT restoring bank B (that is
+000B67  1  8D E0 EF             STA     PC6502_ACT_TASK ; what this test is about)
+000B6A  1               ; a FARCALL (cursor positioning only; nothing visible)
+000B6A  1  A2 00                LDX     #0
+000B6C  1  A0 00                LDY     #0
+000B6E  1  20 15 1A             JSR     locate_p
+000B71  1               ; is bank B still $FB in task 1?  (read only - safe either way)
+000B71  1  A9 01                LDA     #1
+000B73  1  8D E0 EF             STA     PC6502_ACT_TASK
+000B76  1  A9 01                LDA     #1
+000B78  1  8D C2 3A             STA     mmu_kept
+000B7B  1  A0 4F                LDY     #79
+000B7D  1               @r1:
+000B7D  1  98                   TYA
+000B7E  1  49 5A                EOR     #$5A
+000B80  1  D9 00 B0             CMP     WINB,Y
+000B83  1  F0 05                BEQ     @k1
+000B85  1  A9 00                LDA     #0
+000B87  1  8D C2 3A             STA     mmu_kept
+000B8A  1               @k1:
+000B8A  1  88                   DEY
+000B8B  1  10 F0                BPL     @r1
+000B8D  1  20 51 18             JSR     vid_off
+000B90  1               ; re-map both banks and repeat on row 1 (offset 80)
+000B90  1  20 47 18             JSR     cells_on
+000B93  1  A0 4F                LDY     #79
+000B95  1               @w2:
+000B95  1  98                   TYA
+000B96  1  49 A5                EOR     #$A5
+000B98  1  99 50 B0             STA     WINB+80,Y
+000B9B  1  88                   DEY
+000B9C  1  10 F7                BPL     @w2
+000B9E  1  A0 FB                LDY     #PG_MC2
+000BA0  1  20 25 18             JSR     map_a
+000BA3  1  A0 4F                LDY     #79
+000BA5  1               @r2:
+000BA5  1  98                   TYA
+000BA6  1  49 A5                EOR     #$A5
+000BA8  1  D9 50 A0             CMP     WIN+80,Y
+000BAB  1  F0 02                BEQ     @k2
+000BAD  1  E6 23                INC     tmp3
+000BAF  1               @k2:
+000BAF  1  88                   DEY
+000BB0  1  10 F3                BPL     @r2
+000BB2  1  20 51 18             JSR     vid_off
+000BB5  1  A9 01                LDA     #RES_PASS
+000BB7  1  A6 23                LDX     tmp3
+000BB9  1  F0 02                BEQ     @set
+000BBB  1  A9 02                LDA     #RES_FAIL
+000BBD  1               @set:
+000BBD  1  8D 9A 3A             STA     res+T_MMU
+000BC0  1  60                   RTS
+000BC1  1               
+000BC1  1               ; barcode_glyph - glyph A: row r is all FG if bit r of A is set, else BG2.
+000BC1  1               ; register page must be mapped.
+000BC1  1               barcode_glyph:
+000BC1  1  8D 02 A0             STA     WIN+R_CGADDR
+000BC4  1  85 20                STA     tmp0
+000BC6  1  A2 08                LDX     #8
+000BC8  1               @r:
+000BC8  1  46 20                LSR     tmp0
+000BCA  1  A9 00                LDA     #$00
+000BCC  1  90 02                BCC     @z
+000BCE  1  A9 FF                LDA     #$FF
+000BD0  1               @z:
+000BD0  1  8D 03 A0             STA     WIN+R_CGDATA
+000BD3  1  CA                   DEX
+000BD4  1  D0 F2                BNE     @r
+000BD6  1  60                   RTS
+000BD7  1               
+000BD7  1               ;==============================================================================
+000BD7  1               ; Group 3: custom palette and fade
+000BD7  1               ;==============================================================================
+000BD7  1               group_palette:
+000BD7  1  A2 05                LDX     #T_PAL
+000BD9  1  A9 02                LDA     #2
+000BDB  1  85 26                STA     nn
+000BDD  1  A9 C3                LDA     #<s_i_palette
+000BDF  1  A0 25                LDY     #>s_i_palette
+000BE1  1  20 58 17             JSR     group_intro
+000BE4  1  90 01                BCC     @run
+000BE6  1  60                   RTS
+000BE7  1               @run:
+000BE7  1  20 3F 18             JSR     regs
+000BEA  1  A9 31 85 18          SETW16  srcp, gl_solid
+000BEE  1  A9 1C 85 19  
+000BF2  1  A9 80                LDA     #G_SOLID
+000BF4  1  20 64 18             JSR     defglyph
+000BF7  1  20 51 18             JSR     vid_off
+000BFA  1  20 32 19             JSR     mc_begin
+000BFD  1               ; 16 bars, 5 cells wide, rows 2..15.  color byte = palette index (FG)
+000BFD  1  20 47 18             JSR     cells_on
+000C00  1  A9 00                LDA     #0
+000C02  1  85 28                STA     ginc
+000C04  1  A9 00                LDA     #0
+000C06  1  85 2A                STA     col2
+000C08  1  A9 80                LDA     #G_SOLID
+000C0A  1  85 27                STA     gg
+000C0C  1  A9 05                LDA     #5
+000C0E  1  85 26                STA     nn
+000C10  1  A9 02                LDA     #2
+000C12  1  85 21                STA     tmp1            ; row
+000C14  1               @row:
+000C14  1  A9 00                LDA     #0
+000C16  1  85 22                STA     tmp2            ; color index
+000C18  1               @bar:
+000C18  1  A5 21                LDA     tmp1
+000C1A  1  85 24                STA     rr
+000C1C  1  A5 22                LDA     tmp2
+000C1E  1  85 29                STA     col1
+000C20  1  0A                   ASL     A
+000C21  1  0A                   ASL     A
+000C22  1  18                   CLC
+000C23  1  65 22                ADC     tmp2            ; index*5
+000C25  1  85 25                STA     cc
+000C27  1  20 8F 18             JSR     run_cells
+000C2A  1  E6 22                INC     tmp2
+000C2C  1  A5 22                LDA     tmp2
+000C2E  1  C9 10                CMP     #16
+000C30  1  D0 E6                BNE     @bar
+000C32  1  E6 21                INC     tmp1
+000C34  1  A5 21                LDA     tmp1
+000C36  1  C9 10                CMP     #16
+000C38  1  D0 DA                BNE     @row
+000C3A  1  20 51 18             JSR     vid_off
+000C3D  1               ; load the Wyrmhold palette while the built-in one is showing,
+000C3D  1               ; check it reads back, then wait for a key and switch.
+000C3D  1  A9 08                LDA     #8
+000C3F  1  85 23                STA     tmp3
+000C41  1  20 04 0D             JSR     pal_scaled
+000C44  1  20 3F 0D             JSR     pal_check
+000C47  1  8D C3 3A             STA     pal_ok
+000C4A  1  20 7F 19             JSR     qclear
+000C4D  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_pal1, $0F
+000C51  1  06 A2 01 A0  
+000C55  1  14 20 15 1A  
+000C60  1  20 56 1A             JSR     getkey_block
+000C63  1  20 3F 18             JSR     regs
+000C66  1  A9 01 8D 10          SETREG  R_PALSEL, ON
+000C6A  1  A0           
+000C6B  1  20 51 18             JSR     vid_off
+000C6E  1  20 7F 19             JSR     qclear
+000C71  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_pal2, $0F
+000C75  1  06 A2 01 A0  
+000C79  1  14 20 15 1A  
+000C84  1  A9 00                LDA     #0
+000C86  1  85 1D                STA     cbptr+1
+000C88  1  20 BF 17             JSR     ask
+000C8B  1  8D 9B 3A             STA     res+T_PAL
+000C8E  1  AD C3 3A             LDA     pal_ok
+000C91  1  D0 05                BNE     @fade
+000C93  1  A9 02                LDA     #RES_FAIL       ; readback failed overrides
+000C95  1  8D 9B 3A             STA     res+T_PAL
+000C98  1               @fade:
+000C98  1  20 7F 19             JSR     qclear
+000C9B  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_fade, $0F
+000C9F  1  06 A2 01 A0  
+000CA3  1  14 20 15 1A  
+000CAE  1  A9 00                LDA     #0
+000CB0  1  85 2B                STA     frm
+000CB2  1  A9 D2 85 1C          SETW16  cbptr, fade_cb
+000CB6  1  A9 0C 85 1D  
+000CBA  1  20 BF 17             JSR     ask
+000CBD  1  8D 9C 3A             STA     res+T_FADE
+000CC0  1  A9 08                LDA     #8
+000CC2  1  85 23                STA     tmp3
+000CC4  1  20 04 0D             JSR     pal_scaled
+000CC7  1  20 3F 18             JSR     regs
+000CCA  1  A9 02 8D 10          SETREG  R_PALSEL, OFF
+000CCE  1  A0           
+000CCF  1  4C 51 18             JMP     vid_off
+000CD2  1               
+000CD2  1               ; fade_cb - every 4 frames step a 32-phase cycle: fade out, hold black,
+000CD2  1               ; fade in, hold.
+000CD2  1               fade_cb:
+000CD2  1  E6 2B                INC     frm
+000CD4  1  A5 2B                LDA     frm
+000CD6  1  29 03                AND     #3
+000CD8  1  D0 29                BNE     @done
+000CDA  1  A5 2B                LDA     frm
+000CDC  1  4A                   LSR     A
+000CDD  1  4A                   LSR     A
+000CDE  1  29 1F                AND     #31
+000CE0  1  C9 08                CMP     #8
+000CE2  1  B0 07                BCS     @a
+000CE4  1  49 FF                EOR     #$FF            ; 0..7 -> 8..1
+000CE6  1  18                   CLC
+000CE7  1  69 09                ADC     #9
+000CE9  1  80 13                BRA     @set
+000CEB  1               @a:
+000CEB  1  C9 0C                CMP     #12
+000CED  1  B0 04                BCS     @b
+000CEF  1  A9 00                LDA     #0
+000CF1  1  80 0B                BRA     @set
+000CF3  1               @b:
+000CF3  1  C9 14                CMP     #20
+000CF5  1  B0 05                BCS     @c
+000CF7  1  38                   SEC
+000CF8  1  E9 0B                SBC     #11             ; 12..19 -> 1..8
+000CFA  1  80 02                BRA     @set
+000CFC  1               @c:
+000CFC  1  A9 08                LDA     #8
+000CFE  1               @set:
+000CFE  1  85 23                STA     tmp3
+000D00  1  20 04 0D             JSR     pal_scaled
+000D03  1               @done:
+000D03  1  60                   RTS
+000D04  1               
+000D04  1               ; pal_scaled - write pal_wyrm * tmp3/8 to the palette table (tmp3 = 0..8)
+000D04  1               pal_scaled:
+000D04  1  20 3F 18             JSR     regs
+000D07  1  A2 00                LDX     #0
+000D09  1               @l:
+000D09  1  BD 66 35             LDA     pal_wyrm,X
+000D0C  1  85 20                STA     tmp0
+000D0E  1  A9 00                LDA     #0
+000D10  1  85 21                STA     tmp1
+000D12  1  85 22                STA     tmp2
+000D14  1  A4 23                LDY     tmp3
+000D16  1  F0 0E                BEQ     @sh
+000D18  1               @m:
+000D18  1  18                   CLC
+000D19  1  A5 21                LDA     tmp1
+000D1B  1  65 20                ADC     tmp0
+000D1D  1  85 21                STA     tmp1
+000D1F  1  90 02                BCC     @nc
+000D21  1  E6 22                INC     tmp2
+000D23  1               @nc:
+000D23  1  88                   DEY
+000D24  1  D0 F2                BNE     @m
+000D26  1               @sh:
+000D26  1  46 22                LSR     tmp2
+000D28  1  66 21                ROR     tmp1
+000D2A  1  46 22                LSR     tmp2
+000D2C  1  66 21                ROR     tmp1
+000D2E  1  46 22                LSR     tmp2
+000D30  1  66 21                ROR     tmp1
+000D32  1  A5 21                LDA     tmp1
+000D34  1  9D 00 A1             STA     PALTAB,X
+000D37  1  E8                   INX
+000D38  1  E0 30                CPX     #48
+000D3A  1  D0 CD                BNE     @l
+000D3C  1  4C 51 18             JMP     vid_off
+000D3F  1               
+000D3F  1               ; pal_check - A=1 if the palette table reads back as pal_wyrm
+000D3F  1               pal_check:
+000D3F  1  20 3F 18             JSR     regs
+000D42  1  A2 2F                LDX     #47
+000D44  1               @l:
+000D44  1  BD 00 A1             LDA     PALTAB,X
+000D47  1  DD 66 35             CMP     pal_wyrm,X
+000D4A  1  D0 09                BNE     @bad
+000D4C  1  CA                   DEX
+000D4D  1  10 F5                BPL     @l
+000D4F  1  20 51 18             JSR     vid_off
+000D52  1  A9 01                LDA     #1
+000D54  1  60                   RTS
+000D55  1               @bad:
+000D55  1  20 51 18             JSR     vid_off
+000D58  1  A9 00                LDA     #0
+000D5A  1  60                   RTS
+000D5B  1               
+000D5B  1               ;==============================================================================
+000D5B  1               ; Group 4: sprites
+000D5B  1               ;==============================================================================
+000D5B  1               group_sprites:
+000D5B  1  A2 07                LDX     #T_SPRITES
+000D5D  1  A9 03                LDA     #3
+000D5F  1  85 26                STA     nn
+000D61  1  A9 ED                LDA     #<s_i_sprites
+000D63  1  A0 27                LDY     #>s_i_sprites
+000D65  1  20 58 17             JSR     group_intro
+000D68  1  90 01                BCC     @run
+000D6A  1  60                   RTS
+000D6B  1               @run:
+000D6B  1  20 3F 18             JSR     regs
+000D6E  1  A9 39 85 18          SETW16  srcp, gl_check
+000D72  1  A9 1C 85 19  
+000D76  1  A9 81                LDA     #G_CHECK
+000D78  1  20 64 18             JSR     defglyph
+000D7B  1  20 51 18             JSR     vid_off
+000D7E  1  A9 08                LDA     #8
+000D80  1  85 23                STA     tmp3
+000D82  1  20 04 0D             JSR     pal_scaled
+000D85  1  20 32 19             JSR     mc_begin
+000D88  1               ; grass checker background: FG 9 grass, BG2 2 pine
+000D88  1  A9 09                LDA     #$09
+000D8A  1  85 29                STA     col1
+000D8C  1  A9 20                LDA     #$20
+000D8E  1  85 2A                STA     col2
+000D90  1  20 D4 18             JSR     fill_tiles
+000D93  1               ; sprite patterns 0,1 -> VRAM $4000
+000D93  1  A0 FC                LDY     #PG_PAT
+000D95  1  20 25 18             JSR     map_a
+000D98  1  A2 00                LDX     #0
+000D9A  1               @cp:
+000D9A  1  BD 96 35             LDA     spr_data,X
+000D9D  1  9D 00 A0             STA     WIN,X
+000DA0  1  E8                   INX
+000DA1  1  D0 F7                BNE     @cp
+000DA3  1  20 51 18             JSR     vid_off
+000DA6  1               ; registers: palette, clear table, base, static sprites
+000DA6  1  20 3F 18             JSR     regs
+000DA9  1  A9 01 8D 10          SETREG  R_PALSEL, ON
+000DAD  1  A0           
+000DAE  1  A2 00                LDX     #0
+000DB0  1  A9 00                LDA     #0
+000DB2  1               @z:
+000DB2  1  9D 00 A2             STA     SPRTAB,X
+000DB5  1  E8                   INX
+000DB6  1  D0 FA                BNE     @z
+000DB8  1  A9 40 8D 15          SETREG  R_SPRBASE, $40
+000DBC  1  A0           
+000DBD  1  A9 01 8D 17          SETREG  R_HOLD, ON
+000DC1  1  A0           
+000DC2  1               ; 1: orc mirrored     2: orc, color offset cycles     3: hero double
+000DC2  1               ; 4: hero upside down 5: orc plain (reference)
+000DC2  1  A2 01                LDX     #1
+000DC4  1  A9 64 8D CB          SETW16  sx, 100
+000DC8  1  3A A9 00 8D  
+000DCC  1  CC 3A        
+000DCE  1  A9 18 8D CD          SETW16  sy, 24
+000DD2  1  3A A9 00 8D  
+000DD6  1  CE 3A        
+000DD8  1  A9 01                LDA     #1
+000DDA  1  8D CF 3A             STA     spat
+000DDD  1  A9 03                LDA     #$03
+000DDF  1  8D D0 3A             STA     sflags
+000DE2  1  20 30 0F             JSR     spr_set
+000DE5  1  A2 02                LDX     #2
+000DE7  1  A9 8C 8D CB          SETW16  sx, 140
+000DEB  1  3A A9 00 8D  
+000DEF  1  CC 3A        
+000DF1  1  A9 01                LDA     #$01
+000DF3  1  8D D0 3A             STA     sflags
+000DF6  1  20 30 0F             JSR     spr_set
+000DF9  1  A2 05                LDX     #5
+000DFB  1  A9 3C 8D CB          SETW16  sx, 60
+000DFF  1  3A A9 00 8D  
+000E03  1  CC 3A        
+000E05  1  20 30 0F             JSR     spr_set
+000E08  1  A2 03                LDX     #3
+000E0A  1  A9 C8 8D CB          SETW16  sx, 200
+000E0E  1  3A A9 00 8D  
+000E12  1  CC 3A        
+000E14  1  A9 5A 8D CD          SETW16  sy, 90
+000E18  1  3A A9 00 8D  
+000E1C  1  CE 3A        
+000E1E  1  A9 00                LDA     #0
+000E20  1  8D CF 3A             STA     spat
+000E23  1  A9 09                LDA     #$09
+000E25  1  8D D0 3A             STA     sflags
+000E28  1  20 30 0F             JSR     spr_set
+000E2B  1  A2 04                LDX     #4
+000E2D  1  A9 04 8D CB          SETW16  sx, 260
+000E31  1  3A A9 01 8D  
+000E35  1  CC 3A        
+000E37  1  A9 64 8D CD          SETW16  sy, 100
+000E3B  1  3A A9 00 8D  
+000E3F  1  CE 3A        
+000E41  1  A9 05                LDA     #$05
+000E43  1  8D D0 3A             STA     sflags
+000E46  1  20 30 0F             JSR     spr_set
+000E49  1  A9 02 8D 17          SETREG  R_HOLD, OFF
+000E4D  1  A0           
+000E4E  1  A9 01 8D 16          SETREG  R_SPRON, ON
+000E52  1  A0           
+000E53  1  20 51 18             JSR     vid_off
+000E56  1  A9 F0 8D C9          SETW16  herox, $FFF0    ; -16
+000E5A  1  3A A9 FF 8D  
+000E5E  1  CA 3A        
+000E60  1  A9 00                LDA     #0
+000E62  1  85 2B                STA     frm
+000E64  1  A9 D0 85 1C          SETW16  cbptr, sprite_cb
+000E68  1  A9 0E 85 1D  
+000E6C  1  20 7F 19             JSR     qclear
+000E6F  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_spr1, $0F
+000E73  1  06 A2 01 A0  
+000E77  1  14 20 15 1A  
+000E82  1  20 BF 17             JSR     ask
+000E85  1  8D 9D 3A             STA     res+T_SPRITES
+000E88  1  20 7F 19             JSR     qclear
+000E8B  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_spr2, $0F
+000E8F  1  06 A2 01 A0  
+000E93  1  14 20 15 1A  
+000E9E  1  20 BF 17             JSR     ask
+000EA1  1  8D 9E 3A             STA     res+T_SPRFLIP
+000EA4  1  20 7F 19             JSR     qclear
+000EA7  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_spr3, $0F
+000EAB  1  06 A2 01 A0  
+000EAF  1  14 20 15 1A  
+000EBA  1  20 BF 17             JSR     ask
+000EBD  1  8D 9F 3A             STA     res+T_SPRCOL
+000EC0  1  20 3F 18             JSR     regs
+000EC3  1  A9 02 8D 16          SETREG  R_SPRON, OFF
+000EC7  1  A0           
+000EC8  1  A9 02 8D 10          SETREG  R_PALSEL, OFF
+000ECC  1  A0           
+000ECD  1  4C 51 18             JMP     vid_off
+000ED0  1               
+000ED0  1               ; sprite_cb - hero (sprite 0) walks right; sprite 2 cycles color offset
+000ED0  1               sprite_cb:
+000ED0  1  20 3F 18             JSR     regs
+000ED3  1  A9 01 8D 17          SETREG  R_HOLD, ON
+000ED7  1  A0           
+000ED8  1  EE C9 3A             INC     herox
+000EDB  1  D0 03                BNE     @n
+000EDD  1  EE CA 3A             INC     herox+1
+000EE0  1               @n:
+000EE0  1  AD CA 3A             LDA     herox+1
+000EE3  1  C9 01                CMP     #>320
+000EE5  1  D0 11                BNE     @ok
+000EE7  1  AD C9 3A             LDA     herox
+000EEA  1  C9 40                CMP     #<320
+000EEC  1  D0 0A                BNE     @ok
+000EEE  1  A9 F0 8D C9          SETW16  herox, $FFF0
+000EF2  1  3A A9 FF 8D  
+000EF6  1  CA 3A        
+000EF8  1               @ok:
+000EF8  1  AD C9 3A             LDA     herox
+000EFB  1  8D CB 3A             STA     sx
+000EFE  1  AD CA 3A             LDA     herox+1
+000F01  1  8D CC 3A             STA     sx+1
+000F04  1  A9 40 8D CD          SETW16  sy, 64
+000F08  1  3A A9 00 8D  
+000F0C  1  CE 3A        
+000F0E  1  A9 00                LDA     #0
+000F10  1  8D CF 3A             STA     spat
+000F13  1  A9 01                LDA     #$01
+000F15  1  8D D0 3A             STA     sflags
+000F18  1  A2 00                LDX     #0
+000F1A  1  20 30 0F             JSR     spr_set
+000F1D  1               ; sprite 2 flags = (offset << 4) | shown, offset = frm / 16
+000F1D  1  E6 2B                INC     frm
+000F1F  1  A5 2B                LDA     frm
+000F21  1  29 F0                AND     #$F0
+000F23  1  09 01                ORA     #$01
+000F25  1  8D 15 A2             STA     SPRTAB+2*8+5
+000F28  1  A9 02 8D 17          SETREG  R_HOLD, OFF
+000F2C  1  A0           
+000F2D  1  4C 51 18             JMP     vid_off
+000F30  1               
+000F30  1               ; spr_set - write sprite X from sx, sy, spat, sflags.  Registers mapped.
+000F30  1               spr_set:
+000F30  1  8A                   TXA
+000F31  1  0A                   ASL     A
+000F32  1  0A                   ASL     A
+000F33  1  0A                   ASL     A
+000F34  1  AA                   TAX
+000F35  1  AD CB 3A             LDA     sx
+000F38  1  9D 00 A2             STA     SPRTAB,X
+000F3B  1  AD CC 3A             LDA     sx+1
+000F3E  1  9D 01 A2             STA     SPRTAB+1,X
+000F41  1  AD CD 3A             LDA     sy
+000F44  1  9D 02 A2             STA     SPRTAB+2,X
+000F47  1  AD CE 3A             LDA     sy+1
+000F4A  1  9D 03 A2             STA     SPRTAB+3,X
+000F4D  1  AD CF 3A             LDA     spat
+000F50  1  9D 04 A2             STA     SPRTAB+4,X
+000F53  1  AD D0 3A             LDA     sflags
+000F56  1  9D 05 A2             STA     SPRTAB+5,X
+000F59  1  A9 00                LDA     #0
+000F5B  1  9D 06 A2             STA     SPRTAB+6,X
+000F5E  1  9D 07 A2             STA     SPRTAB+7,X
+000F61  1  60                   RTS
+000F62  1               
+000F62  1               ;==============================================================================
+000F62  1               ; Group 5: hardware scroll and edge mask
+000F62  1               ;==============================================================================
+000F62  1               group_scroll:
+000F62  1  A2 0A                LDX     #T_SCROLL
+000F64  1  A9 03                LDA     #3
+000F66  1  85 26                STA     nn
+000F68  1  A9 E2                LDA     #<s_i_scroll
+000F6A  1  A0 29                LDY     #>s_i_scroll
+000F6C  1  20 58 17             JSR     group_intro
+000F6F  1  90 01                BCC     @run
+000F71  1  60                   RTS
+000F72  1               @run:
+000F72  1  20 3F 18             JSR     regs
+000F75  1  A9 39 85 18          SETW16  srcp, gl_check
+000F79  1  A9 1C 85 19  
+000F7D  1  A9 81                LDA     #G_CHECK
+000F7F  1  20 64 18             JSR     defglyph
+000F82  1  A9 31 85 18          SETW16  srcp, gl_solid
+000F86  1  A9 1C 85 19  
+000F8A  1  A9 80                LDA     #G_SOLID
+000F8C  1  20 64 18             JSR     defglyph
+000F8F  1  20 51 18             JSR     vid_off
+000F92  1  20 32 19             JSR     mc_begin
+000F95  1               ; diagonal color bands, white row 0 and white column 0 as wrap markers
+000F95  1  20 47 18             JSR     cells_on
+000F98  1  A9 00                LDA     #0
+000F9A  1  85 24                STA     rr
+000F9C  1               @row:
+000F9C  1  A6 24                LDX     rr
+000F9E  1  BD F9 1B             LDA     row80lo,X
+000FA1  1  85 12                STA     vptr
+000FA3  1  85 14                STA     cptr
+000FA5  1  85 16                STA     c2ptr
+000FA7  1  BD 11 1C             LDA     row80hi,X
+000FAA  1  48                   PHA
+000FAB  1  18                   CLC
+000FAC  1  69 A0                ADC     #>WIN
+000FAE  1  85 13                STA     vptr+1
+000FB0  1  68                   PLA
+000FB1  1  48                   PHA
+000FB2  1  18                   CLC
+000FB3  1  69 A8                ADC     #>WIN_COLOR
+000FB5  1  85 15                STA     cptr+1
+000FB7  1  68                   PLA
+000FB8  1  18                   CLC
+000FB9  1  69 B0                ADC     #>WINB
+000FBB  1  85 17                STA     c2ptr+1
+000FBD  1  A0 00                LDY     #0
+000FBF  1               @col:
+000FBF  1  A5 24                LDA     rr
+000FC1  1  F0 1F                BEQ     @white
+000FC3  1  C0 00                CPY     #0
+000FC5  1  F0 1B                BEQ     @white
+000FC7  1  A9 81                LDA     #G_CHECK
+000FC9  1  91 12                STA     (vptr),Y
+000FCB  1  98                   TYA
+000FCC  1  4A                   LSR     A
+000FCD  1  4A                   LSR     A
+000FCE  1  85 20                STA     tmp0
+000FD0  1  A5 24                LDA     rr
+000FD2  1  4A                   LSR     A
+000FD3  1  18                   CLC
+000FD4  1  65 20                ADC     tmp0
+000FD6  1  29 07                AND     #7
+000FD8  1  09 08                ORA     #8              ; bright colors 8..15
+000FDA  1  91 14                STA     (cptr),Y
+000FDC  1  A9 00                LDA     #0
+000FDE  1  91 16                STA     (c2ptr),Y
+000FE0  1  80 0C                BRA     @next
+000FE2  1               @white:
+000FE2  1  A9 80                LDA     #G_SOLID
+000FE4  1  91 12                STA     (vptr),Y
+000FE6  1  A9 0F                LDA     #$0F
+000FE8  1  91 14                STA     (cptr),Y
+000FEA  1  A9 00                LDA     #0
+000FEC  1  91 16                STA     (c2ptr),Y
+000FEE  1               @next:
+000FEE  1  C8                   INY
+000FEF  1  C0 50                CPY     #80
+000FF1  1  D0 CC                BNE     @col
+000FF3  1  E6 24                INC     rr
+000FF5  1  A5 24                LDA     rr
+000FF7  1  C9 14                CMP     #20
+000FF9  1  F0 03                BEQ     @rowd
+000FFB  1  4C 9C 0F             JMP     @row
+000FFE  1               @rowd:
+000FFE  1  20 51 18             JSR     vid_off
+001001  1               ; mask: hide left column and top row, fill with palette 4 (red)
+001001  1  20 3F 18             JSR     regs
+001004  1  A9 43 8D 14          SETREG  R_MASK, $43
+001008  1  A0           
+001009  1  20 51 18             JSR     vid_off
+00100C  1  A9 00                LDA     #0
+00100E  1  8D D4 3A             STA     smode
+001011  1  8D D3 3A             STA     scy
+001014  1  8D D1 3A             STA     scx
+001017  1  8D D2 3A             STA     scx+1
+00101A  1  A9 8A 85 1C          SETW16  cbptr, scroll_cb
+00101E  1  A9 10 85 1D  
+001022  1  20 7F 19             JSR     qclear
+001025  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_scr1, $0F
+001029  1  06 A2 01 A0  
+00102D  1  14 20 15 1A  
+001038  1  20 BF 17             JSR     ask
+00103B  1  8D A0 3A             STA     res+T_SCROLL
+00103E  1  20 7F 19             JSR     qclear
+001041  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_scr2, $0F
+001045  1  06 A2 01 A0  
+001049  1  14 20 15 1A  
+001054  1  20 BF 17             JSR     ask
+001057  1  8D A1 3A             STA     res+T_MASK
+00105A  1  20 7F 19             JSR     qclear
+00105D  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_scr3, $0F
+001061  1  06 A2 01 A0  
+001065  1  14 20 15 1A  
+001070  1  20 BF 17             JSR     ask
+001073  1  8D A2 3A             STA     res+T_TEXTFIX
+001076  1  20 3F 18             JSR     regs
+001079  1  A9 00                LDA     #0
+00107B  1  8D 11 A0             STA     WIN+R_SCXL
+00107E  1  8D 12 A0             STA     WIN+R_SCXH
+001081  1  8D 13 A0             STA     WIN+R_SCY
+001084  1  8D 14 A0             STA     WIN+R_MASK
+001087  1  4C 51 18             JMP     vid_off
+00108A  1               
+00108A  1               ; scroll_cb - 320 frames of X scroll (one full wrap), then 160 frames of Y
+00108A  1               scroll_cb:
+00108A  1  20 3F 18             JSR     regs
+00108D  1  AD D4 3A             LDA     smode
+001090  1  D0 32                BNE     @y
+001092  1  EE D1 3A             INC     scx
+001095  1  D0 03                BNE     @n
+001097  1  EE D2 3A             INC     scx+1
+00109A  1               @n:
+00109A  1  AD D2 3A             LDA     scx+1
+00109D  1  C9 01                CMP     #>320
+00109F  1  D0 14                BNE     @wx
+0010A1  1  AD D1 3A             LDA     scx
+0010A4  1  C9 40                CMP     #<320
+0010A6  1  D0 0D                BNE     @wx
+0010A8  1  A9 00                LDA     #0
+0010AA  1  8D D1 3A             STA     scx
+0010AD  1  8D D2 3A             STA     scx+1
+0010B0  1  A9 01                LDA     #1
+0010B2  1  8D D4 3A             STA     smode
+0010B5  1               @wx:
+0010B5  1  AD D1 3A             LDA     scx
+0010B8  1  8D 11 A0             STA     WIN+R_SCXL
+0010BB  1  AD D2 3A             LDA     scx+1
+0010BE  1  8D 12 A0             STA     WIN+R_SCXH
+0010C1  1  4C 51 18             JMP     vid_off
+0010C4  1               @y:
+0010C4  1  EE D3 3A             INC     scy
+0010C7  1  AD D3 3A             LDA     scy
+0010CA  1  C9 A0                CMP     #160
+0010CC  1  D0 08                BNE     @wy
+0010CE  1  A9 00                LDA     #0
+0010D0  1  8D D3 3A             STA     scy
+0010D3  1  8D D4 3A             STA     smode
+0010D6  1               @wy:
+0010D6  1  AD D3 3A             LDA     scy
+0010D9  1  8D 13 A0             STA     WIN+R_SCY
+0010DC  1  4C 51 18             JMP     vid_off
+0010DF  1               
+0010DF  1               ;==============================================================================
+0010DF  1               ; Group 6: glyph animation, text page 2 flip, scanlines
+0010DF  1               ;==============================================================================
+0010DF  1               group_anim:
+0010DF  1  A2 0D                LDX     #T_ANIM
+0010E1  1  A9 03                LDA     #3
+0010E3  1  85 26                STA     nn
+0010E5  1  A9 08                LDA     #<s_i_anim
+0010E7  1  A0 2C                LDY     #>s_i_anim
+0010E9  1  20 58 17             JSR     group_intro
+0010EC  1  90 01                BCC     @run
+0010EE  1  60                   RTS
+0010EF  1               @run:
+0010EF  1  A9 08                LDA     #8
+0010F1  1  85 23                STA     tmp3
+0010F3  1  20 04 0D             JSR     pal_scaled
+0010F6  1  A9 00                LDA     #0
+0010F8  1  8D D5 3A             STA     wf
+0010FB  1  20 6B 12             JSR     water_upload
+0010FE  1  20 32 19             JSR     mc_begin
+001101  1               ; water metatile everywhere: cell (r,c) -> G_WATER + (r&1)*4 + (c&3)
+001101  1               ; FG 11 foam, BG2 1 deep sea, FG2 3 shallows
+001101  1  20 47 18             JSR     cells_on
+001104  1  A9 00                LDA     #0
+001106  1  85 24                STA     rr
+001108  1               @row:
+001108  1  A6 24                LDX     rr
+00110A  1  BD F9 1B             LDA     row80lo,X
+00110D  1  85 12                STA     vptr
+00110F  1  85 14                STA     cptr
+001111  1  85 16                STA     c2ptr
+001113  1  BD 11 1C             LDA     row80hi,X
+001116  1  48                   PHA
+001117  1  18                   CLC
+001118  1  69 A0                ADC     #>WIN
+00111A  1  85 13                STA     vptr+1
+00111C  1  68                   PLA
+00111D  1  48                   PHA
+00111E  1  18                   CLC
+00111F  1  69 A8                ADC     #>WIN_COLOR
+001121  1  85 15                STA     cptr+1
+001123  1  68                   PLA
+001124  1  18                   CLC
+001125  1  69 B0                ADC     #>WINB
+001127  1  85 17                STA     c2ptr+1
+001129  1  A5 24                LDA     rr
+00112B  1  29 01                AND     #1
+00112D  1  0A                   ASL     A
+00112E  1  0A                   ASL     A
+00112F  1  09 90                ORA     #G_WATER
+001131  1  85 20                STA     tmp0
+001133  1  A0 00                LDY     #0
+001135  1               @col:
+001135  1  98                   TYA
+001136  1  29 03                AND     #3
+001138  1  05 20                ORA     tmp0
+00113A  1  91 12                STA     (vptr),Y
+00113C  1  A9 0B                LDA     #$0B
+00113E  1  91 14                STA     (cptr),Y
+001140  1  A9 13                LDA     #$13
+001142  1  91 16                STA     (c2ptr),Y
+001144  1  C8                   INY
+001145  1  C0 50                CPY     #80
+001147  1  D0 EC                BNE     @col
+001149  1  E6 24                INC     rr
+00114B  1  A5 24                LDA     rr
+00114D  1  C9 14                CMP     #20
+00114F  1  F0 03                BEQ     @rowd
+001151  1  4C 08 11             JMP     @row
+001154  1               @rowd:
+001154  1  20 3F 18             JSR     regs
+001157  1  A9 01 8D 10          SETREG  R_PALSEL, ON
+00115B  1  A0           
+00115C  1  20 51 18             JSR     vid_off
+00115F  1  A9 00                LDA     #0
+001161  1  85 2B                STA     frm
+001163  1  A9 52 85 1C          SETW16  cbptr, water_cb
+001167  1  A9 12 85 1D  
+00116B  1  20 7F 19             JSR     qclear
+00116E  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_anim, $0F
+001172  1  06 A2 01 A0  
+001176  1  14 20 15 1A  
+001181  1  20 BF 17             JSR     ask
+001184  1  8D A3 3A             STA     res+T_ANIM
+001187  1               ; --- text page 2: fill white-on-blue, write a message, flip to it ---
+001187  1  A0 FA                LDY     #PG_TEXT2
+001189  1  20 25 18             JSR     map_a
+00118C  1  A9 00 85 10          SETW16  ptr, WIN
+001190  1  A9 A0 85 11  
+001194  1  A9 80 85 1E          SETW16  cnt, 1920
+001198  1  A9 07 85 1F  
+00119C  1  A9 20                LDA     #' '
+00119E  1  20 74 18             JSR     memfill
+0011A1  1  A9 00 85 10          SETW16  ptr, WIN_COLOR
+0011A5  1  A9 A8 85 11  
+0011A9  1  A9 80 85 1E          SETW16  cnt, 1920
+0011AD  1  A9 07 85 1F  
+0011B1  1  A9 1F                LDA     #$1F
+0011B3  1  20 74 18             JSR     memfill
+0011B6  1  A2 00                LDX     #0
+0011B8  1               @msg:
+0011B8  1  BD 0C 2E             LDA     s_page2,X
+0011BB  1  F0 0B                BEQ     @msgd
+0011BD  1  9D 34 A3             STA     WIN+10*80+20,X
+0011C0  1  A9 1E                LDA     #$1E            ; yellow on blue
+0011C2  1  9D 34 AB             STA     WIN_COLOR+10*80+20,X
+0011C5  1  E8                   INX
+0011C6  1  D0 F0                BNE     @msg
+0011C8  1               @msgd:
+0011C8  1  20 3F 18             JSR     regs
+0011CB  1  A9 02 8D 0E          SETREG  R_MULTI, OFF
+0011CF  1  A0           
+0011D0  1  A9 02 8D 0B          SETREG  R_MIXED, OFF
+0011D4  1  A0           
+0011D5  1  A9 01 8D 05          SETREG  R_TEXT, ON
+0011D9  1  A0           
+0011DA  1  A9 02                LDA     #2
+0011DC  1  8D 01 A0             STA     WIN+R_PAGE
+0011DF  1  20 51 18             JSR     vid_off
+0011E2  1  20 56 1A             JSR     getkey_block
+0011E5  1  20 3F 18             JSR     regs
+0011E8  1  A9 02 8D 05          SETREG  R_TEXT, OFF
+0011EC  1  A0           
+0011ED  1  A9 01 8D 0B          SETREG  R_MIXED, ON
+0011F1  1  A0           
+0011F2  1  A9 01 8D 0E          SETREG  R_MULTI, ON
+0011F6  1  A0           
+0011F7  1  A9 01 8D 01          SETREG  R_PAGE, ON
+0011FB  1  A0           
+0011FC  1  20 51 18             JSR     vid_off
+0011FF  1  20 7F 19             JSR     qclear
+001202  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_page2, $0F
+001206  1  06 A2 01 A0  
+00120A  1  14 20 15 1A  
+001215  1  20 BF 17             JSR     ask
+001218  1  8D A4 3A             STA     res+T_PAGE2
+00121B  1               ; --- scanline emulation on while asking, off after ---
+00121B  1  20 3F 18             JSR     regs
+00121E  1  A9 01 8D 00          SETREG  R_SCAN, ON
+001222  1  A0           
+001223  1  20 51 18             JSR     vid_off
+001226  1  20 7F 19             JSR     qclear
+001229  1  A9 0F 8D 4A          PRINTAT 1, 20, s_q_scan, $0F
+00122D  1  06 A2 01 A0  
+001231  1  14 20 15 1A  
+00123C  1  20 BF 17             JSR     ask
+00123F  1  8D A5 3A             STA     res+T_SCANL
+001242  1  20 3F 18             JSR     regs
+001245  1  A9 02 8D 00          SETREG  R_SCAN, OFF
+001249  1  A0           
+00124A  1  A9 02 8D 10          SETREG  R_PALSEL, OFF
+00124E  1  A0           
+00124F  1  4C 51 18             JMP     vid_off
+001252  1               
+001252  1               ; water_cb - advance the ripple one pixel every 6 frames
+001252  1               water_cb:
+001252  1  E6 2B                INC     frm
+001254  1  A5 2B                LDA     frm
+001256  1  C9 06                CMP     #6
+001258  1  D0 10                BNE     @done
+00125A  1  A9 00                LDA     #0
+00125C  1  85 2B                STA     frm
+00125E  1  AD D5 3A             LDA     wf
+001261  1  1A                   INC     A
+001262  1  29 0F                AND     #15
+001264  1  8D D5 3A             STA     wf
+001267  1  4C 6B 12             JMP     water_upload
+00126A  1               @done:
+00126A  1  60                   RTS
+00126B  1               
+00126B  1               ; water_upload - load frame wf (64 bytes) into glyphs G_WATER..G_WATER+7
+00126B  1               water_upload:
+00126B  1  AD D5 3A             LDA     wf
+00126E  1  85 18                STA     srcp            ; srcp = water_frames + wf*64
+001270  1  A9 00                LDA     #0
+001272  1  85 19                STA     srcp+1
+001274  1  A2 06                LDX     #6
+001276  1               @sh:
+001276  1  06 18                ASL     srcp
+001278  1  26 19                ROL     srcp+1
+00127A  1  CA                   DEX
+00127B  1  D0 F9                BNE     @sh
+00127D  1  18                   CLC
+00127E  1  A5 18                LDA     srcp
+001280  1  69 96                ADC     #<water_frames
+001282  1  85 18                STA     srcp
+001284  1  A5 19                LDA     srcp+1
+001286  1  69 36                ADC     #>water_frames
+001288  1  85 19                STA     srcp+1
+00128A  1  20 3F 18             JSR     regs
+00128D  1  A9 90                LDA     #G_WATER
+00128F  1  8D 02 A0             STA     WIN+R_CGADDR
+001292  1  A0 00                LDY     #0
+001294  1               @l:
+001294  1  B1 18                LDA     (srcp),Y
+001296  1  8D 03 A0             STA     WIN+R_CGDATA
+001299  1  C8                   INY
+00129A  1  C0 40                CPY     #64
+00129C  1  D0 F6                BNE     @l
+00129E  1  4C 51 18             JMP     vid_off
+0012A1  1               
+0012A1  1               ;==============================================================================
+0012A1  1               ; Group 7: PSG stereo, envelope + noise, clock (tuner)
+0012A1  1               ;==============================================================================
+0012A1  1               group_sound:
+0012A1  1  A2 10                LDX     #T_STEREO
+0012A3  1  A9 03                LDA     #3
+0012A5  1  85 26                STA     nn
+0012A7  1  A9 AE                LDA     #<s_i_sound
+0012A9  1  A0 2E                LDY     #>s_i_sound
+0012AB  1  20 58 17             JSR     group_intro
+0012AE  1  90 01                BCC     @run
+0012B0  1  60                   RTS
+0012B1  1               @run:
+0012B1  1               ; --- stereo: cycle A, C, B every 90 frames ---
+0012B1  1  20 F7 18             JSR     text_begin
+0012B4  1  A9 0F 8D 4A          PRINTAT 2, 2, s_q_stereo, $0F
+0012B8  1  06 A2 02 A0  
+0012BC  1  02 20 15 1A  
+0012C7  1  A9 59                LDA     #89
+0012C9  1  85 2B                STA     frm
+0012CB  1  A9 FF                LDA     #$FF
+0012CD  1  8D D6 3A             STA     sndph
+0012D0  1  A9 23 85 1C          SETW16  cbptr, stereo_cb
+0012D4  1  A9 13 85 1D  
+0012D8  1  20 BF 17             JSR     ask
+0012DB  1  8D A6 3A             STA     res+T_STEREO
+0012DE  1  20 74 1B             JSR     psg_silence
+0012E1  1               ; --- envelope pluck, then noise burst ---
+0012E1  1  20 F7 18             JSR     text_begin
+0012E4  1  A9 0F 8D 4A          PRINTAT 2, 2, s_q_env, $0F
+0012E8  1  06 A2 02 A0  
+0012EC  1  02 20 15 1A  
+0012F7  1  A9 59                LDA     #89
+0012F9  1  85 2B                STA     frm
+0012FB  1  A9 00                LDA     #0
+0012FD  1  8D D6 3A             STA     sndph
+001300  1  A9 9B 85 1C          SETW16  cbptr, env_cb
+001304  1  A9 13 85 1D  
+001308  1  20 BF 17             JSR     ask
+00130B  1  8D A7 3A             STA     res+T_ENV
+00130E  1  20 74 1B             JSR     psg_silence
+001311  1  AD AA 3A             LDA     abort
+001314  1  D0 07                BNE     @skipclk
+001316  1               ; --- clock: tune channel B to 440 Hz with a tuner ---
+001316  1  20 0C 14             JSR     tune_test
+001319  1  20 74 1B             JSR     psg_silence
+00131C  1  60                   RTS
+00131D  1               @skipclk:
+00131D  1  A9 03                LDA     #RES_SKIP
+00131F  1  8D A8 3A             STA     res+T_CLOCK
+001322  1  60                   RTS
+001323  1               
+001323  1               ; stereo_cb - every 90 frames: next of A (right), C (left), B (center)
+001323  1               stereo_cb:
+001323  1  E6 2B                INC     frm
+001325  1  A5 2B                LDA     frm
+001327  1  C9 5A                CMP     #90
+001329  1  F0 01                BEQ     @go
+00132B  1  60                   RTS
+00132C  1               @go:
+00132C  1  A9 00                LDA     #0
+00132E  1  85 2B                STA     frm
+001330  1  EE D6 3A             INC     sndph
+001333  1  AD D6 3A             LDA     sndph
+001336  1  C9 03                CMP     #3
+001338  1  90 05                BCC     @ph
+00133A  1  A9 00                LDA     #0
+00133C  1  8D D6 3A             STA     sndph
+00133F  1               @ph:
+00133F  1  20 74 1B             JSR     psg_silence
+001342  1  AE D6 3A             LDX     sndph
+001345  1  BD 8F 13             LDA     st_chan,X       ; 0=A 2=C 1=B
+001348  1  85 23                STA     tmp3
+00134A  1  0A                   ASL     A               ; tone period registers
+00134B  1  85 22                STA     tmp2
+00134D  1  A0 2C                LDY     #<300
+00134F  1  20 8A 13             JSR     psgwr_a2        ; reg tmp2, value Y
+001352  1  E6 22                INC     tmp2
+001354  1  A0 01                LDY     #>300
+001356  1  20 8A 13             JSR     psgwr_a2
+001359  1  A6 23                LDX     tmp3
+00135B  1  A9 07                LDA     #7
+00135D  1  BC 92 13             LDY     st_mix,X
+001360  1  20 90 1B             JSR     psgwr
+001363  1  A5 23                LDA     tmp3
+001365  1  18                   CLC
+001366  1  69 08                ADC     #8
+001368  1  A0 0C                LDY     #12
+00136A  1  20 90 1B             JSR     psgwr
+00136D  1  AE D6 3A             LDX     sndph
+001370  1  BD 95 13             LDA     st_lbl_lo,X
+001373  1  BC 98 13             LDY     st_lbl_hi,X
+001376  1  48                   PHA
+001377  1  5A                   PHY
+001378  1  A9 0E                LDA     #$0E
+00137A  1  8D 4A 06             STA     CURCOLOR
+00137D  1  A2 02                LDX     #2
+00137F  1  A0 08                LDY     #8
+001381  1  20 15 1A             JSR     locate_p
+001384  1  7A                   PLY
+001385  1  68                   PLA
+001386  1  20 2A 1A             JSR     print
+001389  1               @done:
+001389  1  60                   RTS
+00138A  1               
+00138A  1               psgwr_a2:
+00138A  1  A5 22                LDA     tmp2
+00138C  1  4C 90 1B             JMP     psgwr
+00138F  1               
+00138F  1               st_chan:
+00138F  1  00 02 01             .BYTE   0, 2, 1
+001392  1               st_mix:                         ; tone on only that channel (index = channel)
+001392  1  3E 3D 3B             .BYTE   %00111110, %00111101, %00111011
+001395  1               st_lbl_lo:
+001395  1  D9 02 2B             .BYTE   <s_chA, <s_chC, <s_chB
+001398  1               st_lbl_hi:
+001398  1  30 31 31             .BYTE   >s_chA, >s_chC, >s_chB
+00139B  1               
+00139B  1               ; env_cb - every 90 frames alternate an envelope pluck on B and a noise
+00139B  1               ; burst on C (both use the one hardware envelope)
+00139B  1               env_cb:
+00139B  1  E6 2B                INC     frm
+00139D  1  A5 2B                LDA     frm
+00139F  1  C9 5A                CMP     #90
+0013A1  1  F0 01                BEQ     @go
+0013A3  1  60                   RTS
+0013A4  1               @go:
+0013A4  1  A9 00                LDA     #0
+0013A6  1  85 2B                STA     frm
+0013A8  1  AD D6 3A             LDA     sndph
+0013AB  1  49 01                EOR     #1
+0013AD  1  8D D6 3A             STA     sndph
+0013B0  1  A9 0B                LDA     #11             ; envelope period ~0.5 s at 2.1 MHz
+0013B2  1  A0 04                LDY     #$04
+0013B4  1  20 90 1B             JSR     psgwr
+0013B7  1  A9 0C                LDA     #12
+0013B9  1  A0 10                LDY     #$10
+0013BB  1  20 90 1B             JSR     psgwr
+0013BE  1  AD D6 3A             LDA     sndph
+0013C1  1  F0 25                BEQ     @noise
+0013C3  1               ; pluck: B at period 300, follows the envelope
+0013C3  1  A9 02                LDA     #2
+0013C5  1  A0 2C                LDY     #<300
+0013C7  1  20 90 1B             JSR     psgwr
+0013CA  1  A9 03                LDA     #3
+0013CC  1  A0 01                LDY     #>300
+0013CE  1  20 90 1B             JSR     psgwr
+0013D1  1  A9 0A                LDA     #10
+0013D3  1  A0 00                LDY     #0
+0013D5  1  20 90 1B             JSR     psgwr
+0013D8  1  A9 07                LDA     #7
+0013DA  1  A0 3D                LDY     #%00111101      ; tone B only
+0013DC  1  20 90 1B             JSR     psgwr
+0013DF  1  A9 09                LDA     #9
+0013E1  1  A0 10                LDY     #$10
+0013E3  1  20 90 1B             JSR     psgwr
+0013E6  1  80 1C                BRA     @trig
+0013E8  1               @noise:
+0013E8  1  A9 06                LDA     #6
+0013EA  1  A0 0F                LDY     #15
+0013EC  1  20 90 1B             JSR     psgwr
+0013EF  1  A9 09                LDA     #9
+0013F1  1  A0 00                LDY     #0
+0013F3  1  20 90 1B             JSR     psgwr
+0013F6  1  A9 07                LDA     #7
+0013F8  1  A0 1F                LDY     #%00011111      ; noise C only
+0013FA  1  20 90 1B             JSR     psgwr
+0013FD  1  A9 0A                LDA     #10
+0013FF  1  A0 10                LDY     #$10
+001401  1  20 90 1B             JSR     psgwr
+001404  1               @trig:
+001404  1  A9 0D                LDA     #13
+001406  1  A0 09                LDY     #$09            ; decay once (writing restarts it)
+001408  1  20 90 1B             JSR     psgwr
+00140B  1               @done:
+00140B  1  60                   RTS
+00140C  1               
+00140C  1               ;----------------------------------------------------------------
+00140C  1               ; tune_test - hold a tone on B; + / - change the period by 1, > / < by
+00140C  1               ; 10.  Enter accepts (the clock is 16 * 440 * period), S skips.
+00140C  1               ;----------------------------------------------------------------
+00140C  1               tune_test:
+00140C  1  20 F7 18             JSR     text_begin
+00140F  1  A9 0F 8D 4A          PRINTAT 2, 2, s_q_tune, $0F
+001413  1  06 A2 02 A0  
+001417  1  02 20 15 1A  
+001422  1  A9 2C 8D C5          SETW16  period, 300
+001426  1  3A A9 01 8D  
+00142A  1  C6 3A        
+00142C  1  A9 07                LDA     #7
+00142E  1  A0 3D                LDY     #%00111101
+001430  1  20 90 1B             JSR     psgwr
+001433  1  A9 09                LDA     #9
+001435  1  A0 0C                LDY     #12
+001437  1  20 90 1B             JSR     psgwr
+00143A  1               @show:
+00143A  1  A9 02                LDA     #2
+00143C  1  AC C5 3A             LDY     period
+00143F  1  20 90 1B             JSR     psgwr
+001442  1  A9 03                LDA     #3
+001444  1  AC C6 3A             LDY     period+1
+001447  1  20 90 1B             JSR     psgwr
+00144A  1  A9 0E                LDA     #$0E
+00144C  1  8D 4A 06             STA     CURCOLOR
+00144F  1  A2 02                LDX     #2
+001451  1  A0 0C                LDY     #12
+001453  1  20 15 1A             JSR     locate_p
+001456  1  A9 9B                LDA     #<s_period
+001458  1  A0 32                LDY     #>s_period
+00145A  1  20 2A 1A             JSR     print
+00145D  1  AD C5 3A             LDA     period
+001460  1  AC C6 3A             LDY     period+1
+001463  1  20 95 1A             JSR     print_u16
+001466  1  A9 A3                LDA     #<s_clockis
+001468  1  A0 32                LDY     #>s_clockis
+00146A  1  20 2A 1A             JSR     print
+00146D  1  20 0C 15             JSR     calc_clock
+001470  1  20 A3 1A             JSR     print_u32
+001473  1  A9 B3                LDA     #<s_hz
+001475  1  A0 32                LDY     #>s_hz
+001477  1  20 2A 1A             JSR     print
+00147A  1               @key:
+00147A  1  20 56 1A             JSR     getkey_block
+00147D  1  20 6A 1A             JSR     upcase
+001480  1  C9 2B                CMP     #'+'
+001482  1  F0 27                BEQ     @up1
+001484  1  C9 3D                CMP     #'='
+001486  1  F0 23                BEQ     @up1
+001488  1  C9 2D                CMP     #'-'
+00148A  1  F0 3E                BEQ     @dn1
+00148C  1  C9 3E                CMP     #'>'
+00148E  1  F0 1F                BEQ     @up10
+001490  1  C9 2E                CMP     #'.'
+001492  1  F0 1B                BEQ     @up10
+001494  1  C9 3C                CMP     #'<'
+001496  1  F0 36                BEQ     @dn10
+001498  1  C9 2C                CMP     #','
+00149A  1  F0 32                BEQ     @dn10
+00149C  1  C9 0D                CMP     #13
+00149E  1  F0 54                BEQ     @accept
+0014A0  1  C9 53                CMP     #'S'
+0014A2  1  F0 5B                BEQ     @skip
+0014A4  1  C9 1B                CMP     #27
+0014A6  1  F0 5D                BEQ     @esc
+0014A8  1  4C 7A 14             JMP     @key
+0014AB  1               ; "+" raises the pitch, which means a SMALLER period
+0014AB  1               @up1:
+0014AB  1  A9 01                LDA     #1
+0014AD  1  80 02                BRA     @sub
+0014AF  1               @up10:
+0014AF  1  A9 0A                LDA     #10
+0014B1  1               @sub:
+0014B1  1  85 20                STA     tmp0
+0014B3  1  38                   SEC
+0014B4  1  AD C5 3A             LDA     period
+0014B7  1  E5 20                SBC     tmp0
+0014B9  1  AA                   TAX
+0014BA  1  AD C6 3A             LDA     period+1
+0014BD  1  E9 00                SBC     #0
+0014BF  1  90 06                BCC     @again          ; would underflow
+0014C1  1  8D C6 3A             STA     period+1
+0014C4  1  8E C5 3A             STX     period
+0014C7  1               @again:
+0014C7  1  4C 3A 14             JMP     @show
+0014CA  1               @dn1:
+0014CA  1  A9 01                LDA     #1
+0014CC  1  80 02                BRA     @add
+0014CE  1               @dn10:
+0014CE  1  A9 0A                LDA     #10
+0014D0  1               @add:
+0014D0  1  85 20                STA     tmp0
+0014D2  1  18                   CLC
+0014D3  1  6D C5 3A             ADC     period
+0014D6  1  8D C5 3A             STA     period
+0014D9  1  AD C6 3A             LDA     period+1
+0014DC  1  69 00                ADC     #0
+0014DE  1  C9 10                CMP     #$10            ; keep within 12 bits
+0014E0  1  B0 06                BCS     @undo
+0014E2  1  8D C6 3A             STA     period+1
+0014E5  1  4C 3A 14             JMP     @show
+0014E8  1               @undo:
+0014E8  1  38                   SEC                     ; restore the low byte
+0014E9  1  AD C5 3A             LDA     period
+0014EC  1  E5 20                SBC     tmp0
+0014EE  1  8D C5 3A             STA     period
+0014F1  1  4C 3A 14             JMP     @show
+0014F4  1               @accept:
+0014F4  1  A9 01                LDA     #RES_PASS
+0014F6  1  8D A8 3A             STA     res+T_CLOCK
+0014F9  1  A9 01                LDA     #1
+0014FB  1  8D C4 3A             STA     clk_done
+0014FE  1  60                   RTS
+0014FF  1               @skip:
+0014FF  1  A9 03                LDA     #RES_SKIP
+001501  1  8D A8 3A             STA     res+T_CLOCK
+001504  1  60                   RTS
+001505  1               @esc:
+001505  1  A9 01                LDA     #1
+001507  1  8D AA 3A             STA     abort
+00150A  1  80 F3                BRA     @skip
+00150C  1               
+00150C  1               ; calc_clock - n32 = 7040 * period (16 * 440 Hz * period)
+00150C  1               calc_clock:
+00150C  1  AD C5 3A             LDA     period
+00150F  1  8D BD 3A             STA     m1
+001512  1  AD C6 3A             LDA     period+1
+001515  1  8D BE 3A             STA     m1+1
+001518  1  A9 80 8D BF          SETW16  m2, 7040
+00151C  1  3A A9 1B 8D  
+001520  1  C0 3A        
+001522  1  4C 21 1B             JMP     mul16
+001525  1               
+001525  1               ;==============================================================================
+001525  1               ; Group 8: joysticks
+001525  1               ;==============================================================================
+001525  1               group_joy:
+001525  1  A2 13                LDX     #T_JOY
+001527  1  A9 01                LDA     #1
+001529  1  85 26                STA     nn
+00152B  1  A9 BD                LDA     #<s_i_joy
+00152D  1  A0 32                LDY     #>s_i_joy
+00152F  1  20 58 17             JSR     group_intro
+001532  1  90 01                BCC     @run
+001534  1  60                   RTS
+001535  1               @run:
+001535  1  20 F7 18             JSR     text_begin
+001538  1  A9 0F 8D 4A          PRINTAT 2, 2, s_q_joy, $0F
+00153C  1  06 A2 02 A0  
+001540  1  02 20 15 1A  
+00154B  1  A9 0E                LDA     #14
+00154D  1  20 C4 1B             JSR     psgrd
+001550  1  8C C7 3A             STY     joy_idle
+001553  1  A9 0F                LDA     #15
+001555  1  20 C4 1B             JSR     psgrd
+001558  1  8C C8 3A             STY     joy_idle+1
+00155B  1  A9 07 8D 4A          PRINTAT 2, 8, s_joyidle, $07
+00155F  1  06 A2 02 A0  
+001563  1  08 20 15 1A  
+00156E  1  AD C7 3A             LDA     joy_idle
+001571  1  20 75 1A             JSR     print_hex
+001574  1  A9 20                LDA     #' '
+001576  1  20 21 1A             JSR     putc
+001579  1  AD C8 3A             LDA     joy_idle+1
+00157C  1  20 75 1A             JSR     print_hex
+00157F  1  A9 8E 85 1C          SETW16  cbptr, joy_cb
+001583  1  A9 15 85 1D  
+001587  1  20 BF 17             JSR     ask
+00158A  1  8D A9 3A             STA     res+T_JOY
+00158D  1  60                   RTS
+00158E  1               
+00158E  1               ; joy_cb - show both sticks: raw hex then U D L R A B lit when pressed
+00158E  1               joy_cb:
+00158E  1  A9 00                LDA     #0
+001590  1  85 23                STA     tmp3            ; stick 0
+001592  1               @stick:
+001592  1  A5 23                LDA     tmp3
+001594  1  18                   CLC
+001595  1  69 0E                ADC     #14
+001597  1  20 C4 1B             JSR     psgrd
+00159A  1  84 21                STY     tmp1
+00159C  1  A9 0F                LDA     #$0F
+00159E  1  8D 4A 06             STA     CURCOLOR
+0015A1  1  A2 02                LDX     #2
+0015A3  1  A5 23                LDA     tmp3
+0015A5  1  18                   CLC
+0015A6  1  69 0A                ADC     #10
+0015A8  1  A8                   TAY
+0015A9  1  20 15 1A             JSR     locate_p
+0015AC  1  A5 23                LDA     tmp3
+0015AE  1  D0 06                BNE     @s2
+0015B0  1  A9 78                LDA     #<s_joy1
+0015B2  1  A0 34                LDY     #>s_joy1
+0015B4  1  80 04                BRA     @p
+0015B6  1               @s2:
+0015B6  1  A9 81                LDA     #<s_joy2
+0015B8  1  A0 34                LDY     #>s_joy2
+0015BA  1               @p:
+0015BA  1  20 2A 1A             JSR     print
+0015BD  1  A5 21                LDA     tmp1
+0015BF  1  20 75 1A             JSR     print_hex
+0015C2  1  A9 20                LDA     #' '
+0015C4  1  20 21 1A             JSR     putc
+0015C7  1  A5 21                LDA     tmp1
+0015C9  1  49 FF                EOR     #$FF            ; 1 = pressed
+0015CB  1  85 21                STA     tmp1
+0015CD  1  A2 00                LDX     #0
+0015CF  1               @bit:
+0015CF  1  DA                   PHX
+0015D0  1  46 21                LSR     tmp1
+0015D2  1  A9 08                LDA     #$08            ; dark grey = not pressed
+0015D4  1  90 02                BCC     @c
+0015D6  1  A9 0A                LDA     #$0A            ; bright green = pressed
+0015D8  1               @c:
+0015D8  1  8D 4A 06             STA     CURCOLOR
+0015DB  1  A9 20                LDA     #' '
+0015DD  1  20 21 1A             JSR     putc
+0015E0  1  FA                   PLX
+0015E1  1  DA                   PHX
+0015E2  1  BD FA 15             LDA     joy_letters,X
+0015E5  1  20 21 1A             JSR     putc
+0015E8  1  FA                   PLX
+0015E9  1  E8                   INX
+0015EA  1  E0 06                CPX     #6
+0015EC  1  D0 E1                BNE     @bit
+0015EE  1  E6 23                INC     tmp3
+0015F0  1  A5 23                LDA     tmp3
+0015F2  1  C9 02                CMP     #2
+0015F4  1  F0 03                BEQ     @end
+0015F6  1  4C 92 15             JMP     @stick
+0015F9  1               @end:
+0015F9  1  60                   RTS
+0015FA  1               
+0015FA  1               joy_letters:
+0015FA  1  55 44 4C 52          .BYTE   "UDLRAB"
+0015FE  1  41 42        
+001600  1               
+001600  1               ;==============================================================================
+001600  1               ; Summary
+001600  1               ;==============================================================================
+001600  1               summary:
+001600  1  20 F7 18             JSR     text_begin
+001603  1  A9 0E 8D 4A          PRINTAT 2, 0, s_sum_hdr, $0E
+001607  1  06 A2 02 A0  
+00160B  1  00 20 15 1A  
+001616  1  A9 00                LDA     #0
+001618  1  85 23                STA     tmp3            ; result index
+00161A  1               @line:
+00161A  1  A9 0F                LDA     #$0F
+00161C  1  8D 4A 06             STA     CURCOLOR
+00161F  1  A2 02                LDX     #2
+001621  1  A5 23                LDA     tmp3
+001623  1  18                   CLC
+001624  1  69 02                ADC     #2
+001626  1  A8                   TAY
+001627  1  20 15 1A             JSR     locate_p
+00162A  1  A6 23                LDX     tmp3
+00162C  1  BD 69 1C             LDA     name_lo,X
+00162F  1  BC 7D 1C             LDY     name_hi,X
+001632  1  20 2A 1A             JSR     print
+001635  1               ; result word
+001635  1  A6 23                LDX     tmp3
+001637  1  BD 96 3A             LDA     res,X
+00163A  1  AA                   TAX
+00163B  1  BD 49 1C             LDA     res_col,X
+00163E  1  8D 4A 06             STA     CURCOLOR
+001641  1  BD 41 1C             LDA     res_lo,X
+001644  1  BC 45 1C             LDY     res_hi,X
+001647  1  20 2A 1A             JSR     print
+00164A  1  A9 07                LDA     #$07
+00164C  1  8D 4A 06             STA     CURCOLOR
+00164F  1  20 73 16             JSR     extra_info
+001652  1  E6 23                INC     tmp3
+001654  1  A5 23                LDA     tmp3
+001656  1  C9 14                CMP     #NRES
+001658  1  F0 03                BEQ     @foot
+00165A  1  4C 1A 16             JMP     @line
+00165D  1               @foot:
+00165D  1  A9 0E 8D 4A          PRINTAT 2, 23, s_sum_foot, $0E
+001661  1  06 A2 02 A0  
+001665  1  17 20 15 1A  
+001670  1  4C 56 1A             JMP     getkey_block
+001673  1               
+001673  1               ; extra_info - measured values after selected results (index in tmp3)
+001673  1               extra_info:
+001673  1  A5 23                LDA     tmp3
+001675  1  C9 00                CMP     #T_TIMING
+001677  1  D0 03                BNE     :+
+001679  1  4C 99 16             JMP     ex_timing
+00167C  1  C9 04        :       CMP     #T_MMU
+00167E  1  D0 03                BNE     :+
+001680  1  4C D8 16             JMP     ex_mmu
+001683  1  C9 05        :       CMP     #T_PAL
+001685  1  D0 03                BNE     :+
+001687  1  4C F2 16             JMP     ex_pal
+00168A  1  C9 12        :       CMP     #T_CLOCK
+00168C  1  D0 03                BNE     :+
+00168E  1  4C 0C 17             JMP     ex_clock
+001691  1  C9 13        :       CMP     #T_JOY
+001693  1  D0 03                BNE     :+
+001695  1  4C 36 17             JMP     ex_joy
+001698  1  60           :       RTS
+001699  1               
+001699  1               ex_timing:
+001699  1  AD 96 3A             LDA     res+T_TIMING
+00169C  1  C9 01                CMP     #RES_PASS
+00169E  1  D0 37                BNE     @ret
+0016A0  1  A9 99                LDA     #<s_ufr
+0016A2  1  A0 22                LDY     #>s_ufr
+0016A4  1  20 2A 1A             JSR     print
+0016A7  1  AD AB 3A             LDA     frame_units
+0016AA  1  AC AC 3A             LDY     frame_units+1
+0016AD  1  20 95 1A             JSR     print_u16
+0016B0  1  A9 A6                LDA     #<s_ups
+0016B2  1  A0 22                LDY     #>s_ups
+0016B4  1  20 2A 1A             JSR     print
+0016B7  1  AD AD 3A             LDA     units_sec
+0016BA  1  AC AE 3A             LDY     units_sec+1
+0016BD  1  20 95 1A             JSR     print_u16
+0016C0  1  A9 B1                LDA     #<s_cpu
+0016C2  1  A0 22                LDY     #>s_cpu
+0016C4  1  20 2A 1A             JSR     print
+0016C7  1  AD AF 3A             LDA     cpu_khz
+0016CA  1  AC B0 3A             LDY     cpu_khz+1
+0016CD  1  20 95 1A             JSR     print_u16
+0016D0  1  A9 B9                LDA     #<s_khz
+0016D2  1  A0 22                LDY     #>s_khz
+0016D4  1  4C 2A 1A             JMP     print
+0016D7  1               @ret:
+0016D7  1  60                   RTS
+0016D8  1               
+0016D8  1               ex_mmu:
+0016D8  1  AD 9A 3A             LDA     res+T_MMU
+0016DB  1  F0 14                BEQ     @ret
+0016DD  1  C9 03                CMP     #RES_SKIP
+0016DF  1  F0 10                BEQ     @ret
+0016E1  1  A9 EF                LDA     #<s_bkept
+0016E3  1  A0 34                LDY     #>s_bkept
+0016E5  1  AE C2 3A             LDX     mmu_kept
+0016E8  1  D0 04                BNE     @p
+0016EA  1  A9 09                LDA     #<s_bchg
+0016EC  1  A0 35                LDY     #>s_bchg
+0016EE  1               @p:
+0016EE  1  4C 2A 1A             JMP     print
+0016F1  1               @ret:
+0016F1  1  60                   RTS
+0016F2  1               
+0016F2  1               ex_pal:
+0016F2  1  AD 9B 3A             LDA     res+T_PAL
+0016F5  1  F0 14                BEQ     @ret
+0016F7  1  C9 03                CMP     #RES_SKIP
+0016F9  1  F0 10                BEQ     @ret
+0016FB  1  A9 32                LDA     #<s_rbok
+0016FD  1  A0 35                LDY     #>s_rbok
+0016FF  1  AE C3 3A             LDX     pal_ok
+001702  1  D0 04                BNE     @p
+001704  1  A9 46                LDA     #<s_rbbad
+001706  1  A0 35                LDY     #>s_rbbad
+001708  1               @p:
+001708  1  4C 2A 1A             JMP     print
+00170B  1               @ret:
+00170B  1  60                   RTS
+00170C  1               
+00170C  1               ex_clock:
+00170C  1  AD C4 3A             LDA     clk_done
+00170F  1  F0 24                BEQ     @ret
+001711  1  A9 9B                LDA     #<s_period
+001713  1  A0 32                LDY     #>s_period
+001715  1  20 2A 1A             JSR     print
+001718  1  AD C5 3A             LDA     period
+00171B  1  AC C6 3A             LDY     period+1
+00171E  1  20 95 1A             JSR     print_u16
+001721  1  A9 A3                LDA     #<s_clockis
+001723  1  A0 32                LDY     #>s_clockis
+001725  1  20 2A 1A             JSR     print
+001728  1  20 0C 15             JSR     calc_clock
+00172B  1  20 A3 1A             JSR     print_u32
+00172E  1  A9 B3                LDA     #<s_hz
+001730  1  A0 32                LDY     #>s_hz
+001732  1  4C 2A 1A             JMP     print
+001735  1               @ret:
+001735  1  60                   RTS
+001736  1               
+001736  1               ex_joy:
+001736  1  AD A9 3A             LDA     res+T_JOY
+001739  1  F0 1C                BEQ     @ret
+00173B  1  C9 03                CMP     #RES_SKIP
+00173D  1  F0 18                BEQ     @ret
+00173F  1  A9 60                LDA     #<s_idle
+001741  1  A0 35                LDY     #>s_idle
+001743  1  20 2A 1A             JSR     print
+001746  1  AD C7 3A             LDA     joy_idle
+001749  1  20 75 1A             JSR     print_hex
+00174C  1  A9 20                LDA     #' '
+00174E  1  20 21 1A             JSR     putc
+001751  1  AD C8 3A             LDA     joy_idle+1
+001754  1  4C 75 1A             JMP     print_hex
+001757  1               @ret:
+001757  1  60                   RTS
+001758  1               
+001758  1               ;==============================================================================
+001758  1               ; Framework
+001758  1               ;==============================================================================
+001758  1               
+001758  1               ;----------------------------------------------------------------
+001758  1               ; group_intro - text-mode explanation page for a group.
+001758  1               ;   IN : A/Y = intro string, X = first result slot, nn = slot count
+001758  1               ;   OUT: C=0 run the group.  C=1 skipped (slots marked skip).
+001758  1               ;   ESC sets abort; once aborted every later group skips silently.
+001758  1               ;----------------------------------------------------------------
+001758  1               group_intro:
+001758  1  86 23                STX     tmp3
+00175A  1  48                   PHA
+00175B  1  5A                   PHY
+00175C  1  A9 00                LDA     #0
+00175E  1  85 1D                STA     cbptr+1         ; no callback unless the group sets one
+001760  1  AD AA 3A             LDA     abort
+001763  1  D0 46                BNE     @skipp
+001765  1  20 F7 18             JSR     text_begin
+001768  1  7A                   PLY
+001769  1  68                   PLA
+00176A  1  85 1A                STA     strp
+00176C  1  84 1B                STY     strp+1
+00176E  1  A9 0F                LDA     #$0F
+001770  1  8D 4A 06             STA     CURCOLOR
+001773  1  A2 02                LDX     #2
+001775  1  A0 02                LDY     #2
+001777  1  20 15 1A             JSR     locate_p
+00177A  1  A5 1A                LDA     strp
+00177C  1  A4 1B                LDY     strp+1
+00177E  1  20 2A 1A             JSR     print
+001781  1  A9 0E 8D 4A          PRINTAT 2, 21, s_intro_keys, $0E
+001785  1  06 A2 02 A0  
+001789  1  15 20 15 1A  
+001794  1               @k:
+001794  1  20 56 1A             JSR     getkey_block
+001797  1  20 6A 1A             JSR     upcase
+00179A  1  C9 1B                CMP     #27
+00179C  1  F0 06                BEQ     @esc
+00179E  1  C9 53                CMP     #'S'
+0017A0  1  F0 0B                BEQ     @skip
+0017A2  1  18                   CLC
+0017A3  1  60                   RTS
+0017A4  1               @esc:
+0017A4  1  A9 01                LDA     #1
+0017A6  1  8D AA 3A             STA     abort
+0017A9  1  80 02                BRA     @skip
+0017AB  1               @skipp:
+0017AB  1  7A                   PLY
+0017AC  1  68                   PLA
+0017AD  1               @skip:
+0017AD  1  A6 23                LDX     tmp3
+0017AF  1  A4 26                LDY     nn
+0017B1  1  A9 03                LDA     #RES_SKIP
+0017B3  1               @m:
+0017B3  1  9D 96 3A             STA     res,X
+0017B6  1  E8                   INX
+0017B7  1  88                   DEY
+0017B8  1  D0 F9                BNE     @m
+0017BA  1  20 74 1B             JSR     psg_silence
+0017BD  1  38                   SEC
+0017BE  1  60                   RTS
+0017BF  1               
+0017BF  1               ;----------------------------------------------------------------
+0017BF  1               ; ask - run the frame callback (cbptr, if its high byte is non-zero)
+0017BF  1               ; once per frame until Y, N, S or ESC.  Returns A = RES_*.
+0017BF  1               ;----------------------------------------------------------------
+0017BF  1               ask:
+0017BF  1  AD AA 3A             LDA     abort
+0017C2  1  F0 03                BEQ     @loop
+0017C4  1  A9 03                LDA     #RES_SKIP
+0017C6  1  60                   RTS
+0017C7  1               @loop:
+0017C7  1  A5 1D                LDA     cbptr+1
+0017C9  1  F0 03                BEQ     @nocb
+0017CB  1  20 F7 17             JSR     callcb
+0017CE  1               @nocb:
+0017CE  1  20 09 18             JSR     frame_wait
+0017D1  1  20 5C 1A             JSR     getkey
+0017D4  1  F0 F1                BEQ     @loop
+0017D6  1  20 6A 1A             JSR     upcase
+0017D9  1  C9 59                CMP     #'Y'
+0017DB  1  F0 14                BEQ     @y
+0017DD  1  C9 4E                CMP     #'N'
+0017DF  1  F0 13                BEQ     @n
+0017E1  1  C9 53                CMP     #'S'
+0017E3  1  F0 09                BEQ     @s
+0017E5  1  C9 1B                CMP     #27
+0017E7  1  D0 DE                BNE     @loop
+0017E9  1  A9 01                LDA     #1
+0017EB  1  8D AA 3A             STA     abort
+0017EE  1               @s:
+0017EE  1  A9 03                LDA     #RES_SKIP
+0017F0  1  60                   RTS
+0017F1  1               @y:
+0017F1  1  A9 01                LDA     #RES_PASS
+0017F3  1  60                   RTS
+0017F4  1               @n:
+0017F4  1  A9 02                LDA     #RES_FAIL
+0017F6  1  60                   RTS
+0017F7  1               
+0017F7  1               callcb:
+0017F7  1  6C 1C 00             JMP     (cbptr)
+0017FA  1               
+0017FA  1               ;----------------------------------------------------------------
+0017FA  1               ; Timing
+0017FA  1               ;----------------------------------------------------------------
+0017FA  1               ; dly_unit - about 1293 cycles.  Trashes Y.
+0017FA  1               dly_unit:
+0017FA  1  A0 00                LDY     #0
+0017FC  1               @u:
+0017FC  1  88                   DEY
+0017FD  1  D0 FD                BNE     @u
+0017FF  1  60                   RTS
+001800  1               
+001800  1               ; block16 - 16 units.  Trashes X, Y.
+001800  1               block16:
+001800  1  A2 10                LDX     #16
+001802  1               @b:
+001802  1  20 FA 17             JSR     dly_unit
+001805  1  CA                   DEX
+001806  1  D0 FA                BNE     @b
+001808  1  60                   RTS
+001809  1               
+001809  1               ; frame_wait - frame_units units (one 60 Hz frame once calibrated)
+001809  1               frame_wait:
+001809  1  AD AB 3A             LDA     frame_units
+00180C  1  85 1E                STA     cnt
+00180E  1  AD AC 3A             LDA     frame_units+1
+001811  1  85 1F                STA     cnt+1
+001813  1               @l:
+001813  1  20 FA 17             JSR     dly_unit
+001816  1  A5 1E                LDA     cnt
+001818  1  D0 02                BNE     @d
+00181A  1  C6 1F                DEC     cnt+1
+00181C  1               @d:
+00181C  1  C6 1E                DEC     cnt
+00181E  1  A5 1E                LDA     cnt
+001820  1  05 1F                ORA     cnt+1
+001822  1  D0 EF                BNE     @l
+001824  1  60                   RTS
+001825  1               
+001825  1               ;----------------------------------------------------------------
+001825  1               ; MMU / video helpers
+001825  1               ;----------------------------------------------------------------
+001825  1               ; map_a / map_b - map physical page Y into CPU bank A / B of task 1 and
+001825  1               ; make task 1 active.  Trashes A, X.
+001825  1               map_a:
+001825  1  A9 01                LDA     #1
+001827  1  A2 0A                LDX     #$0A
+001829  1  20 F6 FF             JSR     SETPAGE
+00182C  1  A9 01                LDA     #1
+00182E  1  8D E0 EF             STA     PC6502_ACT_TASK
+001831  1  60                   RTS
+001832  1               map_b:
+001832  1  A9 01                LDA     #1
+001834  1  A2 0B                LDX     #$0B
+001836  1  20 F6 FF             JSR     SETPAGE
+001839  1  A9 01                LDA     #1
+00183B  1  8D E0 EF             STA     PC6502_ACT_TASK
+00183E  1  60                   RTS
+00183F  1               
+00183F  1               ; regs - register / palette / sprite-table page into bank A
+00183F  1               regs:
+00183F  1  5A                   PHY
+001840  1  A0 F8                LDY     #PG_REGS
+001842  1  20 25 18             JSR     map_a
+001845  1  7A                   PLY
+001846  1  60                   RTS
+001847  1               
+001847  1               ; cells_on - bank A = text page 1 (glyphs, colors), bank B = color2
+001847  1               cells_on:
+001847  1  A0 F9                LDY     #PG_TEXT1
+001849  1  20 25 18             JSR     map_a
+00184C  1  A0 FB                LDY     #PG_MC2
+00184E  1  4C 32 18             JMP     map_b
+001851  1               
+001851  1               ; vid_off - put task 1 bank B back on text page 1 and return to task 0.
+001851  1               ; The firmware's console output (FARCALL 19, cursor paint, scroll) writes
+001851  1               ; through task 1 bank B and assumes it maps text page 1; only SETMODE and
+001851  1               ; SCNCLR set it.  Leaving bank B on $FB sends all FARCALL text into the
+001851  1               ; multicolor second-color bytes (invisible).  Keeps X and Y.
+001851  1               vid_off:
+001851  1  DA                   PHX
+001852  1  5A                   PHY
+001853  1  A9 01                LDA     #1
+001855  1  A2 0B                LDX     #$0B
+001857  1  A0 F9                LDY     #PG_TEXT1
+001859  1  20 F6 FF             JSR     SETPAGE
+00185C  1  7A                   PLY
+00185D  1  FA                   PLX
+00185E  1  A9 00                LDA     #0
+001860  1  8D E0 EF             STA     PC6502_ACT_TASK
+001863  1  60                   RTS
+001864  1               
+001864  1               ; defglyph - glyph A from 8 bytes at srcp.  Registers mapped.
+001864  1               defglyph:
+001864  1  8D 02 A0             STA     WIN+R_CGADDR
+001867  1  A0 00                LDY     #0
+001869  1               @l:
+001869  1  B1 18                LDA     (srcp),Y
+00186B  1  8D 03 A0             STA     WIN+R_CGDATA
+00186E  1  C8                   INY
+00186F  1  C0 08                CPY     #8
+001871  1  D0 F6                BNE     @l
+001873  1  60                   RTS
+001874  1               
+001874  1               ; memfill - fill cnt bytes from ptr with A (cnt may be > 256)
+001874  1               memfill:
+001874  1  A0 00                LDY     #0
+001876  1  A6 1F                LDX     cnt+1
+001878  1  F0 0A                BEQ     @tail
+00187A  1               @page:
+00187A  1  91 10                STA     (ptr),Y
+00187C  1  C8                   INY
+00187D  1  D0 FB                BNE     @page
+00187F  1  E6 11                INC     ptr+1
+001881  1  CA                   DEX
+001882  1  D0 F6                BNE     @page
+001884  1               @tail:
+001884  1  A6 1E                LDX     cnt
+001886  1  F0 06                BEQ     @done
+001888  1               @t:
+001888  1  91 10                STA     (ptr),Y
+00188A  1  C8                   INY
+00188B  1  CA                   DEX
+00188C  1  D0 FA                BNE     @t
+00188E  1               @done:
+00188E  1  60                   RTS
+00188F  1               
+00188F  1               ;----------------------------------------------------------------
+00188F  1               ; run_cells - nn cells on row rr from column cc: glyph gg (+ginc per
+00188F  1               ; cell), color col1, second color col2.  Banks via cells_on.
+00188F  1               ;----------------------------------------------------------------
+00188F  1               run_cells:
+00188F  1  A6 24                LDX     rr
+001891  1  18                   CLC
+001892  1  BD F9 1B             LDA     row80lo,X
+001895  1  65 25                ADC     cc
+001897  1  85 12                STA     vptr
+001899  1  85 14                STA     cptr
+00189B  1  85 16                STA     c2ptr
+00189D  1  BD 11 1C             LDA     row80hi,X
+0018A0  1  69 00                ADC     #0
+0018A2  1  48                   PHA
+0018A3  1  18                   CLC
+0018A4  1  69 A0                ADC     #>WIN
+0018A6  1  85 13                STA     vptr+1
+0018A8  1  68                   PLA
+0018A9  1  48                   PHA
+0018AA  1  18                   CLC
+0018AB  1  69 A8                ADC     #>WIN_COLOR
+0018AD  1  85 15                STA     cptr+1
+0018AF  1  68                   PLA
+0018B0  1  18                   CLC
+0018B1  1  69 B0                ADC     #>WINB
+0018B3  1  85 17                STA     c2ptr+1
+0018B5  1  A5 27                LDA     gg
+0018B7  1  85 20                STA     tmp0
+0018B9  1  A0 00                LDY     #0
+0018BB  1               @l:
+0018BB  1  A5 20                LDA     tmp0
+0018BD  1  91 12                STA     (vptr),Y
+0018BF  1  A5 29                LDA     col1
+0018C1  1  91 14                STA     (cptr),Y
+0018C3  1  A5 2A                LDA     col2
+0018C5  1  91 16                STA     (c2ptr),Y
+0018C7  1  18                   CLC
+0018C8  1  A5 20                LDA     tmp0
+0018CA  1  65 28                ADC     ginc
+0018CC  1  85 20                STA     tmp0
+0018CE  1  C8                   INY
+0018CF  1  C4 26                CPY     nn
+0018D1  1  D0 E8                BNE     @l
+0018D3  1  60                   RTS
+0018D4  1               
+0018D4  1               ; fill_tiles - rows 0..19 with G_CHECK, col1, col2
+0018D4  1               fill_tiles:
+0018D4  1  20 47 18             JSR     cells_on
+0018D7  1  A9 00                LDA     #0
+0018D9  1  85 28                STA     ginc
+0018DB  1  85 25                STA     cc
+0018DD  1  A9 50                LDA     #80
+0018DF  1  85 26                STA     nn
+0018E1  1  A9 81                LDA     #G_CHECK
+0018E3  1  85 27                STA     gg
+0018E5  1  A9 00                LDA     #0
+0018E7  1  85 24                STA     rr
+0018E9  1               @r:
+0018E9  1  20 8F 18             JSR     run_cells
+0018EC  1  E6 24                INC     rr
+0018EE  1  A5 24                LDA     rr
+0018F0  1  C9 14                CMP     #20
+0018F2  1  D0 F5                BNE     @r
+0018F4  1  4C 51 18             JMP     vid_off
+0018F7  1               
+0018F7  1               ;----------------------------------------------------------------
+0018F7  1               ; text_begin - text mode page 1, everything else off, clear screen
+0018F7  1               ;----------------------------------------------------------------
+0018F7  1               text_begin:
+0018F7  1  20 3F 18             JSR     regs
+0018FA  1  A9 02 8D 16          SETREG  R_SPRON, OFF
+0018FE  1  A0           
+0018FF  1  A9 02 8D 0E          SETREG  R_MULTI, OFF
+001903  1  A0           
+001904  1  A9 02 8D 0B          SETREG  R_MIXED, OFF
+001908  1  A0           
+001909  1  A9 02 8D 06          SETREG  R_LORES, OFF
+00190D  1  A0           
+00190E  1  A9 02 8D 08          SETREG  R_HIRES, OFF
+001912  1  A0           
+001913  1  A9 01 8D 0A          SETREG  R_80COL, ON
+001917  1  A0           
+001918  1  A9 01 8D 01          SETREG  R_PAGE, ON
+00191C  1  A0           
+00191D  1  A9 01 8D 05          SETREG  R_TEXT, ON
+001921  1  A0           
+001922  1  20 51 18             JSR     vid_off
+001925  1  A9 0F                LDA     #$0F
+001927  1  8D 4A 06             STA     CURCOLOR
+00192A  1  A9 26 85 32          FARCALL FC_SCNCLR
+00192E  1  20 F0 FF     
+001931  1  60                   RTS
+001932  1               
+001932  1               ;----------------------------------------------------------------
+001932  1               ; mc_begin - clear page 1 (glyph space, white-on-black text rows),
+001932  1               ; clear the second colors, then Multicolor 80 + Mixed, page 1.
+001932  1               ; Space is blank in multicolor too (all pixels BG2 = black).
+001932  1               ;----------------------------------------------------------------
+001932  1               mc_begin:
+001932  1  A9 0F                LDA     #$0F
+001934  1  8D 4A 06             STA     CURCOLOR
+001937  1  A9 26 85 32          FARCALL FC_SCNCLR
+00193B  1  20 F0 FF     
+00193E  1  20 47 18             JSR     cells_on
+001941  1  A9 00 85 10          SETW16  ptr, WINB
+001945  1  A9 B0 85 11  
+001949  1  A9 80 85 1E          SETW16  cnt, 1920
+00194D  1  A9 07 85 1F  
+001951  1  A9 00                LDA     #0
+001953  1  20 74 18             JSR     memfill
+001956  1  20 3F 18             JSR     regs
+001959  1  A9 02 8D 05          SETREG  R_TEXT, OFF
+00195D  1  A0           
+00195E  1  A9 02 8D 06          SETREG  R_LORES, OFF
+001962  1  A0           
+001963  1  A9 02 8D 08          SETREG  R_HIRES, OFF
+001967  1  A0           
+001968  1  A9 01 8D 0A          SETREG  R_80COL, ON
+00196C  1  A0           
+00196D  1  A9 01 8D 0B          SETREG  R_MIXED, ON
+001971  1  A0           
+001972  1  A9 01 8D 01          SETREG  R_PAGE, ON
+001976  1  A0           
+001977  1  A9 01 8D 0E          SETREG  R_MULTI, ON
+00197B  1  A0           
+00197C  1  4C 51 18             JMP     vid_off
+00197F  1               
+00197F  1               ; qclear - blank text rows 20..23 directly in VRAM
+00197F  1               qclear:
+00197F  1  20 47 18             JSR     cells_on
+001982  1  A9 40 85 10          SETW16  ptr, WIN+20*80
+001986  1  A9 A6 85 11  
+00198A  1  A9 40 85 1E          SETW16  cnt, 320
+00198E  1  A9 01 85 1F  
+001992  1  A9 20                LDA     #' '
+001994  1  20 74 18             JSR     memfill
+001997  1  A9 40 85 10          SETW16  ptr, WIN_COLOR+20*80
+00199B  1  A9 AE 85 11  
+00199F  1  A9 40 85 1E          SETW16  cnt, 320
+0019A3  1  A9 01 85 1F  
+0019A7  1  A9 0F                LDA     #$0F
+0019A9  1  20 74 18             JSR     memfill
+0019AC  1  4C 51 18             JMP     vid_off
+0019AF  1               
+0019AF  1               ;----------------------------------------------------------------
+0019AF  1               ; restore_all - leave the card as DOS/65 expects it
+0019AF  1               ;----------------------------------------------------------------
+0019AF  1               restore_all:
+0019AF  1  20 74 1B             JSR     psg_silence
+0019B2  1  20 3F 18             JSR     regs
+0019B5  1  A9 02 8D 16          SETREG  R_SPRON, OFF
+0019B9  1  A0           
+0019BA  1  A9 02 8D 17          SETREG  R_HOLD, OFF
+0019BE  1  A0           
+0019BF  1  A9 02 8D 10          SETREG  R_PALSEL, OFF
+0019C3  1  A0           
+0019C4  1  A9 02 8D 0E          SETREG  R_MULTI, OFF
+0019C8  1  A0           
+0019C9  1  A9 02 8D 0B          SETREG  R_MIXED, OFF
+0019CD  1  A0           
+0019CE  1  A9 02 8D 06          SETREG  R_LORES, OFF
+0019D2  1  A0           
+0019D3  1  A9 02 8D 08          SETREG  R_HIRES, OFF
+0019D7  1  A0           
+0019D8  1  A9 00                LDA     #0
+0019DA  1  8D 11 A0             STA     WIN+R_SCXL
+0019DD  1  8D 12 A0             STA     WIN+R_SCXH
+0019E0  1  8D 13 A0             STA     WIN+R_SCY
+0019E3  1  8D 14 A0             STA     WIN+R_MASK
+0019E6  1  A9 01 8D 0A          SETREG  R_80COL, ON
+0019EA  1  A0           
+0019EB  1  A9 01 8D 01          SETREG  R_PAGE, ON
+0019EF  1  A0           
+0019F0  1  A9 01 8D 05          SETREG  R_TEXT, ON
+0019F4  1  A0           
+0019F5  1  A9 01 8D 04          SETREG  R_DEVCMD, $01   ; reload the saved font and scanline setting
+0019F9  1  A0           
+0019FA  1  20 51 18             JSR     vid_off
+0019FD  1  A2 1E                LDX     #30
+0019FF  1               @w:
+0019FF  1  DA                   PHX
+001A00  1  20 09 18             JSR     frame_wait
+001A03  1  FA                   PLX
+001A04  1  CA                   DEX
+001A05  1  D0 F8                BNE     @w
+001A07  1  A9 01                LDA     #1
+001A09  1  8D 49 06             STA     SHOWCRSR
+001A0C  1  A9 39                LDA     #FC_SETMODE
+001A0E  1  85 32                STA     farfunct
+001A10  1  A9 01                LDA     #1
+001A12  1  4C F0 FF             JMP     DO_FARCALL
+001A15  1               
+001A15  1               ;----------------------------------------------------------------
+001A15  1               ; Console text
+001A15  1               ;----------------------------------------------------------------
+001A15  1               ; locate_p - cursor to X=col, Y=row and remember them for '|'
+001A15  1               locate_p:
+001A15  1  86 2D                STX     pcol
+001A17  1  84 2C                STY     prow
+001A19  1  A9 25 85 32          FARCALL FC_LOCATE
+001A1D  1  20 F0 FF     
+001A20  1  60                   RTS
+001A21  1               
+001A21  1               putc:
+001A21  1  48                   PHA
+001A22  1  A9 13                LDA     #FC_CHROUT
+001A24  1  85 32                STA     farfunct
+001A26  1  68                   PLA
+001A27  1  4C F0 FF             JMP     DO_FARCALL
+001A2A  1               
+001A2A  1               ; print - A/Y = 0-terminated string.  '|' = next line, same column.
+001A2A  1               print:
+001A2A  1  85 1A                STA     strp
+001A2C  1  84 1B                STY     strp+1
+001A2E  1  A0 00                LDY     #0
+001A30  1               @l:
+001A30  1  B1 1A                LDA     (strp),Y
+001A32  1  F0 21                BEQ     @d
+001A34  1  C9 7C                CMP     #'|'
+001A36  1  D0 11                BNE     @c
+001A38  1  5A                   PHY
+001A39  1  E6 2C                INC     prow
+001A3B  1  A6 2D                LDX     pcol
+001A3D  1  A4 2C                LDY     prow
+001A3F  1  A9 25 85 32          FARCALL FC_LOCATE
+001A43  1  20 F0 FF     
+001A46  1  7A                   PLY
+001A47  1  80 05                BRA     @n
+001A49  1               @c:
+001A49  1  5A                   PHY
+001A4A  1  20 21 1A             JSR     putc
+001A4D  1  7A                   PLY
+001A4E  1               @n:
+001A4E  1  C8                   INY
+001A4F  1  D0 DF                BNE     @l
+001A51  1  E6 1B                INC     strp+1
+001A53  1  80 DB                BRA     @l
+001A55  1               @d:
+001A55  1  60                   RTS
+001A56  1               
+001A56  1               getkey_block:
+001A56  1  20 5C 1A             JSR     getkey
+001A59  1  F0 FB                BEQ     getkey_block
+001A5B  1  60                   RTS
+001A5C  1               
+001A5C  1               ; getkey - A = key, or 0 (Z set) if none
+001A5C  1               getkey:
+001A5C  1  A9 14 85 32          FARCALL FC_CHRIN
+001A60  1  20 F0 FF     
+001A63  1  C9 FF                CMP     #$FF
+001A65  1  D0 02                BNE     @got
+001A67  1  A9 00                LDA     #0
+001A69  1               @got:
+001A69  1  60                   RTS
+001A6A  1               
+001A6A  1               ; upcase - a..z -> A..Z
+001A6A  1               upcase:
+001A6A  1  C9 61                CMP     #'a'
+001A6C  1  90 06                BCC     @r
+001A6E  1  C9 7B                CMP     #'z'+1
+001A70  1  B0 02                BCS     @r
+001A72  1  29 DF                AND     #$DF
+001A74  1               @r:
+001A74  1  60                   RTS
+001A75  1               
+001A75  1               ; print_hex - A as "$hh"
+001A75  1               print_hex:
+001A75  1  48                   PHA
+001A76  1  A9 24                LDA     #'$'
+001A78  1  20 21 1A             JSR     putc
+001A7B  1  68                   PLA
+001A7C  1  48                   PHA
+001A7D  1  4A                   LSR     A
+001A7E  1  4A                   LSR     A
+001A7F  1  4A                   LSR     A
+001A80  1  4A                   LSR     A
+001A81  1  20 87 1A             JSR     @nib
+001A84  1  68                   PLA
+001A85  1  29 0F                AND     #$0F
+001A87  1               @nib:
+001A87  1  C9 0A                CMP     #10
+001A89  1  90 05                BCC     @dig
+001A8B  1  69 36                ADC     #'A'-10-1       ; carry is set here
+001A8D  1  4C 21 1A             JMP     putc
+001A90  1               @dig:
+001A90  1  69 30                ADC     #'0'
+001A92  1  4C 21 1A             JMP     putc
+001A95  1               
+001A95  1               ; print_u16 - A/Y = value
+001A95  1               print_u16:
+001A95  1  8D B5 3A             STA     n32
+001A98  1  8C B6 3A             STY     n32+1
+001A9B  1  A9 00                LDA     #0
+001A9D  1  8D B7 3A             STA     n32+2
+001AA0  1  8D B8 3A             STA     n32+3
+001AA3  1               ; fall through
+001AA3  1               ; print_u32 - n32 in decimal (destroys n32)
+001AA3  1               print_u32:
+001AA3  1  A9 00                LDA     #0
+001AA5  1  8D C1 3A             STA     ndig
+001AA8  1               @div:
+001AA8  1  20 CA 1A             JSR     div10
+001AAB  1  48                   PHA
+001AAC  1  EE C1 3A             INC     ndig
+001AAF  1  AD B5 3A             LDA     n32
+001AB2  1  0D B6 3A             ORA     n32+1
+001AB5  1  0D B7 3A             ORA     n32+2
+001AB8  1  0D B8 3A             ORA     n32+3
+001ABB  1  D0 EB                BNE     @div
+001ABD  1               @out:
+001ABD  1  68                   PLA
+001ABE  1  18                   CLC
+001ABF  1  69 30                ADC     #'0'
+001AC1  1  20 21 1A             JSR     putc
+001AC4  1  CE C1 3A             DEC     ndig
+001AC7  1  D0 F4                BNE     @out
+001AC9  1  60                   RTS
+001ACA  1               
+001ACA  1               ; div10 - n32 /= 10, A = remainder
+001ACA  1               div10:
+001ACA  1  A2 20                LDX     #32
+001ACC  1  A9 00                LDA     #0
+001ACE  1               @l:
+001ACE  1  0E B5 3A             ASL     n32
+001AD1  1  2E B6 3A             ROL     n32+1
+001AD4  1  2E B7 3A             ROL     n32+2
+001AD7  1  2E B8 3A             ROL     n32+3
+001ADA  1  2A                   ROL     A
+001ADB  1  C9 0A                CMP     #10
+001ADD  1  90 05                BCC     @s
+001ADF  1  E9 0A                SBC     #10
+001AE1  1  EE B5 3A             INC     n32
+001AE4  1               @s:
+001AE4  1  CA                   DEX
+001AE5  1  D0 E7                BNE     @l
+001AE7  1  60                   RTS
+001AE8  1               
+001AE8  1               ; div32_16 - n32 /= d16 (d16 < $8000), r16 = remainder
+001AE8  1               div32_16:
+001AE8  1  A9 00                LDA     #0
+001AEA  1  8D BB 3A             STA     r16
+001AED  1  8D BC 3A             STA     r16+1
+001AF0  1  A2 20                LDX     #32
+001AF2  1               @l:
+001AF2  1  0E B5 3A             ASL     n32
+001AF5  1  2E B6 3A             ROL     n32+1
+001AF8  1  2E B7 3A             ROL     n32+2
+001AFB  1  2E B8 3A             ROL     n32+3
+001AFE  1  2E BB 3A             ROL     r16
+001B01  1  2E BC 3A             ROL     r16+1
+001B04  1  38                   SEC
+001B05  1  AD BB 3A             LDA     r16
+001B08  1  ED B9 3A             SBC     d16
+001B0B  1  A8                   TAY
+001B0C  1  AD BC 3A             LDA     r16+1
+001B0F  1  ED BA 3A             SBC     d16+1
+001B12  1  90 09                BCC     @n
+001B14  1  8D BC 3A             STA     r16+1
+001B17  1  8C BB 3A             STY     r16
+001B1A  1  EE B5 3A             INC     n32
+001B1D  1               @n:
+001B1D  1  CA                   DEX
+001B1E  1  D0 D2                BNE     @l
+001B20  1  60                   RTS
+001B21  1               
+001B21  1               ; mul16 - n32 = m1 * m2 (m1 destroyed)
+001B21  1               mul16:
+001B21  1  A9 00                LDA     #0
+001B23  1  8D B7 3A             STA     n32+2
+001B26  1  8D B8 3A             STA     n32+3
+001B29  1  A2 10                LDX     #16
+001B2B  1               @sh:
+001B2B  1  4E BE 3A             LSR     m1+1
+001B2E  1  6E BD 3A             ROR     m1
+001B31  1  90 13                BCC     @no
+001B33  1  18                   CLC
+001B34  1  AD B7 3A             LDA     n32+2
+001B37  1  6D BF 3A             ADC     m2
+001B3A  1  8D B7 3A             STA     n32+2
+001B3D  1  AD B8 3A             LDA     n32+3
+001B40  1  6D C0 3A             ADC     m2+1
+001B43  1  8D B8 3A             STA     n32+3
+001B46  1               @no:
+001B46  1  6E B8 3A             ROR     n32+3
+001B49  1  6E B7 3A             ROR     n32+2
+001B4C  1  6E B6 3A             ROR     n32+1
+001B4F  1  6E B5 3A             ROR     n32
+001B52  1  CA                   DEX
+001B53  1  D0 D6                BNE     @sh
+001B55  1  60                   RTS
+001B56  1               
+001B56  1               ;----------------------------------------------------------------
+001B56  1               ; PSG (same access sequence as Wyrmhold's sound.asm, PPI at $E230)
+001B56  1               ;----------------------------------------------------------------
+001B56  1               psg_init:
+001B56  1  A9 80                LDA     #%10000000
+001B58  1  8D 33 E2             STA     ppiControl
+001B5B  1  A9 10                LDA     #%00010000
+001B5D  1  8D 32 E2             STA     ppiPortC
+001B60  1  A9 00                LDA     #$00
+001B62  1  8D 31 E2             STA     ppiPortB
+001B65  1  A2 00                LDX     #0
+001B67  1               @c:
+001B67  1  8A                   TXA
+001B68  1  A0 00                LDY     #0
+001B6A  1  DA                   PHX
+001B6B  1  20 90 1B             JSR     psgwr
+001B6E  1  FA                   PLX
+001B6F  1  E8                   INX
+001B70  1  E0 0E                CPX     #14
+001B72  1  D0 F3                BNE     @c
+001B74  1               ; fall through
+001B74  1               psg_silence:
+001B74  1  A9 08                LDA     #8
+001B76  1  A0 00                LDY     #0
+001B78  1  20 90 1B             JSR     psgwr
+001B7B  1  A9 09                LDA     #9
+001B7D  1  A0 00                LDY     #0
+001B7F  1  20 90 1B             JSR     psgwr
+001B82  1  A9 0A                LDA     #10
+001B84  1  A0 00                LDY     #0
+001B86  1  20 90 1B             JSR     psgwr
+001B89  1  A9 07                LDA     #7
+001B8B  1  A0 3F                LDY     #%00111111      ; all off; bits 6-7 = 0 keep joystick ports inputs
+001B8D  1  4C 90 1B             JMP     psgwr
+001B90  1               
+001B90  1               ; psgwr - write Y to PSG register A (trashes A)
+001B90  1               psgwr:
+001B90  1  8D 31 E2             STA     ppiPortB
+001B93  1  A9 1C                LDA     #%00011100      ; latch address
+001B95  1  8D 32 E2             STA     ppiPortC
+001B98  1  8D 32 E2             STA     ppiPortC
+001B9B  1  8D 32 E2             STA     ppiPortC
+001B9E  1  A9 10                LDA     #%00010000      ; inactive
+001BA0  1  8D 32 E2             STA     ppiPortC
+001BA3  1  8D 32 E2             STA     ppiPortC
+001BA6  1  8D 32 E2             STA     ppiPortC
+001BA9  1  98                   TYA
+001BAA  1  8D 31 E2             STA     ppiPortB
+001BAD  1  8D 31 E2             STA     ppiPortB
+001BB0  1  8D 31 E2             STA     ppiPortB
+001BB3  1  A9 14                LDA     #%00010100      ; write
+001BB5  1  8D 32 E2             STA     ppiPortC
+001BB8  1  8D 32 E2             STA     ppiPortC
+001BBB  1  8D 32 E2             STA     ppiPortC
+001BBE  1  A9 10                LDA     #%00010000      ; inactive
+001BC0  1  8D 32 E2             STA     ppiPortC
+001BC3  1  60                   RTS
+001BC4  1               
+001BC4  1               ; psgrd - read PSG register A into Y (trashes A)
+001BC4  1               psgrd:
+001BC4  1  8D 31 E2             STA     ppiPortB
+001BC7  1  A9 1C                LDA     #%00011100
+001BC9  1  8D 32 E2             STA     ppiPortC
+001BCC  1  8D 32 E2             STA     ppiPortC
+001BCF  1  8D 32 E2             STA     ppiPortC
+001BD2  1  A9 10                LDA     #%00010000
+001BD4  1  8D 32 E2             STA     ppiPortC
+001BD7  1  8D 32 E2             STA     ppiPortC
+001BDA  1  A9 82                LDA     #%10000010      ; port B input
+001BDC  1  8D 33 E2             STA     ppiControl
+001BDF  1  A9 18                LDA     #%00011000      ; read
+001BE1  1  8D 32 E2             STA     ppiPortC
+001BE4  1  8D 32 E2             STA     ppiPortC
+001BE7  1  8D 32 E2             STA     ppiPortC
+001BEA  1  AD 31 E2             LDA     ppiPortB
+001BED  1  A8                   TAY
+001BEE  1  A9 80                LDA     #%10000000      ; port B output
+001BF0  1  8D 33 E2             STA     ppiControl
+001BF3  1  A9 10                LDA     #%00010000
+001BF5  1  8D 32 E2             STA     ppiPortC
+001BF8  1  60                   RTS
+001BF9  1               
+001BF9  1               ;==============================================================================
+001BF9  1               ; Data
+001BF9  1               ;==============================================================================
+001BF9  1               row80lo:
+001BF9  1  00 50 A0 F0          .REPEAT 24, I
+001BFD  1  40 90 E0 30  
+001C01  1  80 D0 20 70  
+001C11  1                       .BYTE   <(I*80)
+001C11  1                       .ENDREP
+001C11  1               row80hi:
+001C11  1  00 00 00 00          .REPEAT 24, I
+001C15  1  01 01 01 02  
+001C19  1  02 02 03 03  
+001C29  1                       .BYTE   >(I*80)
+001C29  1                       .ENDREP
+001C29  1               
+001C29  1               ; multicolor glyph rows: 2 bits per pixel, bits 1-0 = leftmost pixel
+001C29  1               ; 11 = FG  10 = FG2  01 = BG  00 = BG2
+001C29  1               gl_stripe:
+001C29  1  1B 1B 1B 1B          .BYTE   $1B,$1B,$1B,$1B,$1B,$1B,$1B,$1B
+001C2D  1  1B 1B 1B 1B  
+001C31  1               gl_solid:
+001C31  1  FF FF FF FF          .BYTE   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+001C35  1  FF FF FF FF  
+001C39  1               gl_check:
+001C39  1  0F 0F F0 F0          .BYTE   $0F,$0F,$F0,$F0,$0F,$0F,$F0,$F0
+001C3D  1  0F 0F F0 F0  
+001C41  1               
+001C41  1               res_lo:
+001C41  1  4D 54 5B 62          .BYTE   <s_r0, <s_r1, <s_r2, <s_r3
+001C45  1               res_hi:
+001C45  1  1C 1C 1C 1C          .BYTE   >s_r0, >s_r1, >s_r2, >s_r3
+001C49  1               res_col:
+001C49  1  08 0A 0C 07          .BYTE   $08, $0A, $0C, $07
+001C4D  1  20 2D 2D 2D  s_r0:   .BYTE   " ---- ",0
+001C51  1  2D 20 00     
+001C54  1  20 50 41 53  s_r1:   .BYTE   " PASS ",0
+001C58  1  53 20 00     
+001C5B  1  20 46 41 49  s_r2:   .BYTE   " FAIL ",0
+001C5F  1  4C 20 00     
+001C62  1  20 73 6B 69  s_r3:   .BYTE   " skip ",0
+001C66  1  70 20 00     
+001C69  1               
+001C69  1               name_lo:
+001C69  1  91 A8 D7 BF          .BYTE   <n0,<n1,<n2,<n3,<n4,<n5,<n6,<n7,<n8,<n9
+001C6D  1  EE 05 1C 33  
+001C71  1  4B 62        
+001C73  1  79 90 A7 BE          .BYTE   <n10,<n11,<n12,<n13,<n14,<n15,<n16,<n17,<n18,<n19
+001C77  1  D5 EC 03 1A  
+001C7B  1  31 48        
+001C7D  1               name_hi:
+001C7D  1  1C 1C 1C 1C          .BYTE   >n0,>n1,>n2,>n3,>n4,>n5,>n6,>n7,>n8,>n9
+001C81  1  1C 1D 1D 1D  
+001C85  1  1D 1D        
+001C87  1  1D 1D 1D 1D          .BYTE   >n10,>n11,>n12,>n13,>n14,>n15,>n16,>n17,>n18,>n19
+001C8B  1  1D 1D 1E 1E  
+001C8F  1  1E 1E        
+001C91  1  20 31 20 46  n0:     .BYTE   " 1 Frame timing (RTC) ",0
+001C95  1  72 61 6D 65  
+001C99  1  20 74 69 6D  
+001CA8  1  20 32 20 4F  n1:     .BYTE   " 2 One-second blink   ",0
+001CAC  1  6E 65 2D 73  
+001CB0  1  65 63 6F 6E  
+001CBF  1  20 34 20 32  n3:     .BYTE   " 4 256 glyphs+4 colors ",0
+001CC3  1  35 36 20 67  
+001CC7  1  6C 79 70 68  
+001CD7  1  20 33 20 4D  n2:     .BYTE   " 3 Mixed text rows    ",0
+001CDB  1  69 78 65 64  
+001CDF  1  20 74 65 78  
+001CEE  1  20 35 20 54  n4:     .BYTE   " 5 Two-bank MMU (auto)",0
+001CF2  1  77 6F 2D 62  
+001CF6  1  61 6E 6B 20  
+001D05  1  20 36 20 43  n5:     .BYTE   " 6 Custom palette     ",0
+001D09  1  75 73 74 6F  
+001D0D  1  6D 20 70 61  
+001D1C  1  20 37 20 50  n6:     .BYTE   " 7 Palette fade       ",0
+001D20  1  61 6C 65 74  
+001D24  1  74 65 20 66  
+001D33  1  20 38 20 53  n7:     .BYTE   " 8 Sprites shown+moving",0
+001D37  1  70 72 69 74  
+001D3B  1  65 73 20 73  
+001D4B  1  20 39 20 53  n8:     .BYTE   " 9 Sprite flip/double ",0
+001D4F  1  70 72 69 74  
+001D53  1  65 20 66 6C  
+001D62  1  31 30 20 53  n9:     .BYTE   "10 Sprite color offset",0
+001D66  1  70 72 69 74  
+001D6A  1  65 20 63 6F  
+001D79  1  31 31 20 53  n10:    .BYTE   "11 Scroll X/Y + wrap  ",0
+001D7D  1  63 72 6F 6C  
+001D81  1  6C 20 58 2F  
+001D90  1  31 32 20 53  n11:    .BYTE   "12 Scroll edge mask   ",0
+001D94  1  63 72 6F 6C  
+001D98  1  6C 20 65 64  
+001DA7  1  31 33 20 54  n12:    .BYTE   "13 Text rows stay put ",0
+001DAB  1  65 78 74 20  
+001DAF  1  72 6F 77 73  
+001DBE  1  31 34 20 47  n13:    .BYTE   "14 Glyph animation    ",0
+001DC2  1  6C 79 70 68  
+001DC6  1  20 61 6E 69  
+001DD5  1  31 35 20 54  n14:    .BYTE   "15 Text page 2 flip   ",0
+001DD9  1  65 78 74 20  
+001DDD  1  70 61 67 65  
+001DEC  1  31 36 20 53  n15:    .BYTE   "16 Scanline register  ",0
+001DF0  1  63 61 6E 6C  
+001DF4  1  69 6E 65 20  
+001E03  1  31 37 20 50  n16:    .BYTE   "17 PSG stereo A/B/C   ",0
+001E07  1  53 47 20 73  
+001E0B  1  74 65 72 65  
+001E1A  1  31 38 20 50  n17:    .BYTE   "18 PSG envelope+noise ",0
+001E1E  1  53 47 20 65  
+001E22  1  6E 76 65 6C  
+001E31  1  31 39 20 50  n18:    .BYTE   "19 PSG clock (tuner)  ",0
+001E35  1  53 47 20 63  
+001E39  1  6C 6F 63 6B  
+001E48  1  32 30 20 4A  n19:    .BYTE   "20 Joysticks          ",0
+001E4C  1  6F 79 73 74  
+001E50  1  69 63 6B 73  
+001E5F  1               
+001E5F  1               s_title:
+001E5F  1  4D 43 54 45          .BYTE   "MCTEST - video, sound and joystick check for Wyrmhold",0
+001E63  1  53 54 20 2D  
+001E67  1  20 76 69 64  
+001E95  1               s_welcome:
+001E95  1  54 68 69 73          .BYTE   "This program checks the new video card and sound card features|"
+001E99  1  20 70 72 6F  
+001E9D  1  67 72 61 6D  
+001ED4  1  62 65 66 6F          .BYTE   "before Wyrmhold starts using them.|"
+001ED8  1  72 65 20 57  
+001EDC  1  79 72 6D 68  
+001EF7  1  7C                   .BYTE   "|"
+001EF8  1  45 61 63 68          .BYTE   "Each group begins with a page like this one explaining what to|"
+001EFC  1  20 67 72 6F  
+001F00  1  75 70 20 62  
+001F37  1  6C 6F 6F 6B          .BYTE   "look or listen for.  Then answer each question with:|"
+001F3B  1  20 6F 72 20  
+001F3F  1  6C 69 73 74  
+001F6C  1  7C                   .BYTE   "|"
+001F6D  1  20 20 20 59          .BYTE   "   Y  = yes, it looks or sounds right|"
+001F71  1  20 20 3D 20  
+001F75  1  79 65 73 2C  
+001F93  1  20 20 20 4E          .BYTE   "   N  = no (please note what you saw instead)|"
+001F97  1  20 20 3D 20  
+001F9B  1  6E 6F 20 28  
+001FC1  1  20 20 20 53          .BYTE   "   S  = skip this question|"
+001FC5  1  20 20 3D 20  
+001FC9  1  73 6B 69 70  
+001FDC  1  20 20 20 45          .BYTE   "   ESC = stop testing and go to the summary|"
+001FE0  1  53 43 20 3D  
+001FE4  1  20 73 74 6F  
+002008  1  7C                   .BYTE   "|"
+002009  1  54 68 65 20          .BYTE   "The summary at the end lists every result and the measured numbers.|"
+00200D  1  73 75 6D 6D  
+002011  1  61 72 79 20  
+00204D  1  50 6C 65 61          .BYTE   "Please photograph it or copy it into HARDWARE_TESTS.md.|"
+002051  1  73 65 20 70  
+002055  1  68 6F 74 6F  
+002085  1  7C                   .BYTE   "|"
+002086  1  50 72 65 73          .BYTE   "Press any key to begin.",0
+00208A  1  73 20 61 6E  
+00208E  1  79 20 6B 65  
+00209E  1               s_intro_keys:
+00209E  1  41 6E 79 20          .BYTE   "Any key = start this group    S = skip group    ESC = summary",0
+0020A2  1  6B 65 79 20  
+0020A6  1  3D 20 73 74  
+0020DC  1               
+0020DC  1               s_i_timing:
+0020DC  1  47 52 4F 55          .BYTE   "GROUP 1 - FRAME TIMING|"
+0020E0  1  50 20 31 20  
+0020E4  1  2D 20 46 52  
+0020F3  1  7C                   .BYTE   "|"
+0020F4  1  54 68 65 20          .BYTE   "The video card has no frame signal, so games time themselves with a|"
+0020F8  1  76 69 64 65  
+0020FC  1  6F 20 63 61  
+002138  1  64 65 6C 61          .BYTE   "delay loop.  This measures the loop against the real-time clock for|"
+00213C  1  79 20 6C 6F  
+002140  1  6F 70 2E 20  
+00217C  1  61 62 6F 75          .BYTE   "about 5 seconds (up to a minute if there is no RTC).|"
+002180  1  74 20 35 20  
+002184  1  73 65 63 6F  
+0021B1  1  7C                   .BYTE   "|"
+0021B2  1  41 66 74 65          .BYTE   "Afterwards a white block blinks, changing once per 60 frames.  Compare|"
+0021B6  1  72 77 61 72  
+0021BA  1  64 73 20 61  
+0021F9  1  69 74 20 77          .BYTE   "it with a watch: it should change about once per second.",0
+0021FD  1  69 74 68 20  
+002201  1  61 20 77 61  
+002232  1               s_measuring:
+002232  1  4D 65 61 73          .BYTE   "Measuring - please wait...",0
+002236  1  75 72 69 6E  
+00223A  1  67 20 2D 20  
+00224D  1               s_timing_hdr:
+00224D  1  46 72 61 6D          .BYTE   "Frame timing result:",0
+002251  1  65 20 74 69  
+002255  1  6D 69 6E 67  
+002262  1               s_nortc:
+002262  1  54 68 65 20          .BYTE   "The RTC seconds never changed - using a default delay.",0
+002266  1  52 54 43 20  
+00226A  1  73 65 63 6F  
+002299  1  75 6E 69 74  s_ufr:  .BYTE   "units/frame ",0
+00229D  1  73 2F 66 72  
+0022A1  1  61 6D 65 20  
+0022A6  1  20 20 75 6E  s_ups:  .BYTE   "  units/s ",0
+0022AA  1  69 74 73 2F  
+0022AE  1  73 20 00     
+0022B1  1  20 20 43 50  s_cpu:  .BYTE   "  CPU ~",0
+0022B5  1  55 20 7E 00  
+0022B9  1  20 6B 48 7A  s_khz:  .BYTE   " kHz",0
+0022BD  1  00           
+0022BE  1               s_blink_q:
+0022BE  1  44 6F 65 73          .BYTE   "Does the block below change about once per second (Y/N)?",0
+0022C2  1  20 74 68 65  
+0022C6  1  20 62 6C 6F  
+0022F7  1               s_block:
+0022F7  1  20 20 20 20          .BYTE   "    ",0
+0022FB  1  00           
+0022FC  1               
+0022FC  1               s_i_glyphs:
+0022FC  1  47 52 4F 55          .BYTE   "GROUP 2 - MULTICOLOR TILES AND GLYPHS|"
+002300  1  50 20 32 20  
+002304  1  2D 20 4D 55  
+002322  1  7C                   .BYTE   "|"
+002323  1  54 68 65 20          .BYTE   "The screen switches to 80-column multicolor tile mode with 4 text rows|"
+002327  1  73 63 72 65  
+00232B  1  65 6E 20 73  
+00236A  1  61 74 20 74          .BYTE   "at the bottom (mixed mode).  You will see:|"
+00236E  1  68 65 20 62  
+002372  1  6F 74 74 6F  
+002395  1  7C                   .BYTE   "|"
+002396  1  20 2D 20 74          .BYTE   " - three rows of 'bar code' columns: glyphs 128-207, 208-255 and 2-31.|"
+00239A  1  68 72 65 65  
+00239E  1  20 72 6F 77  
+0023DD  1  20 20 20 45          .BYTE   "   Each column is white/blue bands that count up in binary from left|"
+0023E1  1  61 63 68 20  
+0023E5  1  63 6F 6C 75  
+002422  1  20 20 20 74          .BYTE   "   to right.  Letters or junk in place of bands means those glyph|"
+002426  1  6F 20 72 69  
+00242A  1  67 68 74 2E  
+002464  1  20 20 20 6E          .BYTE   "   numbers can't be redefined.|"
+002468  1  75 6D 62 65  
+00246C  1  72 73 20 63  
+002483  1  20 2D 20 74          .BYTE   " - two rows of cells striped yellow, red, green, blue (4 colors/cell).|"
+002487  1  77 6F 20 72  
+00248B  1  6F 77 73 20  
+0024CA  1  7C                   .BYTE   "|"
+0024CB  1  41 20 6D 65          .BYTE   "A memory-mapping check also runs automatically.",0
+0024CF  1  6D 6F 72 79  
+0024D3  1  2D 6D 61 70  
+0024FB  1               s_q_mixed:
+0024FB  1  51 3A 20 43          .BYTE   "Q: Can you read these 4 text rows clearly under the tile area?  Y / N",0
+0024FF  1  61 6E 20 79  
+002503  1  6F 75 20 72  
+002541  1               s_q_glyphs:
+002541  1  51 3A 20 41          .BYTE   "Q: Are all 3 bar-code rows clean bands (no letters/junk), and each|"
+002545  1  72 65 20 61  
+002549  1  6C 6C 20 33  
+002584  1  20 20 20 73          .BYTE   "   striped cell yellow, red, green, blue left to right?  Y / N",0
+002588  1  74 72 69 70  
+00258C  1  65 64 20 63  
+0025C3  1               
+0025C3  1               s_i_palette:
+0025C3  1  47 52 4F 55          .BYTE   "GROUP 3 - CUSTOM PALETTE|"
+0025C7  1  50 20 33 20  
+0025CB  1  2D 20 43 55  
+0025DC  1  7C                   .BYTE   "|"
+0025DD  1  31 36 20 63          .BYTE   "16 color bars appear in the built-in palette (black, blue, green, cyan,|"
+0025E1  1  6F 6C 6F 72  
+0025E5  1  20 62 61 72  
+002625  1  72 65 64 20          .BYTE   "red ... white).  When you press a key they switch to the Wyrmhold|"
+002629  1  2E 2E 2E 20  
+00262D  1  77 68 69 74  
+002667  1  70 61 6C 65          .BYTE   "palette: navy-black, sea blue, pine, sky cyan, crimson, plum, brown,|"
+00266B  1  74 74 65 3A  
+00266F  1  20 6E 61 76  
+0026AC  1  73 74 6F 6E          .BYTE   "stone, night, grass, meadow, foam, orange, skin, gold, cream.|"
+0026B0  1  65 2C 20 6E  
+0026B4  1  69 67 68 74  
+0026EA  1  7C                   .BYTE   "|"
+0026EB  1  54 68 65 6E          .BYTE   "Then the palette fades to black and back, over and over.",0
+0026EF  1  20 74 68 65  
+0026F3  1  20 70 61 6C  
+002724  1               s_q_pal1:
+002724  1  42 75 69 6C          .BYTE   "Built-in palette bars.  Press any key to switch to the custom palette.",0
+002728  1  74 2D 69 6E  
+00272C  1  20 70 61 6C  
+00276B  1               s_q_pal2:
+00276B  1  51 3A 20 44          .BYTE   "Q: Did the bars change to the earthier Wyrmhold colors listed?  Y / N",0
+00276F  1  69 64 20 74  
+002773  1  68 65 20 62  
+0027B1  1               s_q_fade:
+0027B1  1  51 3A 20 44          .BYTE   "Q: Does the picture fade smoothly to black and back?  Y / N",0
+0027B5  1  6F 65 73 20  
+0027B9  1  74 68 65 20  
+0027ED  1               
+0027ED  1               s_i_sprites:
+0027ED  1  47 52 4F 55          .BYTE   "GROUP 4 - SPRITES|"
+0027F1  1  50 20 34 20  
+0027F5  1  2D 20 53 50  
+0027FF  1  7C                   .BYTE   "|"
+002800  1  4F 76 65 72          .BYTE   "Over a green checker you should see:|"
+002804  1  20 61 20 67  
+002808  1  72 65 65 6E  
+002825  1  20 2D 20 61          .BYTE   " - a knight walking left to right across the middle, wrapping around|"
+002829  1  20 6B 6E 69  
+00282D  1  67 68 74 20  
+00286A  1  20 2D 20 74          .BYTE   " - three orcs near the top: plain (left), mirrored (middle),|"
+00286E  1  68 72 65 65  
+002872  1  20 6F 72 63  
+0028A7  1  20 20 20 61          .BYTE   "   and one whose colors keep changing (right)|"
+0028AB  1  6E 64 20 6F  
+0028AF  1  6E 65 20 77  
+0028D5  1  20 2D 20 61          .BYTE   " - a double-size knight and an upside-down knight lower down",0
+0028D9  1  20 64 6F 75  
+0028DD  1  62 6C 65 2D  
+002912  1               s_q_spr1:
+002912  1  51 3A 20 44          .BYTE   "Q: Do you see the knight walking smoothly over the checker?  Y / N",0
+002916  1  6F 20 79 6F  
+00291A  1  75 20 73 65  
+002955  1               s_q_spr2:
+002955  1  51 3A 20 49          .BYTE   "Q: Is the middle orc mirrored, one knight double size and one|"
+002959  1  73 20 74 68  
+00295D  1  65 20 6D 69  
+002993  1  20 20 20 75          .BYTE   "   upside down?  Y / N",0
+002997  1  70 73 69 64  
+00299B  1  65 20 64 6F  
+0029AA  1               s_q_spr3:
+0029AA  1  51 3A 20 44          .BYTE   "Q: Does the right-hand orc keep changing colors?  Y / N",0
+0029AE  1  6F 65 73 20  
+0029B2  1  74 68 65 20  
+0029E2  1               
+0029E2  1               s_i_scroll:
+0029E2  1  47 52 4F 55          .BYTE   "GROUP 5 - HARDWARE SCROLLING|"
+0029E6  1  50 20 35 20  
+0029EA  1  2D 20 48 41  
+0029FF  1  7C                   .BYTE   "|"
+002A00  1  41 20 70 61          .BYTE   "A pattern of diagonal color bands with a white line along its top row|"
+002A04  1  74 74 65 72  
+002A08  1  6E 20 6F 66  
+002A46  1  61 6E 64 20          .BYTE   "and left column scrolls sideways through one full wrap, then upward|"
+002A4A  1  6C 65 66 74  
+002A4E  1  20 63 6F 6C  
+002A8A  1  74 68 72 6F          .BYTE   "through one full wrap, and repeats.|"
+002A8E  1  75 67 68 20  
+002A92  1  6F 6E 65 20  
+002AAE  1  7C                   .BYTE   "|"
+002AAF  1  54 68 65 20          .BYTE   "The leftmost cell column and the top cell row should be covered by a|"
+002AB3  1  6C 65 66 74  
+002AB7  1  6D 6F 73 74  
+002AF4  1  73 6F 6C 69          .BYTE   "solid red strip that does not move.  The text rows must not move.",0
+002AF8  1  64 20 72 65  
+002AFC  1  64 20 73 74  
+002B36  1               s_q_scr1:
+002B36  1  51 3A 20 44          .BYTE   "Q: Does the pattern scroll smoothly sideways and up, and wrap?  Y / N",0
+002B3A  1  6F 65 73 20  
+002B3E  1  74 68 65 20  
+002B7C  1               s_q_scr2:
+002B7C  1  51 3A 20 41          .BYTE   "Q: Are the left column and top row covered by a still red strip?  Y / N",0
+002B80  1  72 65 20 74  
+002B84  1  68 65 20 6C  
+002BC4  1               s_q_scr3:
+002BC4  1  51 3A 20 44          .BYTE   "Q: Do these text rows stay perfectly still while it scrolls?  Y / N",0
+002BC8  1  6F 20 74 68  
+002BCC  1  65 73 65 20  
+002C08  1               
+002C08  1               s_i_anim:
+002C08  1  47 52 4F 55          .BYTE   "GROUP 6 - GLYPH ANIMATION, PAGE FLIP, SCANLINES|"
+002C0C  1  50 20 36 20  
+002C10  1  2D 20 47 4C  
+002C38  1  7C                   .BYTE   "|"
+002C39  1  31 2E 20 54          .BYTE   "1. The tile area fills with water whose ripples drift to the right.|"
+002C3D  1  68 65 20 74  
+002C41  1  69 6C 65 20  
+002C7D  1  20 20 20 4F          .BYTE   "   Only 8 glyph definitions are being rewritten.|"
+002C81  1  6E 6C 79 20  
+002C85  1  38 20 67 6C  
+002CAE  1  32 2E 20 50          .BYTE   "2. Press a key and the screen flips to text page 2: a blue screen|"
+002CB2  1  72 65 73 73  
+002CB6  1  20 61 20 6B  
+002CF0  1  20 20 20 77          .BYTE   "   with a message.  Press a key again to come back: the water must|"
+002CF4  1  69 74 68 20  
+002CF8  1  61 20 6D 65  
+002D33  1  20 20 20 72          .BYTE   "   reappear at once (nothing is redrawn).|"
+002D37  1  65 61 70 70  
+002D3B  1  65 61 72 20  
+002D5D  1  33 2E 20 53          .BYTE   "3. Scanline emulation turns on: every other line goes dark.",0
+002D61  1  63 61 6E 6C  
+002D65  1  69 6E 65 20  
+002D99  1               s_q_anim:
+002D99  1  51 3A 20 44          .BYTE   "Q: Do the water ripples drift smoothly?  Y / N|"
+002D9D  1  6F 20 74 68  
+002DA1  1  65 20 77 61  
+002DC8  1  20 20 20 28          .BYTE   "   (Y or N also flips to text page 2 - press a key there to return)",0
+002DCC  1  59 20 6F 72  
+002DD0  1  20 4E 20 61  
+002E0C  1               s_page2:
+002E0C  1  54 45 58 54          .BYTE   "TEXT PAGE 2 - press any key to go back",0
+002E10  1  20 50 41 47  
+002E14  1  45 20 32 20  
+002E33  1               s_q_page2:
+002E33  1  51 3A 20 44          .BYTE   "Q: Did page 2 show, and the water come back instantly?  Y / N",0
+002E37  1  69 64 20 70  
+002E3B  1  61 67 65 20  
+002E71  1               s_q_scan:
+002E71  1  51 3A 20 49          .BYTE   "Q: Is every other line now dark (scanline emulation)?  Y / N",0
+002E75  1  73 20 65 76  
+002E79  1  65 72 79 20  
+002EAE  1               
+002EAE  1               s_i_sound:
+002EAE  1  47 52 4F 55          .BYTE   "GROUP 7 - SOUND CARD|"
+002EB2  1  50 20 37 20  
+002EB6  1  2D 20 53 4F  
+002EC3  1  7C                   .BYTE   "|"
+002EC4  1  31 2E 20 53          .BYTE   "1. Stereo: the same note plays on channel A, then C, then B, repeating.|"
+002EC8  1  74 65 72 65  
+002ECC  1  6F 3A 20 74  
+002F0C  1  20 20 20 57          .BYTE   "   With no jumpers on P2: A = right, C = left, B = both (center).|"
+002F10  1  69 74 68 20  
+002F14  1  6E 6F 20 6A  
+002F4E  1  32 2E 20 45          .BYTE   "2. Envelope and noise: a plucked note that fades, then a hiss that|"
+002F52  1  6E 76 65 6C  
+002F56  1  6F 70 65 20  
+002F91  1  20 20 20 66          .BYTE   "   fades, alternating.|"
+002F95  1  61 64 65 73  
+002F99  1  2C 20 61 6C  
+002FA8  1  33 2E 20 43          .BYTE   "3. Clock: a steady note plays.  Use a tuner app and adjust until it|"
+002FAC  1  6C 6F 63 6B  
+002FB0  1  3A 20 61 20  
+002FEC  1  20 20 20 72          .BYTE   "   reads A4 = 440 Hz; the program then shows the PSG clock.",0
+002FF0  1  65 61 64 73  
+002FF4  1  20 41 34 20  
+003028  1               s_q_stereo:
+003028  1  51 3A 20 44          .BYTE   "Q: Does A come from the right, C from the left and B from both?  Y / N|"
+00302C  1  6F 65 73 20  
+003030  1  41 20 63 6F  
+00306F  1  20 20 20 28          .BYTE   "   (If P2 is jumpered for mono, all three are in both: answer Y|"
+003073  1  49 66 20 50  
+003077  1  32 20 69 73  
+0030AF  1  20 20 20 6F          .BYTE   "   only if that is how your card is set.)",0
+0030B3  1  6E 6C 79 20  
+0030B7  1  69 66 20 74  
+0030D9  1  4E 6F 77 20  s_chA:  .BYTE   "Now playing: channel A (expect RIGHT)   ",0
+0030DD  1  70 6C 61 79  
+0030E1  1  69 6E 67 3A  
+003102  1  4E 6F 77 20  s_chC:  .BYTE   "Now playing: channel C (expect LEFT)    ",0
+003106  1  70 6C 61 79  
+00310A  1  69 6E 67 3A  
+00312B  1  4E 6F 77 20  s_chB:  .BYTE   "Now playing: channel B (expect CENTER)  ",0
+00312F  1  70 6C 61 79  
+003133  1  69 6E 67 3A  
+003154  1               s_q_env:
+003154  1  51 3A 20 44          .BYTE   "Q: Do you hear a plucked note fading out, then a fading hiss,|"
+003158  1  6F 20 79 6F  
+00315C  1  75 20 68 65  
+003192  1  20 20 20 74          .BYTE   "   taking turns?  Y / N",0
+003196  1  61 6B 69 6E  
+00319A  1  67 20 74 75  
+0031AA  1               s_q_tune:
+0031AA  1  54 75 6E 65          .BYTE   "Tune the note to A4 = 440 Hz with a tuner app.|"
+0031AE  1  20 74 68 65  
+0031B2  1  20 6E 6F 74  
+0031D9  1  7C                   .BYTE   "|"
+0031DA  1  20 20 2B 20          .BYTE   "  +  or  =   pitch up a little        >  or  .   pitch up more|"
+0031DE  1  20 6F 72 20  
+0031E2  1  20 3D 20 20  
+003219  1  20 20 2D 20          .BYTE   "  -          pitch down a little      <  or  ,   pitch down more|"
+00321D  1  20 20 20 20  
+003221  1  20 20 20 20  
+00325A  1  20 20 45 4E          .BYTE   "  ENTER      it reads 440 Hz now      S          skip (no tuner)",0
+00325E  1  54 45 52 20  
+003262  1  20 20 20 20  
+00329B  1               s_period:
+00329B  1  70 65 72 69          .BYTE   "period ",0
+00329F  1  6F 64 20 00  
+0032A3  1               s_clockis:
+0032A3  1  20 20 20 50          .BYTE   "   PSG clock = ",0
+0032A7  1  53 47 20 63  
+0032AB  1  6C 6F 63 6B  
+0032B3  1  20 48 7A 20  s_hz:   .BYTE   " Hz      ",0
+0032B7  1  20 20 20 20  
+0032BB  1  20 00        
+0032BD  1               
+0032BD  1               s_i_joy:
+0032BD  1  47 52 4F 55          .BYTE   "GROUP 8 - JOYSTICKS|"
+0032C1  1  50 20 38 20  
+0032C5  1  2D 20 4A 4F  
+0032D1  1  7C                   .BYTE   "|"
+0032D2  1  50 6C 75 67          .BYTE   "Plug Atari-style joysticks into the sound card.  The next screen shows|"
+0032D6  1  20 41 74 61  
+0032DA  1  72 69 2D 73  
+003319  1  62 6F 74 68          .BYTE   "both ports live: the raw value and U D L R A B lighting green while a|"
+00331D  1  20 70 6F 72  
+003321  1  74 73 20 6C  
+00335F  1  64 69 72 65          .BYTE   "direction or fire button is held.|"
+003363  1  63 74 69 6F  
+003367  1  6E 20 6F 72  
+003381  1  7C                   .BYTE   "|"
+003382  1  44 6F 6E 27          .BYTE   "Don't touch the sticks until the screen appears: the first reading|"
+003386  1  74 20 74 6F  
+00338A  1  75 63 68 20  
+0033C5  1  69 73 20 72          .BYTE   "is recorded as the idle value (expected $FF or $3F).|"
+0033C9  1  65 63 6F 72  
+0033CD  1  64 65 64 20  
+0033FA  1  7C                   .BYTE   "|"
+0033FB  1  50 72 65 73          .BYTE   "Press S to skip if no joystick is connected.",0
+0033FF  1  73 20 53 20  
+003403  1  74 6F 20 73  
+003428  1               s_q_joy:
+003428  1  51 3A 20 44          .BYTE   "Q: Does each direction and button light the right letter?  Y / N",0
+00342C  1  6F 65 73 20  
+003430  1  65 61 63 68  
+003469  1               s_joyidle:
+003469  1  49 64 6C 65          .BYTE   "Idle reading: ",0
+00346D  1  20 72 65 61  
+003471  1  64 69 6E 67  
+003478  1  50 6F 72 74  s_joy1: .BYTE   "Port 1: ",0
+00347C  1  20 31 3A 20  
+003480  1  00           
+003481  1  50 6F 72 74  s_joy2: .BYTE   "Port 2: ",0
+003485  1  20 32 3A 20  
+003489  1  00           
+00348A  1               
+00348A  1               s_sum_hdr:
+00348A  1  4D 43 54 45          .BYTE   "MCTEST SUMMARY - please photograph or copy into HARDWARE_TESTS.md",0
+00348E  1  53 54 20 53  
+003492  1  55 4D 4D 41  
+0034CC  1               s_sum_foot:
+0034CC  1  50 72 65 73          .BYTE   "Press any key to return to DOS/65.",0
+0034D0  1  73 20 61 6E  
+0034D4  1  79 20 6B 65  
+0034EF  1               s_bkept:
+0034EF  1  62 61 6E 6B          .BYTE   "bank B kept after FARCALL",0
+0034F3  1  20 42 20 6B  
+0034F7  1  65 70 74 20  
+003509  1               s_bchg:
+003509  1  62 61 6E 6B          .BYTE   "bank B changed by FARCALL (remap needed)",0
+00350D  1  20 42 20 63  
+003511  1  68 61 6E 67  
+003532  1  70 61 6C 65  s_rbok: .BYTE   "palette readback ok",0
+003536  1  74 74 65 20  
+00353A  1  72 65 61 64  
+003546  1               s_rbbad:
+003546  1  70 61 6C 65          .BYTE   "palette readback MISMATCH",0
+00354A  1  74 74 65 20  
+00354E  1  72 65 61 64  
+003560  1  69 64 6C 65  s_idle: .BYTE   "idle ",0
+003564  1  20 00        
+003566  1               
+003566  1               ;----------------------------------------------------------------
+003566  1               ; Generated art: pal_wyrm, spr_data, water_frames
+003566  1               ;----------------------------------------------------------------
+003566  1                       .INCLUDE "mctest_data.inc"
+003566  2               ;______________________________________________________________________________
+003566  2               ;  mctest_data.inc - GENERATED by tools/gen_mctest_data.py from
+003566  2               ;  tools/mc-mockup.html.  Do not edit by hand.
+003566  2               ;______________________________________________________________________________
+003566  2               pal_wyrm:
+003566  2  00 00 24 24          .BYTE   $00,$00,$24,$24,$49,$B6,$24,$49,$24,$49,$B6,$DB
+00356A  2  49 B6 24 49  
+00356E  2  24 49 B6 DB  
+003572  2  B6 24 24 6D          .BYTE   $B6,$24,$24,$6D,$24,$92,$92,$49,$24,$B6,$B6,$92
+003576  2  24 92 92 49  
+00357A  2  24 B6 B6 92  
+00357E  2  24 24 49 49          .BYTE   $24,$24,$49,$49,$92,$24,$92,$DB,$49,$B6,$FF,$FF
+003582  2  92 24 92 DB  
+003586  2  49 B6 FF FF  
+00358A  2  FF 6D 24 FF          .BYTE   $FF,$6D,$24,$FF,$B6,$92,$FF,$DB,$49,$FF,$FF,$DB
+00358E  2  B6 92 FF DB  
+003592  2  49 FF FF DB  
+003596  2               spr_data:
+003596  2               ; pattern 0 - hero
+003596  2  00 00 00 88          .BYTE   $00,$00,$00,$88,$88,$00,$00,$00
+00359A  2  88 00 00 00  
+00359E  2  00 00 80 66          .BYTE   $00,$00,$80,$66,$66,$08,$00,$00
+0035A2  2  66 08 00 00  
+0035A6  2  00 00 68 66          .BYTE   $00,$00,$68,$66,$66,$86,$00,$00
+0035AA  2  66 86 00 00  
+0035AE  2  00 00 68 DD          .BYTE   $00,$00,$68,$DD,$DD,$86,$00,$00
+0035B2  2  DD 86 00 00  
+0035B6  2  00 00 D8 D8          .BYTE   $00,$00,$D8,$D8,$8D,$8D,$00,$00
+0035BA  2  8D 8D 00 00  
+0035BE  2  00 00 D8 DD          .BYTE   $00,$00,$D8,$DD,$DD,$8D,$00,$00
+0035C2  2  DD 8D 00 00  
+0035C6  2  00 00 80 DD          .BYTE   $00,$00,$80,$DD,$DD,$08,$00,$00
+0035CA  2  DD 08 00 00  
+0035CE  2  00 80 74 77          .BYTE   $00,$80,$74,$77,$77,$47,$08,$00
+0035D2  2  77 47 08 00  
+0035D6  2  00 48 17 11          .BYTE   $00,$48,$17,$11,$11,$71,$84,$00
+0035DA  2  11 71 84 00  
+0035DE  2  00 D8 17 11          .BYTE   $00,$D8,$17,$11,$11,$71,$8D,$0F
+0035E2  2  11 71 8D 0F  
+0035E6  2  00 D8 68 66          .BYTE   $00,$D8,$68,$66,$66,$86,$8D,$0F
+0035EA  2  66 86 8D 0F  
+0035EE  2  00 80 14 11          .BYTE   $00,$80,$14,$11,$11,$41,$08,$0F
+0035F2  2  11 41 08 0F  
+0035F6  2  00 80 14 11          .BYTE   $00,$80,$14,$11,$11,$41,$08,$0E
+0035FA  2  11 41 08 0E  
+0035FE  2  00 00 18 81          .BYTE   $00,$00,$18,$81,$18,$81,$00,$00
+003602  2  18 81 00 00  
+003606  2  00 00 68 86          .BYTE   $00,$00,$68,$86,$68,$86,$00,$00
+00360A  2  68 86 00 00  
+00360E  2  00 00 88 88          .BYTE   $00,$00,$88,$88,$88,$88,$00,$00
+003612  2  88 88 00 00  
+003616  2               ; pattern 1 - orc
+003616  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+00361A  2  00 00 00 00  
+00361E  2  00 00 00 88          .BYTE   $00,$00,$00,$88,$88,$00,$00,$00
+003622  2  88 00 00 00  
+003626  2  00 00 80 99          .BYTE   $00,$00,$80,$99,$99,$08,$00,$00
+00362A  2  99 08 00 00  
+00362E  2  00 00 98 99          .BYTE   $00,$00,$98,$99,$99,$89,$00,$00
+003632  2  99 89 00 00  
+003636  2  00 00 98 9C          .BYTE   $00,$00,$98,$9C,$C9,$89,$00,$00
+00363A  2  C9 89 00 00  
+00363E  2  00 00 98 99          .BYTE   $00,$00,$98,$99,$99,$89,$00,$00
+003642  2  99 89 00 00  
+003646  2  00 00 F8 99          .BYTE   $00,$00,$F8,$99,$99,$8F,$00,$00
+00364A  2  99 8F 00 00  
+00364E  2  00 00 80 99          .BYTE   $00,$00,$80,$99,$99,$08,$00,$00
+003652  2  99 08 00 00  
+003656  2  00 80 68 66          .BYTE   $00,$80,$68,$66,$66,$86,$08,$00
+00365A  2  66 86 08 00  
+00365E  2  00 98 66 66          .BYTE   $00,$98,$66,$66,$66,$66,$89,$00
+003662  2  66 66 89 00  
+003666  2  00 98 66 77          .BYTE   $00,$98,$66,$77,$77,$66,$89,$00
+00366A  2  77 66 89 00  
+00366E  2  00 80 66 66          .BYTE   $00,$80,$66,$66,$66,$66,$08,$00
+003672  2  66 66 08 00  
+003676  2  00 80 66 86          .BYTE   $00,$80,$66,$86,$68,$66,$08,$00
+00367A  2  68 66 08 00  
+00367E  2  00 80 99 08          .BYTE   $00,$80,$99,$08,$80,$99,$08,$00
+003682  2  80 99 08 00  
+003686  2  00 80 66 08          .BYTE   $00,$80,$66,$08,$80,$66,$08,$00
+00368A  2  80 66 08 00  
+00368E  2  00 80 88 08          .BYTE   $00,$80,$88,$08,$80,$88,$08,$00
+003692  2  80 88 08 00  
+003696  2               water_frames:
+003696  2  00 F0 AC 00          .BYTE   $00,$F0,$AC,$00,$00,$00,$00,$00
+00369A  2  00 00 00 00  
+00369E  2  00 00 02 00          .BYTE   $00,$00,$02,$00,$00,$00,$00,$00
+0036A2  2  00 00 00 00  
+0036A6  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$3C,$AB,$00,$00
+0036AA  2  3C AB 00 00  
+0036AE  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+0036B2  2  00 00 00 00  
+0036B6  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$C0,$00,$00,$00
+0036BA  2  C0 00 00 00  
+0036BE  2  00 00 00 0F          .BYTE   $00,$00,$00,$0F,$2A,$00,$00,$00
+0036C2  2  2A 00 00 00  
+0036C6  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+0036CA  2  00 00 00 00  
+0036CE  2  00 3C AB 00          .BYTE   $00,$3C,$AB,$00,$00,$00,$00,$00
+0036D2  2  00 00 00 00  
+0036D6  2  00 C0 B0 00          .BYTE   $00,$C0,$B0,$00,$00,$00,$00,$00
+0036DA  2  00 00 00 00  
+0036DE  2  00 03 0A 00          .BYTE   $00,$03,$0A,$00,$00,$00,$00,$00
+0036E2  2  00 00 00 00  
+0036E6  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$F0,$AC,$00,$00
+0036EA  2  F0 AC 00 00  
+0036EE  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$02,$00,$00
+0036F2  2  00 02 00 00  
+0036F6  2  00 00 02 00          .BYTE   $00,$00,$02,$00,$00,$00,$00,$00
+0036FA  2  00 00 00 00  
+0036FE  2  00 00 00 3C          .BYTE   $00,$00,$00,$3C,$AB,$00,$00,$00
+003702  2  AB 00 00 00  
+003706  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+00370A  2  00 00 00 00  
+00370E  2  00 F0 AC 00          .BYTE   $00,$F0,$AC,$00,$00,$00,$00,$00
+003712  2  00 00 00 00  
+003716  2  00 00 C0 00          .BYTE   $00,$00,$C0,$00,$00,$00,$00,$00
+00371A  2  00 00 00 00  
+00371E  2  00 0F 2A 00          .BYTE   $00,$0F,$2A,$00,$00,$00,$00,$00
+003722  2  00 00 00 00  
+003726  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$C0,$B0,$00,$00
+00372A  2  C0 B0 00 00  
+00372E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$03,$0A,$00,$00
+003732  2  03 0A 00 00  
+003736  2  00 03 0A 00          .BYTE   $00,$03,$0A,$00,$00,$00,$00,$00
+00373A  2  00 00 00 00  
+00373E  2  00 00 00 F0          .BYTE   $00,$00,$00,$F0,$AC,$00,$00,$00
+003742  2  AC 00 00 00  
+003746  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$02,$00,$00,$00
+00374A  2  02 00 00 00  
+00374E  2  00 C0 B0 00          .BYTE   $00,$C0,$B0,$00,$00,$00,$00,$00
+003752  2  00 00 00 00  
+003756  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+00375A  2  00 00 00 00  
+00375E  2  00 3C AB 00          .BYTE   $00,$3C,$AB,$00,$00,$00,$00,$00
+003762  2  00 00 00 00  
+003766  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$C0,$00,$00
+00376A  2  00 C0 00 00  
+00376E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$0F,$2A,$00,$00
+003772  2  0F 2A 00 00  
+003776  2  00 0F 2A 00          .BYTE   $00,$0F,$2A,$00,$00,$00,$00,$00
+00377A  2  00 00 00 00  
+00377E  2  00 00 00 C0          .BYTE   $00,$00,$00,$C0,$B0,$00,$00,$00
+003782  2  B0 00 00 00  
+003786  2  00 00 00 03          .BYTE   $00,$00,$00,$03,$0A,$00,$00,$00
+00378A  2  0A 00 00 00  
+00378E  2  00 00 C0 00          .BYTE   $00,$00,$C0,$00,$00,$00,$00,$00
+003792  2  00 00 00 00  
+003796  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+00379A  2  00 00 00 00  
+00379E  2  00 F0 AC 00          .BYTE   $00,$F0,$AC,$00,$00,$00,$00,$00
+0037A2  2  00 00 00 00  
+0037A6  2  00 00 02 00          .BYTE   $00,$00,$02,$00,$00,$00,$00,$00
+0037AA  2  00 00 00 00  
+0037AE  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$3C,$AB,$00,$00
+0037B2  2  3C AB 00 00  
+0037B6  2  00 3C AB 00          .BYTE   $00,$3C,$AB,$00,$00,$00,$00,$00
+0037BA  2  00 00 00 00  
+0037BE  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$C0,$00,$00,$00
+0037C2  2  C0 00 00 00  
+0037C6  2  00 00 00 0F          .BYTE   $00,$00,$00,$0F,$2A,$00,$00,$00
+0037CA  2  2A 00 00 00  
+0037CE  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+0037D2  2  00 00 00 00  
+0037D6  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$02,$00,$00
+0037DA  2  00 02 00 00  
+0037DE  2  00 C0 B0 00          .BYTE   $00,$C0,$B0,$00,$00,$00,$00,$00
+0037E2  2  00 00 00 00  
+0037E6  2  00 03 0A 00          .BYTE   $00,$03,$0A,$00,$00,$00,$00,$00
+0037EA  2  00 00 00 00  
+0037EE  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$F0,$AC,$00,$00
+0037F2  2  F0 AC 00 00  
+0037F6  2  00 F0 AC 00          .BYTE   $00,$F0,$AC,$00,$00,$00,$00,$00
+0037FA  2  00 00 00 00  
+0037FE  2  00 00 02 00          .BYTE   $00,$00,$02,$00,$00,$00,$00,$00
+003802  2  00 00 00 00  
+003806  2  00 00 00 3C          .BYTE   $00,$00,$00,$3C,$AB,$00,$00,$00
+00380A  2  AB 00 00 00  
+00380E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+003812  2  00 00 00 00  
+003816  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$03,$0A,$00,$00
+00381A  2  03 0A 00 00  
+00381E  2  00 00 C0 00          .BYTE   $00,$00,$C0,$00,$00,$00,$00,$00
+003822  2  00 00 00 00  
+003826  2  00 0F 2A 00          .BYTE   $00,$0F,$2A,$00,$00,$00,$00,$00
+00382A  2  00 00 00 00  
+00382E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$C0,$B0,$00,$00
+003832  2  C0 B0 00 00  
+003836  2  00 C0 B0 00          .BYTE   $00,$C0,$B0,$00,$00,$00,$00,$00
+00383A  2  00 00 00 00  
+00383E  2  00 03 0A 00          .BYTE   $00,$03,$0A,$00,$00,$00,$00,$00
+003842  2  00 00 00 00  
+003846  2  00 00 00 F0          .BYTE   $00,$00,$00,$F0,$AC,$00,$00,$00
+00384A  2  AC 00 00 00  
+00384E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$02,$00,$00,$00
+003852  2  02 00 00 00  
+003856  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$0F,$2A,$00,$00
+00385A  2  0F 2A 00 00  
+00385E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+003862  2  00 00 00 00  
+003866  2  00 3C AB 00          .BYTE   $00,$3C,$AB,$00,$00,$00,$00,$00
+00386A  2  00 00 00 00  
+00386E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$C0,$00,$00
+003872  2  00 C0 00 00  
+003876  2  00 00 C0 00          .BYTE   $00,$00,$C0,$00,$00,$00,$00,$00
+00387A  2  00 00 00 00  
+00387E  2  00 0F 2A 00          .BYTE   $00,$0F,$2A,$00,$00,$00,$00,$00
+003882  2  00 00 00 00  
+003886  2  00 00 00 C0          .BYTE   $00,$00,$00,$C0,$B0,$00,$00,$00
+00388A  2  B0 00 00 00  
+00388E  2  00 00 00 03          .BYTE   $00,$00,$00,$03,$0A,$00,$00,$00
+003892  2  0A 00 00 00  
+003896  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$3C,$AB,$00,$00
+00389A  2  3C AB 00 00  
+00389E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+0038A2  2  00 00 00 00  
+0038A6  2  00 F0 AC 00          .BYTE   $00,$F0,$AC,$00,$00,$00,$00,$00
+0038AA  2  00 00 00 00  
+0038AE  2  00 00 02 00          .BYTE   $00,$00,$02,$00,$00,$00,$00,$00
+0038B2  2  00 00 00 00  
+0038B6  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+0038BA  2  00 00 00 00  
+0038BE  2  00 3C AB 00          .BYTE   $00,$3C,$AB,$00,$00,$00,$00,$00
+0038C2  2  00 00 00 00  
+0038C6  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$C0,$00,$00,$00
+0038CA  2  C0 00 00 00  
+0038CE  2  00 00 00 0F          .BYTE   $00,$00,$00,$0F,$2A,$00,$00,$00
+0038D2  2  2A 00 00 00  
+0038D6  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$F0,$AC,$00,$00
+0038DA  2  F0 AC 00 00  
+0038DE  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$02,$00,$00
+0038E2  2  00 02 00 00  
+0038E6  2  00 C0 B0 00          .BYTE   $00,$C0,$B0,$00,$00,$00,$00,$00
+0038EA  2  00 00 00 00  
+0038EE  2  00 03 0A 00          .BYTE   $00,$03,$0A,$00,$00,$00,$00,$00
+0038F2  2  00 00 00 00  
+0038F6  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+0038FA  2  00 00 00 00  
+0038FE  2  00 F0 AC 00          .BYTE   $00,$F0,$AC,$00,$00,$00,$00,$00
+003902  2  00 00 00 00  
+003906  2  00 00 02 00          .BYTE   $00,$00,$02,$00,$00,$00,$00,$00
+00390A  2  00 00 00 00  
+00390E  2  00 00 00 3C          .BYTE   $00,$00,$00,$3C,$AB,$00,$00,$00
+003912  2  AB 00 00 00  
+003916  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$C0,$B0,$00,$00
+00391A  2  C0 B0 00 00  
+00391E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$03,$0A,$00,$00
+003922  2  03 0A 00 00  
+003926  2  00 00 C0 00          .BYTE   $00,$00,$C0,$00,$00,$00,$00,$00
+00392A  2  00 00 00 00  
+00392E  2  00 0F 2A 00          .BYTE   $00,$0F,$2A,$00,$00,$00,$00,$00
+003932  2  00 00 00 00  
+003936  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$02,$00,$00,$00
+00393A  2  02 00 00 00  
+00393E  2  00 C0 B0 00          .BYTE   $00,$C0,$B0,$00,$00,$00,$00,$00
+003942  2  00 00 00 00  
+003946  2  00 03 0A 00          .BYTE   $00,$03,$0A,$00,$00,$00,$00,$00
+00394A  2  00 00 00 00  
+00394E  2  00 00 00 F0          .BYTE   $00,$00,$00,$F0,$AC,$00,$00,$00
+003952  2  AC 00 00 00  
+003956  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$C0,$00,$00
+00395A  2  00 C0 00 00  
+00395E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$0F,$2A,$00,$00
+003962  2  0F 2A 00 00  
+003966  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+00396A  2  00 00 00 00  
+00396E  2  00 3C AB 00          .BYTE   $00,$3C,$AB,$00,$00,$00,$00,$00
+003972  2  00 00 00 00  
+003976  2  00 00 00 03          .BYTE   $00,$00,$00,$03,$0A,$00,$00,$00
+00397A  2  0A 00 00 00  
+00397E  2  00 00 C0 00          .BYTE   $00,$00,$C0,$00,$00,$00,$00,$00
+003982  2  00 00 00 00  
+003986  2  00 0F 2A 00          .BYTE   $00,$0F,$2A,$00,$00,$00,$00,$00
+00398A  2  00 00 00 00  
+00398E  2  00 00 00 C0          .BYTE   $00,$00,$00,$C0,$B0,$00,$00,$00
+003992  2  B0 00 00 00  
+003996  2  00 00 02 00          .BYTE   $00,$00,$02,$00,$00,$00,$00,$00
+00399A  2  00 00 00 00  
+00399E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$3C,$AB,$00,$00
+0039A2  2  3C AB 00 00  
+0039A6  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+0039AA  2  00 00 00 00  
+0039AE  2  00 F0 AC 00          .BYTE   $00,$F0,$AC,$00,$00,$00,$00,$00
+0039B2  2  00 00 00 00  
+0039B6  2  00 00 00 0F          .BYTE   $00,$00,$00,$0F,$2A,$00,$00,$00
+0039BA  2  2A 00 00 00  
+0039BE  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+0039C2  2  00 00 00 00  
+0039C6  2  00 3C AB 00          .BYTE   $00,$3C,$AB,$00,$00,$00,$00,$00
+0039CA  2  00 00 00 00  
+0039CE  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$C0,$00,$00,$00
+0039D2  2  C0 00 00 00  
+0039D6  2  00 03 0A 00          .BYTE   $00,$03,$0A,$00,$00,$00,$00,$00
+0039DA  2  00 00 00 00  
+0039DE  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$F0,$AC,$00,$00
+0039E2  2  F0 AC 00 00  
+0039E6  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$02,$00,$00
+0039EA  2  00 02 00 00  
+0039EE  2  00 C0 B0 00          .BYTE   $00,$C0,$B0,$00,$00,$00,$00,$00
+0039F2  2  00 00 00 00  
+0039F6  2  00 00 00 3C          .BYTE   $00,$00,$00,$3C,$AB,$00,$00,$00
+0039FA  2  AB 00 00 00  
+0039FE  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+003A02  2  00 00 00 00  
+003A06  2  00 F0 AC 00          .BYTE   $00,$F0,$AC,$00,$00,$00,$00,$00
+003A0A  2  00 00 00 00  
+003A0E  2  00 00 02 00          .BYTE   $00,$00,$02,$00,$00,$00,$00,$00
+003A12  2  00 00 00 00  
+003A16  2  00 0F 2A 00          .BYTE   $00,$0F,$2A,$00,$00,$00,$00,$00
+003A1A  2  00 00 00 00  
+003A1E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$C0,$B0,$00,$00
+003A22  2  C0 B0 00 00  
+003A26  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$03,$0A,$00,$00
+003A2A  2  03 0A 00 00  
+003A2E  2  00 00 C0 00          .BYTE   $00,$00,$C0,$00,$00,$00,$00,$00
+003A32  2  00 00 00 00  
+003A36  2  00 00 00 F0          .BYTE   $00,$00,$00,$F0,$AC,$00,$00,$00
+003A3A  2  AC 00 00 00  
+003A3E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$02,$00,$00,$00
+003A42  2  02 00 00 00  
+003A46  2  00 C0 B0 00          .BYTE   $00,$C0,$B0,$00,$00,$00,$00,$00
+003A4A  2  00 00 00 00  
+003A4E  2  00 03 0A 00          .BYTE   $00,$03,$0A,$00,$00,$00,$00,$00
+003A52  2  00 00 00 00  
+003A56  2  00 3C AB 00          .BYTE   $00,$3C,$AB,$00,$00,$00,$00,$00
+003A5A  2  00 00 00 00  
+003A5E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$C0,$00,$00
+003A62  2  00 C0 00 00  
+003A66  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$0F,$2A,$00,$00
+003A6A  2  0F 2A 00 00  
+003A6E  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00
+003A72  2  00 00 00 00  
+003A76  2  00 00 00 C0          .BYTE   $00,$00,$00,$C0,$B0,$00,$00,$00
+003A7A  2  B0 00 00 00  
+003A7E  2  00 00 00 03          .BYTE   $00,$00,$00,$03,$0A,$00,$00,$00
+003A82  2  0A 00 00 00  
+003A86  2  00 00 C0 00          .BYTE   $00,$00,$C0,$00,$00,$00,$00,$00
+003A8A  2  00 00 00 00  
+003A8E  2  00 0F 2A 00          .BYTE   $00,$0F,$2A,$00,$00,$00,$00,$00
+003A92  2  00 00 00 00  
+003A96  2               
+003A96  1               
+003A96  1               ;----------------------------------------------------------------
+003A96  1               ; Variables
+003A96  1               ;----------------------------------------------------------------
+003A96  1  xx xx xx xx  res:            .RES    NRES
+003A9A  1  xx xx xx xx  
+003A9E  1  xx xx xx xx  
+003AAA  1  xx           abort:          .RES    1
+003AAB  1  xx xx        frame_units:    .RES    2
+003AAD  1  xx xx        units_sec:      .RES    2
+003AAF  1  xx xx        cpu_khz:        .RES    2
+003AB1  1  xx xx xx xx  u4s:            .RES    4
+003AB5  1  xx xx xx xx  n32:            .RES    4
+003AB9  1  xx xx        d16:            .RES    2
+003ABB  1  xx xx        r16:            .RES    2
+003ABD  1  xx xx        m1:             .RES    2
+003ABF  1  xx xx        m2:             .RES    2
+003AC1  1  xx           ndig:           .RES    1
+003AC2  1  xx           mmu_kept:       .RES    1
+003AC3  1  xx           pal_ok:         .RES    1
+003AC4  1  xx           clk_done:       .RES    1
+003AC5  1  xx xx        period:         .RES    2
+003AC7  1  xx xx        joy_idle:       .RES    2
+003AC9  1  xx xx        herox:          .RES    2
+003ACB  1  xx xx        sx:             .RES    2
+003ACD  1  xx xx        sy:             .RES    2
+003ACF  1  xx           spat:           .RES    1
+003AD0  1  xx           sflags:         .RES    1
+003AD1  1  xx xx        scx:            .RES    2
+003AD3  1  xx           scy:            .RES    1
+003AD4  1  xx           smode:          .RES    1
+003AD5  1  xx           wf:             .RES    1
+003AD6  1  xx           sndph:          .RES    1
+003AD7  1  xx           rtry:           .RES    1
+003AD7  1               

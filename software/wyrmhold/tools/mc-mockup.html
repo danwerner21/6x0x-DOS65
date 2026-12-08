@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wyrmhold multicolor mockup</title>
+<meta name="claude:search" content="A pixel-exact mockup of a top-down fantasy RPG screen drawn under the rules of a retro multicolor tile video card: 4x8 cells with four colors each, 16x16 sprites, a 16-entry palette and four text rows. A hero walks a road while the map scrolls smoothly; buttons switch day, dusk and night palettes, show the cell grid, and toggle scanlines. Resembles an 8-bit console RPG overworld.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an art-direction board for a small 8-bit fantasy RPG - confident, concrete, a little warm
+   IDEA: the game running on its monitor; the screen in its bezel is the proof
+   PICTURE: the live 640x480 VGA frame, drawn exactly as the video card would
+   COLOUR and TYPE: night-ink ground, bone text, gold accent taken from the game palette; Cinzel titles, Alegreya Sans body
+   LAYOUT: modest title, big screen, controls under it, then legend / palette / budget in columns that stack on phones */
+:root{color-scheme:light dark;--bg:light-dark(#e6e4ee,#110f1a);--ink:light-dark(#16131f,#f1ecda);--mut:light-dark(#4a455e,#b6afc6);--card:light-dark(#f5f4fa,#1a1727);--line:light-dark(#cdc9da,#2d293f);--acc:light-dark(#8f1a1a,#ffdb49)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 Cinzel,Georgia,serif;margin:0 0 8px;text-wrap:balance}
+h2{font:600 22px/1.2 Cinzel,Georgia,serif;margin:0 0 12px}
+.lede{color:var(--mut);max-width:68ch;margin:0 0 22px}
+.bezel{background:linear-gradient(#24212e,#0c0b11);border-radius:22px;padding:clamp(10px,2vw,22px);box-shadow:0 18px 50px #0006,inset 0 1px 0 #ffffff18}
+.screen{position:relative;aspect-ratio:4/3;background:#000;border-radius:10px;overflow:hidden}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+button{font:500 16px "Alegreya Sans",sans-serif;min-height:44px;padding:0 16px;border:0;background:var(--card);color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+button[aria-pressed=true]{background:var(--acc);color:light-dark(#fff,#16131f)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{font-size:14px;color:var(--mut)}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9fr);gap:clamp(18px,3vw,36px)}
+dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px;color:var(--mut)}
+.pal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sw{border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.sw i{display:block;height:34px}.sw span{display:block;padding:4px 6px;font-size:13px;line-height:1.25}
+.stat{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:7px 0}
+.stat b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.warn{color:#c0392b;font-weight:700}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pal{grid-template-columns:repeat(4,minmax(0,1fr))}button{padding:0 12px}}
+</style></head><body>
+<section class="band">
+<h1>Wyrmhold in multicolor tile mode</h1>
+<p class="lede">One frame of the proposed look, drawn under the video card's own rules: an 80-column multicolor map (each 4×8 cell holds four colors), 16×16 sprites for every character, a custom 16-entry palette, hardware scrolling, and four crisp text rows for the status bar.</p>
+<div class="bezel"><div class="screen"><canvas id="cv" width="640" height="480" role="img" aria-label="Mock game screen: a knight walks east along a road past a castle, a town, forest, mountains and a river crossed by a bridge, with an orc, a snake and a skeleton nearby; a status bar and message log fill the bottom four text rows."></canvas></div></div>
+<div class="ctl">
+ <button id="play" aria-pressed="true">Pause</button>
+ <div class="seg" role="group" aria-label="Palette"><button data-pal="day" aria-pressed="true">Day</button><button data-pal="dusk" aria-pressed="false">Dusk</button><button data-pal="night" aria-pressed="false">Night</button></div>
+ <button id="grid" aria-pressed="false">Cell grid</button>
+ <button id="scan" aria-pressed="false">Scanlines</button>
+ <button id="mask" aria-pressed="true">Scroll mask</button>
+</div>
+<p class="note">The art is placeholder authored to the hardware rules; the text rows use a stand-in for the card's 7×8 font. Every tile cell is checked live for the four-color limit.</p>
+</section>
+<section class="band cols">
+ <div><h2>What each part uses</h2><dl>
+  <dt>Map: multicolor mode, 80 columns, mixed</dt><dd>320×160 pixels of tiles above four text rows. A 16×16 metatile is 4×2 cells, so the view is 20×10 tiles across the full width.</dd>
+  <dt>Characters: sprites</dt><dd>Hero, monsters and effects are 16×16 sprites in up to 15 colors, so they no longer recolor the cell they stand in. The orc's periodic flash is the sprite color-offset flag.</dd>
+  <dt>Movement: hardware scroll</dt><dd>Registers $11–$13 slide the map, and the mask hides the left column and top row while one column of cells is rewritten per four-pixel step.</dd>
+  <dt>Water: glyph animation</dt><dd>The ripples move because eight glyph definitions are rewritten, which is 64 bytes per frame for every water tile on screen.</dd>
+  <dt>Mood: custom palette</dt><dd>Day, dusk and night are 48-byte palette tables; fades on map changes use the same table. Ink, gold and bone stay fixed so the status bar always reads.</dd>
+  <dt>Status bar: text-mode glyphs</dt><dd>Heart, coin, bread, potion, sword and shield icons plus an eight-step health gauge live in the unused control-code glyphs 1–31.</dd>
+ </dl></div>
+ <div><h2>Palette, 9-bit</h2><div class="pal" id="pal"></div></div>
+ <div><h2>Budget check</h2><div id="bud"></div></div>
+</section>
+<script>
+{
+const LV=[0,0x24,0x49,0x6D,0x92,0xB6,0xDB,0xFF];
+const HEX=['000024','2449B6','244924','49B6DB','B62424','6D2492','924924','B6B692','242449','499224','92DB49','B6FFFF','FF6D24','FFB692','FFDB49','FFFFDB'];
+const NAMES=['ink','deep sea','pine','shallows','crimson','plum','earth','stone','night','grass','meadow','foam','flame','skin','gold','bone'];
+const base=HEX.map(h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)));
+const lvl=v=>Math.round(Math.max(0,Math.min(255,v))*7/255);
+const tint=(m,a)=>base.map((c,i)=>[0,14,15].includes(i)?c.slice():c.map((v,k)=>LV[lvl(v*m[k]+a[k])]));
+const PALS={day:base,dusk:tint([1,.7,.58],[24,0,14]),night:tint([.34,.45,.8],[0,6,22])};
+let palName='day',pal=base;
+
+const T={
+grass:["9999999999999999","999A999999999999","99A2A99999999A99","9992999999999A29","9999999999999929","999999E999999999","99999E2E99999999","999999299999A999","999999999999A299","9A99999999999299","9A29999999999999","9929999A99999999","99999992A9999999","9999999929999999","999999999999E999","9999999999992999"],
+grass2:["9999999999999999","9999999A99999999","999999A2A9999999","9999999299999999","9A9999999999F999","9A299999999F2F99","9929999999992999","9999999999999999","9999A99999999999","999A2A9999999A99","9999299999999A29","9999999999999929","99F9999999999999","9F2F9999999A9999","99299999999A2999","9999999999992999"],
+forest:["2222999222222222","2229AA9922222222","229AA99992222222","29A9999992222222","2999999292222222","2999992992229922","229929992229A992","22099990229A9999","2220000222999929","2222662222999299","2222662222099990","2220660222200002","2222002222226622","2222222222226622","2222222222206602","2222222222220022"],
+mount:["9999999F99999999","999999FF89999999","99999FF788999999","9999F77788899999","999F777778889999","9997777778888999","9977777778888899","9977777788888899","9777777788888889","9777777888888889","7777777888888888","7777778888888880","0777788888888800","9000000000000009","9999999999999999","9999999999999999"],
+water:["1111111111111111","11BB111111111111","1B33311111111111","1111111111111111","111111111BB11111","11111111B3331111","1111111111111111","1111111111111111","1111111111111111","1111111111111BB1","111111111111B333","1111BB1111111111","111B333111111111","1111111111111111","1111111111111111","1111111111111111"],
+road:["6666666666666666","66D6666666667666","6666666666660666","666667666666666D","6666606666666666","6D66666666D66666","6666666666666666","6666666766666666","6666666066666D66","6666666666666666","67666666D6666666","6066666666666666","6666666666667666","666D666666660666","6666666666666666","6666666D66666666"],
+town:["9999999999999999","9999999999999999","999999999999C499","9999C499999CC449","999CC44999CC4444","99CC44449CC44444","9CC44444CC444444","9000000000000000","66FF0FF7F0FFF0F7","66FFFFF7FFFFFFF7","66FF00F7FFF00FF7","66FF00F7FFF00FF7","6677777777777777","6666666666666666","6666766666667666","6666666666666666"],
+castle:["7979999999997979","7778999999997778","7778999999997778","7708979797977708","7708777777777708","7778777447777778","7778777447777778","7778777447777778","7778777777777778","7778770000777778","7778700000077778","7778700000077778","7778700000077778","8888800000088888","9999900000099999","9999999999999999"],
+bridge:["1111111111111111","1131111111113111","8888888888888888","6668666866686668","6668666866686668","6668666866686668","6668666866686668","6668666866686668","6668666866686668","6668666866686668","6668666866686668","6668666866686668","6668666866686668","8888888888888888","1111131111111111","1111111111111111"]};
+const S={
+hero:["......8888......",".....866668.....","....86666668....","....86DDDD68....","....8D8DD8D8....","....8DDDDDD8....",".....8DDDD8.....","...8477777748...","..847111111748..","..8D71111117D8F.","..8D86666668D8F.","...8411111148.F.","...8411111148.E.","....81188118....","....86688668....","....88888888...."],
+orc:["................","......8888......",".....899998.....","....89999998....","....89C99C98....","....89999998....","....8F9999F8....",".....899998.....","...8866666688...","..896666666698..","..896677776698..","...8666666668...","...8666886668...","...8998..8998...","...8668..8668...","...8888..8888..."],
+snake:["................","................","................",".........888....","........8AAA8...","........8A8A8...","........8AAA84.4",".........8A88.4.","....8888.8A8....","...8AAAA88A8....","..8A9999AAA8....","..8A988889A8....","..8A9EEEE9A8....","...8AAAAAA8.....","....888888......","................"],
+skel:["................","......8888......",".....8FFFF8.....","....8FFFFFF8....","....8F8FF8F8....","....8FFFFFF8....",".....8F8F8F8....","......8888......","....8.8FF8.8....","...8F87FF78F8...","...8.8F77F8.8...",".....8F77F8.....","......8FF8......",".....8F88F8.....",".....8F8.8F8....",".....88..88....."]};
+S.hero2=S.hero.slice(0,13).concat(["...8118..8118...","...8668..8668...","...8888..8888..."]);
+
+const problems=[];
+const hx=c=>c==='.'?0:parseInt(c,16);
+const parse=(set,name)=>{const o={};for(const k in set){const a=set[k];if(a.length!==16)problems.push(name+' '+k+': '+a.length+' rows');a.forEach((r,i)=>{if(r.length!==16||/[^0-9A-F.]/.test(r))problems.push(name+' '+k+' row '+i)});o[k]=a.map(r=>[...r.padEnd(16,'.')].slice(0,16).map(hx))}return o};
+const tile=parse(T,'tile'),spr=parse(S,'sprite');
+
+// four-color check and glyph count (canonical 2bpp pattern, colors assigned by first appearance)
+const cell=(t,cx,cy,f)=>{for(let y=cy*8;y<cy*8+8;y++)for(let x=cx*4;x<cx*4+4;x++)f(t[y][x])};
+let over=0;const glyphs=new Set();
+for(const k in tile)for(let cy=0;cy<2;cy++)for(let cx=0;cx<4;cx++){
+ const s=new Set();cell(tile[k],cx,cy,c=>s.add(c));if(s.size>4){over++;problems.push(k+' cell '+cx+','+cy+' has '+s.size+' colors')}
+ const m=new Map();let key='';cell(tile[k],cx,cy,c=>{if(!m.has(c))m.set(c,m.size);key+=m.get(c)});
+ glyphs.add(k==='water'?'w'+cx+cy:key)}
+
+const MAP=["mmmmffffgggfffmmmmmmmgggffffwwwwwwwffmmm","mmmffgggggggffmmmmmggggggfffwwwwwwwwfffm","mmffgggcggggggffmmggggggggffwwwwwwwwffmm","mffgggggggggggggfggggtggggggwwwwwwwwggff","rrrrrrrrrrrrrrrrrrrrrrrrrrrrbbbbbbbbrrrr","gggffgggggfffggggggmmgggggggwwwwwwwwgggg","ggfffffggggfffffgggmmmgggggwwwwwwwwwgggg","gffffffffgggffffggggmmmggggwwwwwwwwwwggg","fffffffffffgggggggggggmmmgggwwwwwwwwwwwg","ffffffffffffffggggggggmmmmmwwwwwwwwwwwww"];
+MAP.forEach((r,i)=>{if(r.length!==40)problems.push('map row '+i+': '+r.length)});
+const CH={g:'grass',f:'forest',m:'mount',w:'water',r:'road',t:'town',c:'castle',b:'bridge'};
+const MW=40,TW=16;
+const tileAt=(x,y)=>{x=((x%MW)+MW)%MW;let k=CH[MAP[y][x]];if(k==='grass'&&(x*7+y*13)%5===0)k='grass2';return k};
+const MON=[{k:'skel',x:17,y:3},{k:'orc',x:14,y:5},{k:'snake',x:25,y:6}];
+
+// text-mode glyphs (7x8, '#' = foreground) for the status bar
+const ICON={
+heart:[".##.##.","#######","#######","#######",".#####.","..###..","...#...","......."],
+coin:["..###..",".#####.","##.####","##.####","##.####",".#####.","..###..","......."],
+bread:[".......","..###..",".#####.","#######","#.#.#.#","#######",".#####.","......."],
+potion:["..###..","...#...","..###..",".#####.","#######","#######",".#####.","......."],
+sword:["......#",".....#.","....#..","#..#...",".##....",".##....","#..#...","......."],
+shield:["#######","#.....#","#..#..#","#.###.#","#..#..#",".#...#.","..###..","......."],
+star:["...#...","...#...","#######",".#####.","..###..",".##.##.","#.....#","......."]};
+for(let k=0;k<=7;k++)ICON['g'+k]=[0,1,2,3,4,5,6,7].map(r=>r===0||r===7?".......":"#".repeat(k)+".".repeat(7-k));
+
+const MSG=[[0,'The old king\'s road runs east from Wyrmhold Castle.'],[12,'Something growls among the pines to the south.'],[19,'Smoke rises from the chimneys of Eastmere.'],[26,'The bridge planks creak over the Mirrow.'],[36,'The road climbs toward the northern peaks.']];
+
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const off=document.createElement('canvas');off.width=320;off.height=160;const octx=off.getContext('2d');
+const img=octx.createImageData(320,160),buf=new Uint32Array(img.data.buffer);
+let opt={grid:false,scan:false,mask:true,play:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+let camx=0,last=0,clock=0;
+
+function hud(heroTx){
+ const rows=[[],[],[],[]];
+ const put=(r,s,fg,bg=0)=>{for(const ch of s)rows[r].push({ch,fg,bg})};
+ const ic=(r,k,fg,bg=0)=>rows[r].push({ic:k,fg,bg});
+ ic(0,'heart',12);put(0,' HP ',15);for(let i=0;i<10;i++)ic(0,'g'+(i<8?7:i===8?4:0),12,8);put(0,' 34/40   ',15);
+ ic(0,'star',14);put(0,' LV 3  XP 120/200   ',15);ic(0,'coin',14);put(0,' 45   ',15);ic(0,'bread',13);put(0,' 230   ',15);
+ ic(0,'potion',11);put(0,' x2   ',15);ic(0,'sword',15);put(0,' Sword  ',15);ic(0,'shield',7);put(0,' Chain',15);
+ put(1,' NORTHREACH ',14,1);put(1,'  Quest: ',7);put(1,'Seek King Aldren in the hall of Wyrmhold Castle.',15);
+ let i=0;for(let j=0;j<MSG.length;j++)if(heroTx>=MSG[j][0])i=j;
+ put(2,'  '+MSG[(i+MSG.length-1)%MSG.length][1],7);put(3,'> '+MSG[i][1],15);
+ return rows}
+
+function frame(){
+ const P=pal.map(([r,g,b])=>(255<<24)|(b<<16)|(g<<8)|r);
+ const cx=Math.floor(camx),wf=Math.floor(clock/160)%16;
+ const water=tile.water.map(r=>r.map((_,x)=>r[(x-wf+16)%16]));
+ for(let ty=0;ty<10;ty++){
+  for(let tx=Math.floor(cx/TW);tx<=Math.floor((cx+319)/TW);tx++){
+   const k=tileAt(tx,ty),t=k==='water'?water:tile[k];
+   for(let py=0;py<16;py++){const sy=ty*16+py,row=t[py];
+    for(let px=0;px<16;px++){const sx=tx*TW+px-cx;if(sx>=0&&sx<320)buf[sy*320+sx]=P[row[px]]}}}}
+ // sprites: lower list index = drawn later = in front (sprite 0 is frontmost on the card)
+ const heroSX=152,heroTx=Math.floor((cx+heroSX+8)/TW)%MW;
+ const list=[];
+ for(const m of MON){let sx=((m.x*TW-cx)%(MW*TW)+MW*TW)%(MW*TW);if(sx>320)sx-=MW*TW;
+  let k=m.k,flip=false,offc=0,dy=0;
+  if(k==='snake')flip=Math.floor(clock/700)%2===1;
+  if(k==='skel')dy=Math.floor(clock/400)%2;
+  if(k==='orc'&&clock%3000<220)offc=6;
+  list.push({k,sx,sy:m.y*16+dy,flip,offc})}
+ list.push({k:opt.play&&Math.floor(cx/8)%2?'hero2':'hero',sx:heroSX,sy:64,flip:false,offc:0});
+ for(const s of list){const t=spr[s.k];
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=t[y][s.flip?15-x:x];if(!v)continue;
+   const X=s.sx+x,Y=s.sy+y;if(X>=0&&X<320&&Y>=0&&Y<160)buf[Y*320+X]=P[(v+s.offc)&15]}}
+ if(opt.mask){for(let y=0;y<160;y++)for(let x=0;x<4;x++)buf[y*320+x]=P[0];for(let y=0;y<8;y++)for(let x=0;x<320;x++)buf[y*320+x]=P[0]}
+ octx.putImageData(img,0,0);
+ ctx.fillStyle='#000';ctx.fillRect(0,0,640,480);ctx.imageSmoothingEnabled=false;ctx.drawImage(off,0,0,320,160,0,48,640,320);
+ if(opt.grid){ctx.lineWidth=1;const o=(cx%4)*2;
+  for(let x=-o;x<640;x+=8){ctx.strokeStyle=((x+cx*2)%32===0)?'rgba(255,219,73,.75)':'rgba(255,255,255,.22)';ctx.beginPath();ctx.moveTo(x+.5,48);ctx.lineTo(x+.5,368);ctx.stroke()}
+  for(let y=48;y<=368;y+=16){ctx.strokeStyle=(y-48)%32===0?'rgba(255,219,73,.75)':'rgba(255,255,255,.22)';ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(640,y+.5);ctx.stroke()}}
+ const rows=hud(heroTx),rgb=i=>'rgb('+pal[i].join(',')+')';
+ ctx.font='17px VT323, monospace';ctx.textBaseline='top';
+ rows.forEach((r,ri)=>r.forEach((c,ci)=>{const x=40+ci*7,y=368+ri*16;if(ci>=80)return;
+  ctx.fillStyle=rgb(c.bg);ctx.fillRect(x,y,7,16);ctx.fillStyle=rgb(c.fg);
+  if(c.ic){ICON[c.ic].forEach((s,gy)=>{for(let gx=0;gx<7;gx++)if(s[gx]==='#')ctx.fillRect(x+gx,y+gy*2,1,2)})}
+  else if(c.ch!==' ')ctx.fillText(c.ch,x,y)}));
+ if(opt.scan){ctx.fillStyle='#000';for(let y=49;y<432;y+=2)ctx.fillRect(0,y,640,1)}}
+
+function tick(t){const dt=Math.min(50,t-(last||t));last=t;
+ if(opt.play){clock+=dt;camx=(camx+dt*0.032)%(MW*TW)}
+ frame();requestAnimationFrame(tick)}
+
+function palUI(){document.getElementById('pal').innerHTML=pal.map((c,i)=>{const h=c.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+ return '<div class="sw"><i style="background:#'+h+'"></i><span>'+i+' '+NAMES[i]+'<br>#'+h+'</span></div>'}).join('')}
+function budget(){
+ const n=Object.keys(tile).length,sp=Object.keys(spr).length;
+ const rows=[['Metatiles drawn',n],['Multicolor glyphs they need',glyphs.size],['Glyphs free for this (of ~150)',150-glyphs.size],['Cells over four colors',over],['Sprite patterns',sp],['Sprite pattern bytes',sp*128],['Palette table bytes',48],['Art errors',problems.length]];
+ document.getElementById('bud').innerHTML=rows.map(([a,b])=>'<div class="stat"><span>'+a+'</span><b'+((a==='Cells over four colors'||a==='Art errors')&&b?' class="warn"':'')+'>'+b+'</b></div>').join('')+
+  (problems.length?'<p class="note warn">'+problems.slice(0,6).map(p=>p.replace(/[<>&]/g,'')).join('<br>')+'</p>':'<p class="note">The art for every tile and sprite passes the card\'s limits.</p>')}
+
+const press=(b,v)=>b.setAttribute('aria-pressed',v?'true':'false');
+document.getElementById('play').addEventListener('click',e=>{opt.play=!opt.play;press(e.currentTarget,opt.play);e.currentTarget.textContent=opt.play?'Pause':'Play'});
+for(const id of ['grid','scan','mask'])document.getElementById(id).addEventListener('click',e=>{opt[id]=!opt[id];press(e.currentTarget,opt[id])});
+document.querySelectorAll('[data-pal]').forEach(b=>b.addEventListener('click',()=>{palName=b.dataset.pal;pal=PALS[palName];document.querySelectorAll('[data-pal]').forEach(x=>press(x,x===b));palUI()}));
+if(!opt.play){const b=document.getElementById('play');press(b,false);b.textContent='Play'}
+palUI();budget();requestAnimationFrame(tick);
+}
+</script>
+</body></html>

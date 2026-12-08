@@ -11,8 +11,9 @@
 ;  Each bitmap is authored as 8 bytes, top row first, with bit7 as
 ;  the leftmost pixel. The video character generator displays bit0
 ;  on the left, so chargen_init reverses each scanline before upload.
-;  Small title glyphs use control codes 1..31. Gameplay metatiles
-;  use $80..$DF. Printable ASCII used by the UI remains intact.
+;  Small title glyphs use control codes 1..31; printable ASCII used
+;  by the UI remains intact.  Gameplay art (HUD glyphs, multicolor
+;  map glyphs) comes from WYRMHOLD.GFX after the title.
 ;______________________________________________________________________________
 
 VideoCharGenOffset = $A002
@@ -364,8 +365,5 @@ glyphtab:
         .BYTE   %11000011
         .BYTE   %00000000
         .BYTE   %01100110
-
-; 2x2 gameplay metatile artwork ($80..$DF)
-        .INCLUDE "metatiles.asm"
 
         .BYTE   0               ; end of table

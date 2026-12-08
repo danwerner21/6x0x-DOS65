@@ -125,11 +125,17 @@ town_talk:
         ADC     queststate
         ASL     A
         TAX
+        LDA     #DLG_FOLK
+        STA     dlg_who
+        STZ     dlg_l2+1        ; one line
         LDA     town_rumors,X
+        PHA
         LDY     town_rumors+1,X
+        PHY
         JSR     sfx_talk
-        JSR     msg_print
-        RTS
+        PLY
+        PLA
+        JMP     dialog
 
 ;----------------------------------------------------------------
 ; shop_menu - draw the shop menu over the message area and loop
@@ -137,6 +143,7 @@ town_talk:
 ;----------------------------------------------------------------
 shop_menu:
         JSR     sfx_door
+        JSR     page2_show      ; the shop has text page 2 to itself
 ; start with the greeting as the status line
         JSR     shop_set_greeting
 @redraw:
@@ -187,7 +194,7 @@ shop_menu:
         STA     phealth
         LDA     #0
         STA     poison_turns
-        JSR     sfx_treasure
+        JSR     jg_rest
         SETSTAT t_healed
         JMP     @redraw
 @food:
@@ -267,9 +274,9 @@ shop_menu:
         SETSTAT t_poor
         JMP     @redraw
 @leave:
-; fully restore the game screen, then report leaving
+; back to the untouched map on page 1, then report leaving
         JSR     sfx_door
-        JSR     full_redraw
+        JSR     page2_hide
         JSR     msg_redraw
         PRINTMSG_MSG t_bye
         RTS
@@ -338,123 +345,112 @@ shop_print_line:
         JMP     prmsg
 
 ;----------------------------------------------------------------
-; Shop box geometry - a clean panel drawn inside the viewport,
-; well clear of the bottom-right auto-scroll cell.
+; Shop box geometry - a framed panel centred on text page 2 (p2_box).
 ;----------------------------------------------------------------
-SHOP_X0         = 3             ; left column of box
-SHOP_X1         = 42            ; right column of box
-SHOP_Y0         = 4             ; top row of box
-SHOP_Y1         = 17            ; bottom row of box
+SHOP_X0         = 16            ; left column of box
+SHOP_X1         = 63            ; right column of box
+SHOP_Y0         = 2             ; top row of box
+SHOP_Y1         = 21            ; bottom row of box
 SHOP_W          = SHOP_X1-SHOP_X0+1
+SHOP_SI         = SHOP_X0+3     ; icon column
+SHOP_SX         = SHOP_X0+5     ; text column
 
 ;----------------------------------------------------------------
-; shop_draw - render the shop as a self-contained bordered panel.
-; The whole box is repainted each call (background + border via
-; direct VRAM, then text via firmware) so it is always clean.
+; shop_draw - the whole page: frame and rules (p2_box), the name
+; between two coins, the wares each with its icon, the hero's gear
+; and purse, and the last word from the counter.
 ;----------------------------------------------------------------
 shop_draw:
-; --- paint box background + border directly to VRAM ---
-        JSR     vid_enter
-        LDA     #SHOP_Y0
-        STA     rowidx
-@bgrow:
-        LDA     rowidx
-        JSR     rowbase
-        LDY     #SHOP_X0
-@bgcol:
-; border on edges, blank interior
-        CPY     #SHOP_X0
-        BEQ     @edge
-        CPY     #SHOP_X1
-        BEQ     @edge
-        LDA     rowidx
-        CMP     #SHOP_Y0
-        BEQ     @edge
-        CMP     #SHOP_Y1
-        BEQ     @edge
-; interior cell
-        LDA     #space
-        STA     (vptr),Y
-        LDA     #C_SHOPBG
-        STA     (cptr),Y
-        JMP     @bgnext
-@edge:
-        LDA     #' '
-        STA     (vptr),Y
-        LDA     #C_SHOPBRD
-        STA     (cptr),Y
-@bgnext:
-        INY
-        CPY     #SHOP_X1+1
-        BNE     @bgcol
-        INC     rowidx
-        LDA     rowidx
-        CMP     #SHOP_Y1+1
-        BNE     @bgrow
-        JSR     vid_exit
-
-; --- text lines via firmware (interior color C_SHOPBG) ---
+        LDX     #P2F_SHOP
+        JSR     p2_box
         LDA     #C_SHOPTTL
         STA     CURCOLOR
-        LDX     #SHOP_X0+8
-        LDY     #SHOP_Y0
+        LDX     #SHOP_X0+11
+        LDY     #SHOP_Y0+1
         JSR     locate
+        LDA     #HG_COIN
+        JSR     putc
+        LDA     #' '
+        JSR     putc
         LDA     #SHOPTXT_HEADER
         JSR     shop_print_line
-
+        LDA     #' '
+        JSR     putc
+        LDA     #HG_COIN
+        JSR     putc
+; the wares, each with its icon
+        STZ     p2_i
+@ware:
+        LDA     p2_i
+        CLC
+        ADC     #SHOP_Y0+4
+        TAY
+        LDX     #SHOP_SI
+        JSR     locate
+        LDX     p2_i
+        LDA     shop_icol,X
+        STA     CURCOLOR
+        LDA     shop_icon,X
+        JSR     putc
         LDA     #C_SHOPTXT
         STA     CURCOLOR
-        LDX     #SHOP_X0+3
-        LDY     #SHOP_Y0+2
+        LDA     p2_i
+        CLC
+        ADC     #SHOP_Y0+4
+        TAY
+        LDX     #SHOP_SX
         JSR     locate
-        LDA     #SHOPTXT_HEAL
+        LDA     p2_i
+        CLC
+        ADC     #SHOPTXT_HEAL
         JSR     shop_print_line
-        LDX     #SHOP_X0+3
-        LDY     #SHOP_Y0+3
-        JSR     locate
-        LDA     #SHOPTXT_FOOD
-        JSR     shop_print_line
-        LDX     #SHOP_X0+3
-        LDY     #SHOP_Y0+4
-        JSR     locate
-        LDA     #SHOPTXT_WEAPON
-        JSR     shop_print_line
-        LDX     #SHOP_X0+3
-        LDY     #SHOP_Y0+5
-        JSR     locate
-        LDA     #SHOPTXT_ARMOR
-        JSR     shop_print_line
-        LDX     #SHOP_X0+3
-        LDY     #SHOP_Y0+6
-        JSR     locate
-        LDA     #SHOPTXT_POTION
-        JSR     shop_print_line
-        LDX     #SHOP_X0+3
-        LDY     #SHOP_Y0+7
+        INC     p2_i
+        LDA     p2_i
+        CMP     #5
+        BNE     @ware
+        LDX     #SHOP_SX
+        LDY     #SHOP_Y0+10
         JSR     locate
         PRINTMSG t_optx
-        LDX     #SHOP_X0+3
-        LDY     #SHOP_Y0+8
+; the hero's gear and purse
+        LDA     #C_SHOPICON
+        STA     CURCOLOR
+        LDX     #SHOP_SI
+        LDY     #SHOP_Y0+13
         JSR     locate
-        JSR     shop_print_weapon_status
-
-; gold line
-        LDX     #SHOP_X0+3
-        LDY     #SHOP_Y0+9
+        LDA     #HG_SWORD
+        JSR     putc
+        LDX     #SHOP_SI
+        LDY     #SHOP_Y0+14
         JSR     locate
+        LDA     #HG_SHIELD
+        JSR     putc
+        LDA     #C_SHOPTTL
+        STA     CURCOLOR
+        LDX     #SHOP_SI
+        LDY     #SHOP_Y0+15
+        JSR     locate
+        LDA     #HG_COIN
+        JSR     putc
         LDA     #C_SHOPTXT
         STA     CURCOLOR
+        LDX     #SHOP_SX
+        LDY     #SHOP_Y0+13
+        JSR     locate
+        JSR     shop_print_weapon_status
+        LDX     #SHOP_SX
+        LDY     #SHOP_Y0+14
+        JSR     locate
+        JSR     shop_print_armor_status
+        LDX     #SHOP_SX
+        LDY     #SHOP_Y0+15
+        JSR     locate
         PRINTMSG t_gold
         COPY16  pgold, numarg
         JSR     displaynum
-        LDX     #SHOP_X0+3
-        LDY     #SHOP_Y0+10
-        JSR     locate
-        JSR     shop_print_armor_status
-
 ; status line (last action / greeting)
-        LDX     #SHOP_X0+3
-        LDY     #SHOP_Y1-1
+        LDX     #SHOP_SI
+        LDY     #SHOP_Y1-2
         JSR     locate
         LDA     #C_SHOPST
         STA     CURCOLOR
@@ -463,6 +459,13 @@ shop_draw:
         JSR     prmsg
         JSR     draw_panel
         RTS
+
+; the wares' icons: heal, provisions, weapon, armor, potion
+shop_icon:
+        .BYTE   HG_HEART, HG_BREAD, HG_SWORD, HG_SHIELD, HG_POTION
+shop_icol:
+        .BYTE   COLOR(P_CRIMSON, P_SEA), COLOR(P_SKIN, P_SEA), C_SHOPICON
+        .BYTE   C_SHOPICON, COLOR(P_SHALLOW, P_SEA)
 
 ;----------------------------------------------------------------
 ; shop_print_weapon_status / shop_print_armor_status - show the

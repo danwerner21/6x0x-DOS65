@@ -8,13 +8,19 @@
 ;  Color byte = (bg<<4)|fg.
 ;
 ;  All direct-write routines must be bracketed by vid_enter / vid_exit.
-;  UI text via the firmware (prmsg / putxy) does NOT page; it uses
-;  FARCALL chrout/locate and must be used while in task 0.
+;  UI text via the firmware (prmsg) does NOT page; it uses
+;  FARCALL chrout/locate and must be used while in task 0.  The HUD
+;  and message log write VRAM directly (ui.asm).
 ;______________________________________________________________________________
 
 ;----------------------------------------------------------------
-; vid_enter - map video text/color page into $A000-$AFFF (task 1)
-;             trashes A,X ; preserves Y
+; vid_enter - map video into task 1 and make it active:
+;   bank A ($A000) = text page 1 chars ($A000) and colors ($A800)
+;   bank B ($B000) = multicolor second color pair (Phase 2 renderer)
+; The firmware's console code (FARCALL 19, cursor paint, scroll)
+; writes through task 1 bank B and assumes it holds text page 1, so
+; vid_exit puts it back.  Never FARCALL between vid_enter and
+; vid_exit.                                   trashes A,X,Y
 ;----------------------------------------------------------------
 vid_enter:
         LDA     #$01            ; configure task 01
@@ -22,22 +28,36 @@ vid_enter:
         LDY     #VIDTEXT_PAGE   ; physical video page $F9
         JSR     SETPAGE
         LDA     #$01
+        LDX     #$0B            ; CPU bank $B ($B000-$BFFF)
+        LDY     #VIDMC2_PAGE    ; physical video page $FB
+        JSR     SETPAGE
+        LDA     #$01
         STA     PC6502_ACT_TASK ; activate task 01
         RTS
 
 ;----------------------------------------------------------------
-; vid_exit - restore normal memory at $A000 (task 0)
+; vid_exit - give task 1 bank B back to the firmware (text page 1)
+; and return to task 0.                  trashes A; keeps X,Y
 ;----------------------------------------------------------------
 vid_exit:
+        PHX
+        PHY
+        LDA     #$01
+        LDX     #$0B
+        LDY     #VIDTEXT_PAGE
+        JSR     SETPAGE
         LDA     #$00
         STA     PC6502_ACT_TASK
+        PLY
+        PLX
         RTS
 
 ;----------------------------------------------------------------
 ; rowbase - compute VRAM pointers for the start of a screen row.
 ;   IN : A = row (0..23)
-;   OUT: vptr -> $A000 + row*80   (text)
-;        cptr -> $A800 + row*80   (color)
+;   OUT: vptr  -> $A000 + row*80   (glyph / text)
+;        cptr  -> $A800 + row*80   (color)
+;        c2ptr -> $B000 + row*80   (multicolor second color)
 ;   row*80 = row*64 + row*16 = (row<<6)+(row<<4)
 ;----------------------------------------------------------------
 rowbase:
@@ -90,32 +110,115 @@ rowbase:
         CLC
         LDA     ptr
         STA     cptr
+        STA     c2ptr
         LDA     ptr+1
         ADC     #>VRAM_COLOR
         STA     cptr+1
+; c2ptr = $B000 + ptr
+        CLC
+        LDA     ptr+1
+        ADC     #>VRAM_MC2
+        STA     c2ptr+1
         RTS
 
 ;----------------------------------------------------------------
-; putcell - write one char+color cell directly to VRAM.
-;   MUST be called between vid_enter / vid_exit.
-;   IN : tmp1 = row, tmp2 = col, tmp3 = char, colidx = color
-;   trashes A,Y
+; cg_enter / cg_exit - map video page $F8 (registers, palette,
+; sprite table, character generator) into bank $A and select task 1.
 ;----------------------------------------------------------------
-putcell:
-        LDA     tmp1
-        JSR     rowbase
-        LDY     tmp2
-        LDA     tmp3
-        STA     (vptr),Y
-        LDA     colidx
-        STA     (cptr),Y
+cg_enter:
+        LDA     #$01            ; task 01 (driver)
+        LDX     #$0A            ; CPU bank $A
+        LDY     #VIDEOBANK      ; physical page $F8
+        JSR     SETPAGE
+        LDA     #$01
+        STA     PC6502_ACT_TASK
+        RTS
+cg_exit:
+        LDA     #$00
+        STA     PC6502_ACT_TASK
         RTS
 
 ;----------------------------------------------------------------
-; cls_vram - fill the whole screen with spaces in C_BLANK.
+; cls_vram - blank the whole screen (spaces in C_BLANK, second
+; colors 0) and switch to plain text mode, page 1.
+; blank_rows - blank rows 0 to A-1 the same way, leaving the mode
+; alone (in Multicolor a blank cell shows as INK).
 ;----------------------------------------------------------------
 cls_vram:
+        LDA     #SCRH
+        JSR     blank_rows
+        JMP     text_mode_on
+blank_rows:
+        STA     cnt0            ; rows to clear, from row 0
+        STZ     cam_ok          ; the map must be drawn whole again
         JSR     vid_enter
+        LDA     #0
+        STA     rowidx
+@row:
+        LDA     rowidx
+        JSR     rowbase
+        LDY     #0
+@col:
+        LDA     #space
+        STA     (vptr),Y
+        LDA     #C_BLANK
+        STA     (cptr),Y
+        LDA     #0
+        STA     (c2ptr),Y
+        INY
+        CPY     #SCRW
+        BNE     @col
+        INC     rowidx
+        LDA     rowidx
+        CMP     cnt0
+        BNE     @row
+        JMP     vid_exit
+
+;----------------------------------------------------------------
+; text_mode_on - plain 80-column text, page 1: title, end screens.
+; map_mode_on - Multicolor 80 + Mixed: rows 0-19 are map tiles,
+; rows 20-23 stay text (HUD and messages).  The scroll mask hides the
+; left cell column and top cell row, where scroll.asm writes the map
+; edge that comes into view (filled with palette entry 0, ink).
+;----------------------------------------------------------------
+text_mode_on:
+        JSR     cg_enter        ; bank A = video registers
+        LDA     #$02
+        STA     VRAM_TEXT+VREG_MULTI
+        STA     VRAM_TEXT+VREG_MIXED
+        LDA     #$01
+        STA     VRAM_TEXT+VREG_TEXT
+        STA     VRAM_TEXT+VREG_PAGE
+        JMP     cg_exit
+map_mode_on:
+        JSR     cg_enter
+        LDA     #$02
+        STA     VRAM_TEXT+VREG_TEXT
+        LDA     #$01
+        STA     VRAM_TEXT+VREG_MIXED
+        STA     VRAM_TEXT+VREG_MULTI
+        LDA     #$03            ; hide left column + top row, ink
+        STA     VRAM_TEXT+VREG_SCMASK
+        JMP     cg_exit
+
+;----------------------------------------------------------------
+; draw_frame - clear the screen for gameplay.  The map (rows 0-19),
+; HUD (rows 20-21) and messages (rows 22-23) are all repainted by
+; full_redraw and msg_redraw, so there is no static frame any more.
+;----------------------------------------------------------------
+draw_frame:
+        JMP     cls_vram
+
+;----------------------------------------------------------------
+; page2_show - clear text page 2 and show it in place of the game
+; screen (plain text mode, page 2): the shop and the help panel.
+; While it is up, locate and putc (so prmsg and displaynum too)
+; print to page 2 directly; the firmware only prints to page 1.
+; page2_hide - back to the map and HUD on page 1, which were never
+; touched, so nothing needs redrawing.
+;----------------------------------------------------------------
+page2_show:
+        JSR     vid_enter2
         LDA     #0
         STA     rowidx
 @row:
@@ -134,139 +237,217 @@ cls_vram:
         LDA     rowidx
         CMP     #SCRH
         BNE     @row
-        JMP     vid_exit
+        LDA     #1
+        STA     pg2
+        JSR     cg_enter        ; bank A = video registers
+        LDA     #$02
+        STA     VRAM_TEXT+VREG_MULTI
+        STA     VRAM_TEXT+VREG_MIXED
+        STA     VRAM_TEXT+VREG_PAGE     ; 2 = page 2
+        LDA     #$01
+        STA     VRAM_TEXT+VREG_TEXT
+        JMP     cg_exit
+page2_hide:
+        LDA     #0
+        STA     pg2
+        JSR     cg_enter
+        LDA     #$01
+        STA     VRAM_TEXT+VREG_PAGE     ; 1 = page 1
+        JMP     map_mode_on
 
 ;----------------------------------------------------------------
-; fillrow_vram - fill one row [colA..colB) with char/color.
-;   IN: tmp1=row, tmp2=start col, tmp3=char, colidx=color, cnt0=count
-;   MUST be inside vid_enter/vid_exit.
+; p2_box - paint all of text page 2 (shown or not): a stipple around
+; a gold double-framed box, divider rules across it, the inside in
+; C_SHOPBG.  X = the box's entry in p2_frames (x0, y0, x1, y1, then
+; up to four rule rows, 0 = none).                trashes A,X,Y
 ;----------------------------------------------------------------
-fillrow_vram:
-        LDA     tmp1
+P2F_SHOP        = 0
+P2F_HELP        = 8
+p2_box:
+        LDY     #0
+@cp:
+        LDA     p2_frames,X
+        STA     fr_x0,Y
+        INX
+        INY
+        CPY     #8
+        BNE     @cp
+        JSR     vid_enter2
+        STZ     rowidx
+@row:
+        LDA     rowidx
         JSR     rowbase
-        LDY     tmp2
-        LDX     cnt0
-@fl:
-        LDA     tmp3
+        LDY     #0
+@col:
+        JSR     p2_cell
         STA     (vptr),Y
-        LDA     colidx
+        TXA
         STA     (cptr),Y
         INY
-        DEX
-        BNE     @fl
-        RTS
+        CPY     #SCRW
+        BNE     @col
+        INC     rowidx
+        LDA     rowidx
+        CMP     #SCRH
+        BNE     @row
+        JMP     cg_exit
 
-;----------------------------------------------------------------
-; draw_frame - draw the static game UI: title bar, viewport frame,
-;              stat panel frame, and message area divider.
-;              Done once at game start (and after returning from
-;              full-screen menus).
-;----------------------------------------------------------------
-draw_frame:
-        JSR     cls_vram
-        JSR     vid_enter
-
-; --- top title bar (row 0) ---
-        LDA     #0
-        STA     tmp1
-        LDA     #0
-        STA     tmp2
+; p2_cell - the glyph (A) and color (X) of page 2 cell (Y, rowidx).
+; Keeps Y.
+p2_cell:
+        LDA     rowidx
+        CMP     fr_y0
+        BCC     @out
+        CMP     fr_y1
+        BEQ     @inrow
+        BCS     @out
+@inrow:
+        CPY     fr_x0
+        BCC     @out
+        BEQ     @left
+        CPY     fr_x1
+        BEQ     @right
+        BCS     @out
+        CMP     fr_y0           ; (A = rowidx) inside the columns
+        BEQ     @rule
+        CMP     fr_y1
+        BEQ     @rule
+        JSR     p2_isrule
+        BEQ     @rule
         LDA     #space
-        STA     tmp3
-        LDA     #C_TITLE
-        STA     colidx
-        LDA     #SCRW
-        STA     cnt0
-        JSR     fillrow_vram
-; centered title text written below via vid_exit path
-
-; --- viewport top/bottom horizontal borders ---
-; top border at row 0 already part of title; we frame the
-; viewport with vertical bars and a bottom rule at VPY0+VPH.
-; vertical left/right bars for viewport rows
-        LDX     #VPY0
-@vbar:
-        TXA
-        STA     tmp1
-        JSR     rowbase
-        LDY     #0              ; left edge col 0
-        LDA     #'|'
-        STA     (vptr),Y
-        LDA     #C_BORDER
-        STA     (cptr),Y
-        LDY     #(VPW+1)        ; right edge of viewport
-        LDA     #'|'
-        STA     (vptr),Y
-        LDA     #C_BORDER
-        STA     (cptr),Y
+        LDX     #C_SHOPBG
+        RTS
+@rule:
+        LDA     #HG_FR_H
+        BRA     @frame
+@out:
+        LDA     #HG_FILL
+        LDX     #C_P2BG
+        RTS
+@left:
+        LDA     rowidx
+        LDX     #0              ; corner, edge, join: column 0 of p2_edges
+        BRA     @edge
+@right:
+        LDA     rowidx
+        LDX     #1
+@edge:
+        CMP     fr_y0
+        BEQ     @pick           ; X+0: top corner
         INX
-        CPX     #(VPY0+VPH)
-        BNE     @vbar
+        INX
+        CMP     fr_y1
+        BEQ     @pick           ; X+2: bottom corner
+        INX
+        INX
+        JSR     p2_isrule
+        BEQ     @pick           ; X+4: a rule's join
+        INX
+        INX                     ; X+6: the plain edge
+@pick:
+        LDA     p2_edges,X
+@frame:
+        LDX     #C_FRAME
+        RTS
+p2_edges:                       ; left, right
+        .BYTE   HG_FR_TL, HG_FR_TR
+        .BYTE   HG_FR_BL, HG_FR_BR
+        .BYTE   HG_FR_ML, HG_FR_MR
+        .BYTE   HG_FR_V,  HG_FR_V
 
-; viewport bottom rule + message divider share row VPY0+VPH
-; (= MSGY0-1).  Draw it full-width.
-        LDA     #(VPY0+VPH)
-        STA     tmp1
-        LDA     #0
-        STA     tmp2
-        LDA     #'='
-        STA     tmp3
-        LDA     #C_BORDER
-        STA     colidx
-        LDA     #SCRW
-        STA     cnt0
-        JSR     fillrow_vram
+; p2_isrule - Z=1 if row A is one of the box's rules.  Keeps A,X,Y.
+p2_isrule:
+        CMP     fr_rule
+        BEQ     @y
+        CMP     fr_rule+1
+        BEQ     @y
+        CMP     fr_rule+2
+        BEQ     @y
+        CMP     fr_rule+3
+@y:
+        RTS
 
-; panel header row (row 1) background highlight
-        LDA     #1
-        STA     tmp1
-        LDA     #(VPW+2)
-        STA     tmp2
-        LDA     #space
-        STA     tmp3
-        LDA     #C_PANELHDR
-        STA     colidx
-        LDA     #(SCRW-(VPW+2))
-        STA     cnt0
-        JSR     fillrow_vram
+p2_frames:
+        .BYTE   SHOP_X0, SHOP_Y0, SHOP_X1, SHOP_Y1, SHOP_Y0+2, SHOP_Y0+11, SHOP_Y0+16, 0
+        .BYTE   HELP_X0, HELP_Y0, HELP_X1, HELP_Y1, HELP_Y0+2, HELP_Y0+8, HELP_Y0+13, HELP_Y0+16
 
-        JSR     vid_exit
-
-; write the title bar + panel header text via firmware
-        LDX     #30
-        LDY     #0
-        JSR     locate
-        LDA     #C_TITLE
-        STA     CURCOLOR
-        PRINTMSG titlebar
-
-        LDX     #(VPW+4)
-        LDY     #1
-        JSR     locate
-        LDA     #C_PANELHDR
-        STA     CURCOLOR
-        PRINTMSG panelhdr
+;----------------------------------------------------------------
+; vid_enter2 - task 1 bank A = text page 2 ($A000 glyphs, $A800
+; colors, the same layout as page 1), task 1 active.  Leave with
+; cg_exit.                                    trashes A,X,Y
+;----------------------------------------------------------------
+vid_enter2:
+        LDA     #$01
+        LDX     #$0A
+        LDY     #VIDTEXT2_PAGE
+        JSR     SETPAGE
+        LDA     #$01
+        STA     PC6502_ACT_TASK
         RTS
 
 ;----------------------------------------------------------------
-; locate - position the firmware text cursor.  X=col, Y=row.
+; locate - position the text cursor.  X=col, Y=row.
 ;----------------------------------------------------------------
 locate:
+        LDA     pg2
+        BNE     @p2
         FARCALL FC_LOCATE
+        RTS
+@p2:
+        STX     p2col
+        STY     p2row
         RTS
 
 ;----------------------------------------------------------------
-; putc - output one char via firmware (A=char), honoring CURCOLOR.
+; putc - output one char (A=char) in CURCOLOR: through the firmware,
+; or straight into text page 2 while it is up.  Keeps X,Y.
 ;        (Cannot use the FARCALL macro - it would clobber the char
 ;         in A.  Set farfunct, then restore A before the call.)
 ;----------------------------------------------------------------
 putc:
         PHA
+        LDA     pg2
+        BNE     @p2
         LDA     #FC_CHROUT
         STA     farfunct
         PLA
         JSR     DO_FARCALL
         RTS
+@p2:
+        PHX
+        PHY
+        LDA     p2row           ; cell = row*80 + col
+        ASL     A
+        TAX
+        LDA     row80,X
+        CLC
+        ADC     p2col
+        STA     @t+1
+        STA     @c+1
+        LDA     row80+1,X
+        ADC     #>VRAM_TEXT
+        STA     @t+2
+        ADC     #>(VRAM_COLOR-VRAM_TEXT)        ; C=0: no overflow
+        STA     @c+2
+        JSR     vid_enter2
+        TSX
+        LDA     $0103,X         ; the character (pushed first)
+@t:
+        STA     $FFFF
+        LDA     CURCOLOR
+@c:
+        STA     $FFFF
+        JSR     cg_exit
+        INC     p2col
+        PLY
+        PLX
+        PLA
+        RTS
+
+row80:                          ; row * 80 for each screen row
+        .REPEAT SCRH, I
+        .WORD   I*SCRW
+        .ENDREP
 
 ;----------------------------------------------------------------
 ; prmsg - print a 0-terminated string via firmware chrout.
@@ -288,313 +469,84 @@ prmsg:
         RTS
 
 ;----------------------------------------------------------------
-; putxy - position cursor (X=col,Y=row), set color (A=color),
-;         then print string at strp.  Helper for panel fields.
-;   IN: tmp2=col, tmp1=row, colidx=color, strp=string ptr
+; terrain_mt - metatile for tile tgttile at (tgtx,tgty).  Indoors:
+; the place's row of interior_tile_mt (style = town_id in a town,
+; else loc).  Outdoors: the tile itself or, on half the cells
+; (position hash), its variant.
+;   OUT: A = metatile.  Trashes X, tmp1.
 ;----------------------------------------------------------------
-putxy:
-        LDX     tmp2
-        LDY     tmp1
-        JSR     locate
-        LDA     colidx
-        STA     CURCOLOR
-        LDA     strp
-        LDY     strp+1
-        JSR     prmsg
-        RTS
-
-;----------------------------------------------------------------
-; clear_panel_value - blank a panel field area before redraw.
-;   IN: X=col, Y=row, A=width
-;----------------------------------------------------------------
-clear_panel_value:
-        STA     cnt1            ; width
-        JSR     locate
-        LDA     #C_PANEL
-        STA     CURCOLOR
-@cpv:
-        LDA     #space
-        JSR     putc
-        DEC     cnt1
-        BNE     @cpv
-        RTS
-
-;----------------------------------------------------------------
-; render_view - draw the scrolling map viewport centered on the
-; player. Each world tile is a 2x2 character-cell metatile.
-;
-;   uses: px,py (player world coords), loc (active map)
-;   The top-left WORLD cell shown is (px-VPCX, py-VPCY).
-;----------------------------------------------------------------
-render_view:
-        JSR     vid_enter
-; world-tile row = 0..VPTH-1
-        LDA     #0
-        STA     rowidx
-@vrow:
-; world y for this row = py - VPCY + rowidx
-        SEC
-        LDA     py
-        SBC     #VPCY
-        CLC
-        ADC     rowidx
-        STA     tgty
-; world-tile column loop
-        LDA     #0
-        STA     colidx
-@vcol:
-; world x = px - VPCX + colidx
-        SEC
-        LDA     px
-        SBC     #VPCX
-        CLC
-        ADC     colidx
-        STA     tgtx
-; fetch tile (returns tgttile)
-        JSR     tileat
-; metatile base glyph = MG_TERRAIN_BASE + tile_code*4
-        LDA     tgttile
+        .assert LOC_WORLD = 0, error, "terrain_mt tests loc with BEQ"
+        .assert TOWN_EASTMERE = 0 && TOWN_VALEHAVEN = 1, error, "town styles are 0-1"
+        .assert LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4, error, "interior styles 2-4 are loc"
+        .assert INT_STYLES*17 <= 256, error, "interior_tile_mt is indexed by X"
+terrain_mt:
+        LDX     tgttile
+        LDA     loc
+        BEQ     @outside
+        CMP     #LOC_TOWN
+        BNE     @style          ; dungeon, castle, shrine: style = loc
+        LDA     town_id
+@style:
+        STA     tmp1            ; X = style*17 + tile
         ASL     A
         ASL     A
+        ASL     A
+        ASL     A               ; style <= 4: C=0 after
+        ADC     tmp1
+        STA     tmp1
+        TXA
         CLC
-        ADC     #MG_TERRAIN_BASE
-        STA     cnt0
-        LDX     tgttile
-        JSR     render_tile_color
-        STA     cnt1
-        LDX     tgttile
-; pick an alternate art variant for some cells so large regions of
-; one terrain don't show an obvious repeating grid. Variants are
-; position-stable so the map does not crawl during movement.
+        ADC     tmp1
+        TAX
+        LDA     interior_tile_mt,X
+        RTS
+@outside:
         LDA     tile_variant,X
-        BEQ     @novar          ; this terrain has no variant
+        BEQ     @base           ; this terrain has no variant
+        PHA
         LDA     tgtx
         EOR     tgty
         AND     #$01
-        BEQ     @novar          ; hash says keep the base art
-        LDA     tile_variant,X  ; swap in the variant metatile base
-        STA     cnt0
-@novar:
-; screen column = VPX0 + colidx*2
-        LDA     colidx
-        ASL     A
-        CLC
-        ADC     #VPX0
-        STA     tmp2
-; screen row = VPY0 + rowidx*2
-        LDA     rowidx
-        ASL     A
-        CLC
-        ADC     #VPY0
-        STA     tmp3
-        JSR     blit_metatile_vram
-; next column
-        INC     colidx
-        LDA     colidx
-        CMP     #VPTW
-        BNE     @vcol
-; next row
-        INC     rowidx
-        LDA     rowidx
-        CMP     #VPTH
-        BNE     @vrow
-
-; --- overlay monsters that fall within the viewport ---
-        JSR     draw_monsters_vram
-
-; --- overlay the dragon's warned fire lane ---
-        JSR     draw_dragon_telegraph_vram
-
-; --- overlay fixed location characters ---
-        JSR     draw_castle_ruler_vram
-
-; --- overlay the player at the fixed center metatile ---
-        LDA     #MG_PLAYER
-        STA     cnt0
-        LDA     #C_PLAYER
-        STA     cnt1
-        LDA     #(VPX0+(VPCX*2))
-        STA     tmp2
-        LDA     #(VPY0+(VPCY*2))
-        STA     tmp3
-        JSR     blit_entity_vram
-
-        JMP     vid_exit
-
-;----------------------------------------------------------------
-; render_tile_color - choose the visible color for tile X.
-;   IN: X=tile code
-;  OUT: A=color byte
-;----------------------------------------------------------------
-render_tile_color:
-        LDA     loc
-        CMP     #LOC_TOWN
-        BNE     @base
-        LDA     town_id
-        CMP     #TOWN_VALEHAVEN
-        BEQ     @vale
-        LDA     eastmere_tile_color,X
+        BEQ     @basep          ; hash keeps the base art
+        PLA
         RTS
-@vale:
-        LDA     valehaven_tile_color,X
-        RTS
+@basep:
+        PLA
 @base:
-        LDA     tile_color,X
+        TXA                     ; terrain code = its metatile
         RTS
 
 ;----------------------------------------------------------------
-; draw_castle_ruler_vram - draw the ruler over the audience-room
-; throne using the player silhouette in royal colors.
+; blit_mt - draw terrain metatile X with its top-left cell at column
+; Y of the row set up by rowbase (the second row is Y+80).
+;   MUST be called inside vid_enter/vid_exit.  Trashes A,Y.
 ;----------------------------------------------------------------
-draw_castle_ruler_vram:
-        LDA     loc
-        CMP     #LOC_CASTLE
-        BNE     @done
-        LDA     #CASTLE_RULER_X
-        STA     tgtx
-        LDA     #CASTLE_RULER_Y
-        STA     tgty
-        LDA     #MG_PLAYER
-        STA     cnt0
-        LDA     #COLOR(CO_BRYELLOW,CO_RED)
-        STA     cnt1
-        JMP     plot_view_cell
-@done:
-        RTS
-
-;----------------------------------------------------------------
-; blit_metatile_vram - draw a 2x2 terrain metatile with one color.
-;   IN: cnt0=base glyph, cnt1=color, tmp2=screen col, tmp3=screen row
-;   MUST be called inside vid_enter/vid_exit.
-;----------------------------------------------------------------
-blit_metatile_vram:
-        LDA     tmp3
-        JSR     rowbase
-        LDY     tmp2
-        LDA     cnt0
+        .MACRO  MTCELL k
+        LDA     mt_data+(k)*MT_MAX,X
         STA     (vptr),Y
-        LDA     cnt1
+        LDA     mt_data+(8+k)*MT_MAX,X
         STA     (cptr),Y
+        LDA     mt_data+(16+k)*MT_MAX,X
+        STA     (c2ptr),Y
+        .ENDMACRO
+
+blit_mt:
+        MTCELL  0
         INY
-        LDA     cnt0
-        CLC
-        ADC     #1
-        STA     (vptr),Y
-        LDA     cnt1
-        STA     (cptr),Y
-
-        LDA     tmp3
-        CLC
-        ADC     #1
-        JSR     rowbase
-        LDY     tmp2
-        LDA     cnt0
-        CLC
-        ADC     #2
-        STA     (vptr),Y
-        LDA     cnt1
-        STA     (cptr),Y
+        MTCELL  1
         INY
-        LDA     cnt0
-        CLC
-        ADC     #3
-        STA     (vptr),Y
-        LDA     cnt1
-        STA     (cptr),Y
-        RTS
-
-;----------------------------------------------------------------
-; blit_entity_vram - overlay a 2x2 entity metatile while preserving
-; each terrain cell's background color.
-;   IN: cnt0=base glyph, cnt1=entity color, tmp2=screen col,
-;       tmp3=screen row
-;   MUST be called inside vid_enter/vid_exit.
-;----------------------------------------------------------------
-blit_entity_vram:
-        LDA     tmp3
-        JSR     rowbase
-        LDY     tmp2
-        LDA     cnt0
-        STA     (vptr),Y
-        JSR     entity_color_at_y
+        MTCELL  2
         INY
-        LDA     cnt0
+        MTCELL  3
+        TYA
         CLC
-        ADC     #1
-        STA     (vptr),Y
-        JSR     entity_color_at_y
-
-        LDA     tmp3
-        CLC
-        ADC     #1
-        JSR     rowbase
-        LDY     tmp2
-        LDA     cnt0
-        CLC
-        ADC     #2
-        STA     (vptr),Y
-        JSR     entity_color_at_y
+        ADC     #SCRW-3
+        TAY
+        MTCELL  4
         INY
-        LDA     cnt0
-        CLC
-        ADC     #3
-        STA     (vptr),Y
-        JSR     entity_color_at_y
+        MTCELL  5
+        INY
+        MTCELL  6
+        INY
+        MTCELL  7
         RTS
-
-; preserve background nibble at the current cptr,Y; apply cnt1 foreground
-entity_color_at_y:
-        LDA     (cptr),Y
-        AND     #$F0
-        STA     tmp0
-        LDA     cnt1
-        AND     #$0F
-        ORA     tmp0
-        STA     (cptr),Y
-        RTS
-
-;----------------------------------------------------------------
-; plot_view_cell - overlay an entity metatile at WORLD coords
-; (tgtx,tgty) if it is visible.
-;   IN: tgtx,tgty=world coords, cnt0=base glyph, cnt1=color
-;   MUST be called inside vid_enter/vid_exit.
-;----------------------------------------------------------------
-plot_view_cell:
-; viewport tile column = tgtx - px + VPCX
-        SEC
-        LDA     tgtx
-        SBC     px
-        CLC
-        ADC     #VPCX
-; must be 0..VPTW-1
-        BMI     @no             ; (signed underflow check via N flag)
-        CMP     #VPTW
-        BCS     @no
-        ASL     A
-        CLC
-        ADC     #VPX0
-        STA     tmp2            ; screen column
-; viewport tile row = tgty - py + VPCY
-        SEC
-        LDA     tgty
-        SBC     py
-        CLC
-        ADC     #VPCY
-        BMI     @no
-        CMP     #VPTH
-        BCS     @no
-        ASL     A
-        CLC
-        ADC     #VPY0
-        STA     tmp3            ; screen row
-        JMP     blit_entity_vram
-@no:
-        RTS
-
-;----------------------------------------------------------------
-; Static UI strings
-;----------------------------------------------------------------
-titlebar:
-        .BYTE   "= W Y R M H O L D =",0
-panelhdr:
-        .BYTE   "ADVENTURER",0

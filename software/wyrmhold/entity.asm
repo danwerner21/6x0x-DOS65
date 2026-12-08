@@ -1,5 +1,5 @@
 ;______________________________________________________________________________
-;  entity.asm - monsters: table, spawning, simple AI, rendering
+;  entity.asm - monsters: table, spawning, simple AI
 ;
 ;  Parallel arrays of MAXMON slots.  A slot with mon_type == M_NONE
 ;  is empty.  Monsters live on the currently active map (overworld
@@ -8,31 +8,22 @@
 
 ;----------------------------------------------------------------
 ; Per-monster-type stat tables (indexed by M_* id)
-;   mtype_glyph : 2x2 metatile base glyph
-;   mtype_color : color cell
+;   mtype_spr   : sprite pattern, frame 1 (SP_*, art/sprites.txt);
+;                 frame 2 is the next pattern
 ;   mtype_hp    : starting HP
 ;   mtype_atk   : attack dice sides (damage 1..atk)
 ;   mtype_xp    : XP awarded on kill
 ;   mtype_gold  : gold dropped (max; rolled 0..gold)
 ;----------------------------------------------------------------
-mtype_glyph:
-        .BYTE   ' '             ; 0 none
-        .BYTE   MG_ORC          ; 1 orc
-        .BYTE   MG_SNAKE        ; 2 snake
-        .BYTE   MG_SKELETON     ; 3 skeleton
-        .BYTE   MG_THIEF        ; 4 thief
-        .BYTE   MG_TROLL        ; 5 troll
-        .BYTE   MG_BOSS         ; 6 boss (dragon)
-        .BYTE   MG_WARDEN       ; 7 Wyrm Warden
-mtype_color:
-        .BYTE   C_MONST         ; 0
-        .BYTE   COLOR(CO_BRRED, CO_BLACK); orc
-        .BYTE   COLOR(CO_BRYELLOW,CO_BLACK); snake
-        .BYTE   COLOR(CO_BRWHITE,CO_BLACK); skeleton
-        .BYTE   COLOR(CO_VIOLET,CO_BLACK); thief
-        .BYTE   COLOR(CO_BRTURQ,CO_BLACK); troll
-        .BYTE   C_BOSS          ; boss
-        .BYTE   COLOR(CO_BRPURPLE,CO_BLACK); Wyrm Warden
+mtype_spr:
+        .BYTE   SP_ORC          ; 0 none (never drawn)
+        .BYTE   SP_ORC          ; 1 orc
+        .BYTE   SP_SNAKE        ; 2 snake
+        .BYTE   SP_SKELETON     ; 3 skeleton
+        .BYTE   SP_THIEF        ; 4 thief
+        .BYTE   SP_TROLL        ; 5 troll
+        .BYTE   SP_DRAGON_TL    ; 6 boss (dragon: 2x2, sprites.asm dragon_place)
+        .BYTE   SP_WARDEN       ; 7 Wyrm Warden
 mtype_hp:
         .BYTE   0, 6, 4, 8, 5, 14, 40, 24
 mtype_atk:
@@ -373,78 +364,6 @@ spawn_shrine_monsters:
         RTS
 
 ;----------------------------------------------------------------
-; draw_monsters_vram - overlay all visible monsters in the viewport.
-; Called by render_view while video is paged in.
-;----------------------------------------------------------------
-draw_monsters_vram:
-        LDX     #0
-        STX     monidx
-@dm:
-        LDX     monidx
-        LDA     mon_type,X
-        CMP     #M_NONE
-        BEQ     @next
-; set world coords + glyph/color, then plot if visible
-        LDA     mon_x,X
-        STA     tgtx
-        LDA     mon_y,X
-        STA     tgty
-        LDY     mon_type,X
-        LDA     mtype_glyph,Y
-        STA     cnt0            ; glyph (cnt0/cnt1 survive rowbase)
-        LDA     mtype_color,Y
-        STA     cnt1            ; color
-        JSR     plot_view_cell
-@next:
-        INC     monidx
-        LDA     monidx
-        CMP     #MAXMON
-        BNE     @dm
-        RTS
-
-;----------------------------------------------------------------
-; draw_dragon_telegraph_vram - overlay the warned fire lane while
-; the dragon is preparing a breath attack.
-; Called by render_view while video is paged in.
-;----------------------------------------------------------------
-draw_dragon_telegraph_vram:
-        LDA     loc
-        CMP     #LOC_DUNG
-        BNE     @done
-        LDA     boss_breath_dir
-        BEQ     @done
-; find the live dragon
-        LDX     #0
-@find:
-        LDA     mon_type,X
-        CMP     #M_BOSS
-        BEQ     @found
-        INX
-        CPX     #MAXMON
-        BNE     @find
-        RTS
-@found:
-        LDA     mon_x,X
-        STA     tgtx
-        LDA     mon_y,X
-        STA     tgty
-@lane:
-        JSR     dragon_advance_target
-        JSR     tileat
-        LDX     tgttile
-        LDA     tile_prop,X
-        AND     #P_PASS
-        BEQ     @done
-        LDA     #MG_BREATH
-        STA     cnt0
-        LDA     #C_BREATH
-        STA     cnt1
-        JSR     plot_view_cell
-        JMP     @lane
-@done:
-        RTS
-
-;----------------------------------------------------------------
 ; mon_act - move/attack for every monster (called once per turn).
 ; Monsters in LOC_TOWN never act (towns are safe).
 ;   A monster adjacent to the player attacks; otherwise it steps
@@ -456,7 +375,7 @@ mon_act:
         LDA     loc
         CMP     #LOC_TOWN
         BNE     :+
-        RTS                     ; safe in town
+        JMP     folk_act        ; safe in town: only the people move
 :
         LDX     #0
         STX     monidx

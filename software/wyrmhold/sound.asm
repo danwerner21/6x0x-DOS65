@@ -1,5 +1,5 @@
 ;______________________________________________________________________________
-;  sound.asm - AY-3-8910 PSG sound effects and cooperative music player
+;  sound.asm - AY-3-8910 PSG: frame-ticked music and effects, joystick
 ;
 ;  PSG access ported from software/dbasic/ay38910.asm (PPI at $E230).
 ;  psgwr: A=register, Y=value        psgrd: A=register -> Y=value
@@ -32,7 +32,7 @@ psg_init:
         LDA     #$00
         STA     ppiPortB
         JSR     clrpsg
-        RTS
+        JMP     snd_stop        ; the driver starts silent
 
 ;----------------------------------------------------------------
 ; clrpsg - zero all 16 registers, then disable all channels
@@ -48,24 +48,6 @@ clrpsg:
         BNE     @cp1
         LDA     #07
         LDY     #%00111111      ; all tone + noise disabled
-        JSR     psgwr
-        RTS
-
-;----------------------------------------------------------------
-; psg_silence - silence all three channels (volumes -> 0)
-;----------------------------------------------------------------
-psg_silence:
-        LDA     #8
-        LDY     #0
-        JSR     psgwr
-        LDA     #9
-        LDY     #0
-        JSR     psgwr
-        LDA     #10
-        LDY     #0
-        JSR     psgwr
-        LDA     #07
-        LDY     #%00111111
         JSR     psgwr
         RTS
 
@@ -120,804 +102,958 @@ psgrd:
         STA     ppiPortC
         RTS
 
-;----------------------------------------------------------------
-; tone_on - start a tone on channel A.
-;   ptr (16-bit) = 12-bit tone period (lo in ptr, hi in ptr+1)
-;   tmp0         = volume (0-15)
-;----------------------------------------------------------------
-tone_on:
-        LDA     #0              ; ch A period low
-        LDY     ptr
-        JSR     psgwr
-        LDA     #1              ; ch A period high
-        LDY     ptr+1
-        JSR     psgwr
-        LDA     #07             ; mixer: enable tone A only
-        LDY     #%00111110
-        JSR     psgwr
-        LDA     #8              ; ch A volume
-        LDY     tmp0
-        JSR     psgwr
-        RTS
+;==============================================================================
+; The sound driver (AV_OVERHAUL.md section 10).  snd_tick runs once per
+; 60 Hz frame, from frame_wait, so anything that waits a frame (the idle
+; loop, glides, effects, getkey_block) keeps the sound going and nothing
+; blocks for a sound any more.
+;
+;   Music: up to three voices (channel A right, B centre, C left), each a
+;   list of (note, length) byte pairs: note 0 = rest, 1-60 = C2-B6
+;   (note_lo/hi below), $FF = loop to the start, $FE = the end (a
+;   jingle).  Length is in units of mu_spd frames.  A song is: speed,
+;   then for A, B, C a volume byte (bit 4 = AY envelope) and the
+;   track's offset from the song's start (0 = voice off).  The region
+;   songs and jingles come from art/music.txt via WYRMHOLD.GFX: the
+;   jingles are copied into RAM once (mus_init), a region's song into
+;   mus_sbuf when the place changes (mus_region).  A jingle stops the
+;   song; when it ends the region's song starts again.
+;
+;   Effects: one at a time (one more waits its turn), a list of 4-byte
+;   steps: frames, control (volume 0-15, +$80 = noise instead of tone),
+;   period low, period high (noise: low = noise period), ended by a 0.
+;   An effect takes channel A, C or both (centre) from the music; effects
+;   caused by a monster play on its side of the hero (snd_at_mon).
+;
+; The PSG clock is a 2 MHz oscillator: tone period = 2000000 / (16 * Hz).
+;==============================================================================
+PSG_CLOCK       = 2000000
+snd_p           = $37           ; zero page: the driver's own pointer (2)
+SX_A            = $01           ; effect channel bits (mixer tone bits)
+SX_C            = $04
+SX_BOTH         = SX_A|SX_C
+ENV_DECAY       = %00000000     ; envelope shape: single decay
+ENV_PERIOD      = $1800         ; envelope length (plucked lead)
 
 ;----------------------------------------------------------------
-; busywait - crude delay.  X = outer count.
+; snd_stop - silence everything and forget the song and effects.
+; psg_silence - the same (old name).                trashes A,X,Y
 ;----------------------------------------------------------------
-busywait:
-@bw0:
-        LDY     #0
-@bw1:
-        LDA     #0
-@bw2:
+psg_silence:
+snd_stop:
+        STZ     mu_jing
+        STZ     mu_on
+        STZ     mu_on+1
+        STZ     mu_on+2
+        STZ     sx_cnt
+        STZ     sx_q
+        LDA     #SX_BOTH
+        STA     sx_side
+        LDX     #2
+@v:
+        TXA
         CLC
-        ADC     #1
-        CMP     #40
-        BNE     @bw2
-        INY
-        BNE     @bw1
-        DEX
-        BNE     @bw0
-        RTS
-
-;----------------------------------------------------------------
-; mus_finewait - a short, fine-grained delay for tempo trimming.
-; Spins MUS_FINEDELAY outer times, 256 inner each.  Much smaller
-; than one busywait pass, so it gives sub-step tempo control.
-;----------------------------------------------------------------
-mus_finewait:
-        LDX     #MUS_FINEDELAY
-        BEQ     @done
-@fw0:
+        ADC     #8
         LDY     #0
-@fw1:
-        INY
-        BNE     @fw1
+        JSR     psgwr
         DEX
-        BNE     @fw0
-@done:
-        RTS
+        BPL     @v
+        LDA     #%00111111      ; all off; bits 6-7 = 0 (joystick inputs)
+        STA     mix
+        TAY
+        LDA     #7
+        JMP     psgwr
 
 ;----------------------------------------------------------------
-; SFX helpers.  Each plays a short, self-contained sound and
-; silences the PSG afterwards.  All preserve nothing - callers
-; must save anything they need.
+; mu_play - start song A/Y (lo/hi).                  trashes A,X,Y
 ;----------------------------------------------------------------
-
-; sfx_move - very short low blip
-sfx_move:
-        SETW16  ptr, $0240
-        LDA     #6
-        STA     tmp0
-        JSR     tone_on
-        LDX     #2
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_guard - short steady brace tone
-sfx_guard:
-        SETW16  ptr, $0200
-        LDA     #8
-        STA     tmp0
-        JSR     tone_on
-        LDX     #3
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_guard_hit - clipped impact when a guarded blow lands
-sfx_guard_hit:
-        SETW16  ptr, $0180
-        LDA     #7
-        STA     tmp0
-        JSR     tone_on
-        LDX     #1
-        JSR     busywait
-        LDA     #6
-        LDY     #14
-        JSR     psgwr
-        LDA     #7
-        LDY     #%00110111
-        JSR     psgwr
-        LDA     #8
-        LDY     #5
-        JSR     psgwr
-        LDX     #1
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_talk - soft two-note prompt for town guidance
-sfx_talk:
-        SETW16  ptr, $0300
-        LDA     #5
-        STA     tmp0
-        JSR     tone_on
-        LDX     #1
-        JSR     busywait
-        SETW16  ptr, $0280
-        LDA     #5
-        STA     tmp0
-        JSR     tone_on
-        LDX     #1
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_ford - short splash for the reed ford shortcut
-sfx_ford:
-        LDA     #6
-        LDY     #12
-        JSR     psgwr
-        LDA     #7
-        LDY     #%00110111
-        JSR     psgwr
-        LDA     #8
-        LDY     #8
-        JSR     psgwr
-        LDX     #2
-        JSR     busywait
-        SETW16  ptr, $0260
-        LDA     #5
-        STA     tmp0
-        JSR     tone_on
-        LDX     #1
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_steal - quick sly dip for thief theft
-sfx_steal:
-        SETW16  ptr, $0180
-        LDA     #6
-        STA     tmp0
-        JSR     tone_on
-        LDX     #1
-        JSR     busywait
-        SETW16  ptr, $0240
-        LDA     #5
-        STA     tmp0
-        JSR     tone_on
-        LDX     #1
-        JSR     busywait
-        LDA     #6
-        LDY     #18
-        JSR     psgwr
-        LDA     #7
-        LDY     #%00110111
-        JSR     psgwr
-        LDA     #8
-        LDY     #7
-        JSR     psgwr
-        LDX     #1
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_regen - low rising pulse for troll regeneration
-sfx_regen:
-        SETW16  ptr, $0300
-        LDA     #7
-        STA     tmp0
-        JSR     tone_on
-        LDX     #1
-        JSR     busywait
-        SETW16  ptr, $0280
-        LDA     #8
-        STA     tmp0
-        JSR     tone_on
-        LDX     #1
-        JSR     busywait
-        SETW16  ptr, $0200
-        LDA     #9
-        STA     tmp0
-        JSR     tone_on
-        LDX     #1
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_wake - dry rattle for skeleton waking
-sfx_wake:
-        LDA     #6
-        LDY     #10
-        JSR     psgwr
-        LDA     #7
-        LDY     #%00110111
-        JSR     psgwr
-        LDA     #8
-        LDY     #7
-        JSR     psgwr
-        LDX     #1
-        JSR     busywait
-        SETW16  ptr, $01C0
-        LDA     #6
-        STA     tmp0
-        JSR     tone_on
-        LDX     #1
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_blocked - low buzz (use noise)
-sfx_blocked:
-        LDA     #6              ; noise period
-        LDY     #20
-        JSR     psgwr
-        LDA     #07             ; enable noise A
-        LDY     #%00110111
-        JSR     psgwr
-        LDA     #8
-        LDY     #10
-        JSR     psgwr
-        LDX     #3
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_hit - quick high zap
-sfx_hit:
-        SETW16  ptr, $00C0
-        LDA     #12
-        STA     tmp0
-        JSR     tone_on
-        LDX     #2
-        JSR     busywait
-        SETW16  ptr, $0140
-        LDA     #10
-        STA     tmp0
-        JSR     tone_on
-        LDX     #2
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_hurt - low impact when the player takes melee damage
-sfx_hurt:
-        SETW16  ptr, $0280
-        LDA     #11
-        STA     tmp0
-        JSR     tone_on
-        LDX     #3
-        JSR     busywait
-        LDA     #6
-        LDY     #14
-        JSR     psgwr
-        LDA     #7
-        LDY     #%00110111
-        JSR     psgwr
-        LDA     #8
-        LDY     #8
-        JSR     psgwr
-        LDX     #2
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_critical - bright double strike
-sfx_critical:
-        SETW16  ptr, $0080
-        LDA     #15
-        STA     tmp0
-        JSR     tone_on
-        LDX     #2
-        JSR     busywait
-        SETW16  ptr, $0050
-        JSR     tone_on
-        LDX     #3
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_poison - short, uneasy descending hiss
-sfx_poison:
-        LDA     #6
-        LDY     #8
-        JSR     psgwr
-        LDA     #7
-        LDY     #%00110111
-        JSR     psgwr
-        LDA     #8
-        LDY     #9
-        JSR     psgwr
-        LDX     #3
-        JSR     busywait
-        LDA     #6
-        LDY     #18
-        JSR     psgwr
-        LDX     #2
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_breath_warn - rising intake before the dragon breathes
-sfx_breath_warn:
-        SETW16  ptr, $0320
-        LDA     #9
-        STA     tmp0
-        JSR     tone_on
-        LDX     #2
-        JSR     busywait
-        SETW16  ptr, $0220
-        LDA     #12
-        STA     tmp0
-        JSR     tone_on
-        LDX     #3
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_breath - forceful noise burst for dragon fire
-sfx_breath:
-        LDA     #6
-        LDY     #3
-        JSR     psgwr
-        LDA     #7
-        LDY     #%00110111
-        JSR     psgwr
-        LDA     #8
-        LDY     #15
-        JSR     psgwr
-        LDX     #5
-        JSR     busywait
-        LDA     #6
-        LDY     #10
-        JSR     psgwr
-        LDA     #8
-        LDY     #11
-        JSR     psgwr
-        LDX     #4
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_killed - falling tone + noise
-sfx_killed:
-        LDA     #6
-        LDY     #16
-        JSR     psgwr
-        LDA     #07
-        LDY     #%00110111
-        JSR     psgwr
-        LDA     #8
-        LDY     #13
-        JSR     psgwr
-        LDX     #5
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_treasure - bright rising arpeggio
-sfx_treasure:
-        SETW16  ptr, $0150
-        LDA     #13
-        STA     tmp0
-        JSR     tone_on
-        LDX     #2
-        JSR     busywait
-        SETW16  ptr, $00FC
-        JSR     tone_on
-        LDX     #2
-        JSR     busywait
-        SETW16  ptr, $00A8
-        JSR     tone_on
-        LDX     #3
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_levelup - three ascending happy notes
-sfx_levelup:
-        SETW16  ptr, $00FC
-        LDA     #14
-        STA     tmp0
-        JSR     tone_on
-        LDX     #3
-        JSR     busywait
-        SETW16  ptr, $00C8
-        JSR     tone_on
-        LDX     #3
-        JSR     busywait
-        SETW16  ptr, $00A8
-        JSR     tone_on
-        LDX     #4
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_door - short two-tone chime
-sfx_door:
-        SETW16  ptr, $0180
-        LDA     #11
-        STA     tmp0
-        JSR     tone_on
-        LDX     #2
-        JSR     busywait
-        SETW16  ptr, $0120
-        JSR     tone_on
-        LDX     #3
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_lose - long descending sad tone
-sfx_lose:
-        SETW16  ptr, $0120
-        LDA     #13
-        STA     tmp0
-        JSR     tone_on
-        LDX     #6
-        JSR     busywait
-        SETW16  ptr, $01C0
-        JSR     tone_on
-        LDX     #6
-        JSR     busywait
-        SETW16  ptr, $0280
-        JSR     tone_on
-        LDX     #10
-        JSR     busywait
-        JMP     psg_silence
-
-; sfx_win - triumphant fanfare
-sfx_win:
-        SETW16  ptr, $00FC
-        LDA     #15
-        STA     tmp0
-        JSR     tone_on
-        LDX     #4
-        JSR     busywait
-        SETW16  ptr, $00C8
-        JSR     tone_on
-        LDX     #4
-        JSR     busywait
-        SETW16  ptr, $00A8
-        JSR     tone_on
-        LDX     #4
-        JSR     busywait
-        SETW16  ptr, $007E
-        JSR     tone_on
-        LDX     #12
-        JSR     busywait
-        JMP     psg_silence
-
-;==============================================================================
-;  Cooperative 3-channel title music player with hardware envelope.
-;
-;  Three independent voice tracks play simultaneously:
-;     channel A = lead melody   (uses the AY envelope generator so each
-;                                note has a soft attack/decay shape)
-;     channel B = counter/harmony (fixed mid volume)
-;     channel C = bass line       (fixed mid volume)
-;
-;  Each track is a list of events: (note, duration) byte pairs.
-;     note 0      = rest (silence this channel for the duration)
-;     note 1..47  = index into note_lo/note_hi period tables
-;     note $FF    = end marker -> loop the track from its start
-;     duration    = number of music ticks to hold (1..254)
-;
-;  music_tick is called once per title spin-loop iteration.  It paces
-;  itself with a short delay, then advances all three voices.
-;==============================================================================
-
-; Tempo: each music tick waits busywait(1) plus an extra fine spin of
-; MUS_FINEDELAY * 256 loops.  delay=1 alone (FINE=0) was a little fast;
-; FINE=128 is about 1.5x slower.  Raise/lower MUS_FINEDELAY to taste.
-MUS_TICKDELAY   = 1             ; busywait outer count per music tick
-MUS_FINEDELAY   = 70            ; extra fine delay (0..255), tempo trim
-
-; envelope shape values (reg 13)
-ENV_DECAY       = %00000000     ; \____  single decay then off (plucky)
-ENV_RAMP        = %00001000     ; \\\\   repeating saw (sustained pulse)
-ENV_PERIOD      = $1800         ; 16-bit envelope period (attack/decay len)
-MUS_VOL_B       = 8             ; harmony volume (gentle, under the lead)
-MUS_VOL_C       = 13            ; bass volume (strong, so it is audible)
-
-;----------------------------------------------------------------
-; music_start - reset all three voice cursors and program the AY
-; for music: all three tone channels enabled, envelope set up for
-; the lead.
-;----------------------------------------------------------------
-music_start:
-; voice cursors -> track starts
-        SETW16  mvA_ptr, trackA
-        SETW16  mvB_ptr, trackB
-        SETW16  mvC_ptr, trackC
-; all hold-counters = 0 so every voice fetches on the first tick.
-; (must load #0 fresh each time - SETW16 above left A non-zero,
-;  which is why B/C previously got garbage counts and went silent)
-        LDA     #0
-        STA     mvA_cnt
-        STA     mvB_cnt
-        STA     mvC_cnt
-
-; mixer: enable tone on A, B, C (noise off)  -> bits 0..2 clear
-        LDA     #07
-        LDY     #%00111000
-        JSR     psgwr
-; envelope period (regs 11/12) - sets attack/decay length.
-; longer = the plucked lead note rings out for more of its
-; duration before fading.  Tune ENV_PERIOD to taste.
-        LDA     #11
+mu_play:
+        STA     snd_p
+        STY     snd_p+1
+        LDA     #11             ; the envelope a lead voice may use
         LDY     #<ENV_PERIOD
         JSR     psgwr
         LDA     #12
         LDY     #>ENV_PERIOD
         JSR     psgwr
-; channel A volume register = use envelope (bit4 set)
-        LDA     #8
-        LDY     #%00010000
-        JSR     psgwr
-; channel B: gentle harmony pad ; channel C: strong bass
-        LDA     #9
-        LDY     #MUS_VOL_B
-        JSR     psgwr
-        LDA     #10
-        LDY     #MUS_VOL_C
-        JSR     psgwr
+        LDA     (snd_p)
+        STA     mu_spd
+        LDY     #1
+        LDX     #0
+@ch:
+        LDA     (snd_p),Y       ; volume
+        STA     mu_vol,X
+        INY
+        LDA     (snd_p),Y       ; track offset
+        STA     mu_lo,X
+        INY
+        ORA     (snd_p),Y
+        STA     mu_on,X         ; nonzero offset: voice on
+        CLC                     ; offset + the song's address
+        LDA     mu_lo,X
+        ADC     snd_p
+        STA     mu_lo,X
+        STA     mu_blo,X
+        LDA     (snd_p),Y
+        ADC     snd_p+1
+        STA     mu_hi,X
+        STA     mu_bhi,X
+        INY
+        STZ     mu_cnt,X        ; first note on the next tick
+        STZ     mu_snd,X
+        INX
+        CPX     #3
+        BNE     @ch
         RTS
 
 ;----------------------------------------------------------------
-; music_tick - advance all three voices by one tick.
+; sfx_play - start effect A (SFX_*) on the channels in sx_side, or
+; queue it if one is playing.  sx_side goes back to centre.
+;                                                   trashes A,X,Y
 ;----------------------------------------------------------------
-music_tick:
-        LDX     #MUS_TICKDELAY
-        JSR     busywait
-        JSR     mus_finewait    ; fine tempo trim
+sfx_play:
+        LDX     sx_side
+        LDY     #SX_BOTH
+        STY     sx_side
+        LDY     sx_cnt
+        BEQ     @now
+        STA     sx_q            ; busy: play it next
+        STX     sx_qside
+        RTS
+@now:
+        STX     sx_mask
+        ASL     A
+        TAX
+        LDA     sfx_tab,X
+        STA     sx_lo
+        LDA     sfx_tab+1,X
+        STA     sx_hi
+        JSR     sx_step
+        JMP     snd_mix
 
-; --- voice A (lead, envelope) ---
-        LDA     mvA_cnt
-        BEQ     @nextA
-        DEC     mvA_cnt
-        JMP     @doB
-@nextA:
-        SETW16  srcp, trackA    ; (loop base, used if end marker hit)
-        LDA     mvA_ptr
-        STA     ptr2
-        LDA     mvA_ptr+1
-        STA     ptr2+1
-        JSR     mus_fetch       ; -> tmp0=note, tmp1=dur, ptr2 advanced
-; program channel A tone (regs 0/1) from the note
-        LDX     tmp0
-        BEQ     @restA          ; rest
-        JSR     note_period     ; -> ptr = period for note X
+;----------------------------------------------------------------
+; snd_at_mon - the next effect comes from monster monidx: play it on
+; its side (left = C, right = A; centre if in line).   keeps X,Y
+;----------------------------------------------------------------
+snd_at_mon:
+        PHX
+        LDX     monidx
+        LDA     mon_x,X
+        PLX
+        CMP     px
+        BEQ     @c
+        BCC     @l
+        LDA     #SX_A           ; to the right
+        BRA     @s
+@l:
+        LDA     #SX_C
+        BRA     @s
+@c:
+        LDA     #SX_BOTH
+@s:
+        STA     sx_side
+        RTS
+
+;----------------------------------------------------------------
+; snd_tick - one frame of sound.  Uses only its own variables and
+; snd_p (callers' tmp0-tmp3 and pointers survive).  trashes A,X,Y
+;----------------------------------------------------------------
+snd_tick:
+        LDA     sx_cnt          ; the effect
+        BEQ     @music
+        DEC     sx_cnt
+        BNE     @music
+        JSR     sx_step
+@music:
+        LDX     #0
+@ch:
+        LDA     mu_on,X
+        BEQ     @next
+        LDA     mu_cnt,X
+        BEQ     @event
+        DEC     mu_cnt,X
+        BRA     @next
+@event:
+        JSR     mu_event
+@next:
+        INX
+        CPX     #3
+        BNE     @ch
+; fall through
+;----------------------------------------------------------------
+; snd_mix - mixer from who owns each channel (keeps bits 6-7 at 0).
+;----------------------------------------------------------------
+snd_mix:
+        LDA     #%00111111
+        LDX     #0
+@ch:
+        STA     mx_t
+        JSR     sx_owns
+        BEQ     @mus
+        LDA     sx_nz           ; the effect's tone or noise
+        BEQ     @tone
+        LDA     mx_t
+        AND     mx_noise,X
+        BRA     @nx
+@mus:
+        LDA     mu_on,X
+        BEQ     @off
+@tone:
+        LDA     mx_t
+        AND     mx_tone,X
+        BRA     @nx
+@off:
+        LDA     mx_t
+@nx:
+        INX
+        CPX     #3
+        BNE     @ch
+        CMP     mix
+        BEQ     @same
+        STA     mix
+        TAY
+        LDA     #7
+        JMP     psgwr
+@same:
+        RTS
+mx_tone:
+        .BYTE   %11111110, %11111101, %11111011
+mx_noise:
+        .BYTE   %11110111, %11101111, %11011111
+
+; sx_owns - Z=0 if the effect is playing on channel X.  Keeps X,Y.
+sx_owns:
+        LDA     sx_cnt
+        BEQ     @no
+        LDA     sx_mask
+        AND     ch_bit,X
+@no:
+        RTS
+ch_bit:
+        .BYTE   SX_A, $02, SX_C
+
+;----------------------------------------------------------------
+; mu_event - voice X takes its next (note, length).    keeps X
+;----------------------------------------------------------------
+mu_event:
+        LDA     mu_lo,X
+        STA     snd_p
+        LDA     mu_hi,X
+        STA     snd_p+1
+        LDA     (snd_p)
+        CMP     #$FE
+        BNE     @more
+        JMP     mu_end          ; a jingle's voice is done (too far to branch)
+@more:
+        CMP     #$FF
+        BNE     @note
+        LDA     mu_blo,X        ; end: back to the start
+        STA     snd_p
+        LDA     mu_bhi,X
+        STA     snd_p+1
+        LDA     (snd_p)
+@note:
+        STA     mu_n
+        LDY     #1
+        LDA     (snd_p),Y       ; length * speed - 1 frames
+        STA     mu_t
         LDA     #0
-        LDY     ptr
+        LDY     mu_spd
+@mul:
+        CLC
+        ADC     mu_t
+        DEY
+        BNE     @mul
+        DEC     A
+        STA     mu_cnt,X
+        CLC                     ; past the event
+        LDA     snd_p
+        ADC     #2
+        STA     mu_lo,X
+        LDA     snd_p+1
+        ADC     #0
+        STA     mu_hi,X
+        LDY     mu_n
+        BEQ     @rest
+        LDA     note_lo-1,Y
+        STA     mu_plo,X
+        LDA     note_hi-1,Y
+        STA     mu_phi,X
+        LDA     mu_vol,X
+        BRA     @vol
+@rest:
+        LDA     #0
+@vol:
+        STA     mu_snd,X
+        JSR     sx_owns         ; an effect has the channel: hold off
+        BNE     mu_done
+; fall through
+;----------------------------------------------------------------
+; mu_out - write voice X's note to its channel.        keeps X
+;----------------------------------------------------------------
+mu_out:
+        TXA
+        ASL     A
+        PHA
+        LDY     mu_plo,X
         JSR     psgwr
-        LDA     #1
-        LDY     ptr+1
+        PLA
+        INC     A
+        LDY     mu_phi,X
         JSR     psgwr
-; (re)trigger the envelope by rewriting the shape register
+        TXA
+        CLC
+        ADC     #8
+        LDY     mu_snd,X
+        JSR     psgwr
+        LDA     mu_snd,X        ; envelope voice: retrigger it
+        AND     #$10
+        BEQ     mu_done
         LDA     #13
         LDY     #ENV_DECAY
         JSR     psgwr
-        JMP     @setA
-@restA:
-; silence A for the rest: drop its volume to 0 (no envelope)
-        LDA     #8
-        LDY     #0
-        JSR     psgwr
-@setA:
-; for a non-rest, make sure A uses the envelope again
-        LDA     tmp0
-        BEQ     @cntA
-        LDA     #8
-        LDY     #%00010000
-        JSR     psgwr
-@cntA:
-        LDA     tmp1
-        STA     mvA_cnt
-        LDA     ptr2
-        STA     mvA_ptr
-        LDA     ptr2+1
-        STA     mvA_ptr+1
-
-@doB:
-; --- voice B (harmony, fixed volume on channel B) ---
-        LDA     mvB_cnt
-        BEQ     @nextB
-        DEC     mvB_cnt
-        JMP     @doC
-@nextB:
-        SETW16  srcp, trackB
-        LDA     mvB_ptr
-        STA     ptr2
-        LDA     mvB_ptr+1
-        STA     ptr2+1
-        JSR     mus_fetch
-        LDX     tmp0
-        BEQ     @restB
-        JSR     note_period
-        LDA     #2
-        LDY     ptr
-        JSR     psgwr
-        LDA     #3
-        LDY     ptr+1
-        JSR     psgwr
-        LDA     #9              ; restore B volume
-        LDY     #MUS_VOL_B
-        JSR     psgwr
-        JMP     @cntB
-@restB:
-        LDA     #9
-        LDY     #0
-        JSR     psgwr
-@cntB:
-        LDA     tmp1
-        STA     mvB_cnt
-        LDA     ptr2
-        STA     mvB_ptr
-        LDA     ptr2+1
-        STA     mvB_ptr+1
-
-@doC:
-; --- voice C (bass, fixed volume on channel C) ---
-        LDA     mvC_cnt
-        BEQ     @nextC
-        DEC     mvC_cnt
-        RTS
-@nextC:
-        SETW16  srcp, trackC
-        LDA     mvC_ptr
-        STA     ptr2
-        LDA     mvC_ptr+1
-        STA     ptr2+1
-        JSR     mus_fetch
-        LDX     tmp0
-        BEQ     @restC
-        JSR     note_period
-        LDA     #4
-        LDY     ptr
-        JSR     psgwr
-        LDA     #5
-        LDY     ptr+1
-        JSR     psgwr
-        LDA     #10             ; restore C volume
-        LDY     #MUS_VOL_C
-        JSR     psgwr
-        JMP     @cntC
-@restC:
-        LDA     #10
-        LDY     #0
-        JSR     psgwr
-@cntC:
-        LDA     tmp1
-        STA     mvC_cnt
-        LDA     ptr2
-        STA     mvC_ptr
-        LDA     ptr2+1
-        STA     mvC_ptr+1
+mu_done:
         RTS
 
 ;----------------------------------------------------------------
-; mus_fetch - read one (note,dur) event from the track at ptr2.
-;   IN : ptr2 -> current event ; srcp -> track loop base
-;   OUT: tmp0 = note, tmp1 = duration, ptr2 advanced past the event.
-;        On an $FF end marker, ptr2 is reset to srcp and the first
-;        event of the track is returned.
+; mu_end - voice X of a jingle is done.  When all are, the region's
+; song starts again (if there is one).                 keeps X
 ;----------------------------------------------------------------
-mus_fetch:
-        LDY     #0
-        LDA     (ptr2),Y
-        CMP     #$FF
-        BNE     @ok
-; loop: reset ptr2 to track base (srcp)
-        LDA     srcp
-        STA     ptr2
-        LDA     srcp+1
-        STA     ptr2+1
-        LDY     #0
-        LDA     (ptr2),Y
-@ok:
-        STA     tmp0            ; note
-        INY
-        LDA     (ptr2),Y
-; The voice loops "fetch when counter hits 0", and the fetch
-; tick itself is the first tick of the note.  So a note must
-; hold for (dur-1) MORE ticks after the fetch tick to last
-; exactly dur ticks.  Subtract 1 here.  (All durations are >=2,
-; so no underflow.)  This keeps voices with different note
-; counts the same real length - otherwise B/C drift away from
-; the lead because they have fewer/more notes per loop.
-        SEC
-        SBC     #1
-        STA     tmp1            ; duration - 1
-; advance ptr2 by 2
+mu_end:
+        STZ     mu_on,X
+        STZ     mu_snd,X
+        JSR     sx_owns         ; an effect has it: it mutes it at its end
+        BNE     @all
+        TXA
         CLC
-        LDA     ptr2
-        ADC     #2
-        STA     ptr2
-        LDA     ptr2+1
+        ADC     #8
+        LDY     #0
+        JSR     psgwr
+@all:
+        LDA     mu_on
+        ORA     mu_on+1
+        ORA     mu_on+2
+        BNE     @done
+        STZ     mu_jing
+        LDA     mus_cur
+        BMI     @done           ; $FF: no song (title, end screens)
+        PHX
+        LDA     #<mus_sbuf
+        LDY     #>mus_sbuf
+        JSR     mu_play
+        PLX
+@done:
+        RTS
+
+;----------------------------------------------------------------
+; sx_step - the effect's next step, or its end (give the channels
+; back to the music, start the queued effect).
+;----------------------------------------------------------------
+sx_step:
+        LDA     sx_lo
+        STA     snd_p
+        LDA     sx_hi
+        STA     snd_p+1
+        LDA     (snd_p)
+        BNE     @play
+; end
+        STZ     sx_cnt
+        LDX     #0
+@give:
+        LDA     sx_mask
+        AND     ch_bit,X
+        BEQ     @gn
+        LDA     mu_on,X
+        BEQ     @mute
+        JSR     mu_out          ; the music's note (or its rest)
+        BRA     @gn
+@mute:
+        TXA                     ; no music on it: silent
+        CLC
+        ADC     #8
+        LDY     #0
+        JSR     psgwr
+@gn:
+        INX
+        CPX     #3
+        BNE     @give
+        STZ     sx_mask
+        LDA     sx_q            ; the queued one
+        BEQ     @none
+        STZ     sx_q
+        LDX     sx_qside
+        STX     sx_side
+        JMP     sfx_play
+@none:
+        RTS
+@play:
+        STA     sx_cnt
+        LDY     #1
+        LDA     (snd_p),Y
+        STA     sx_ctl
+        AND     #$80
+        STA     sx_nz
+        INY
+        LDA     (snd_p),Y
+        STA     sx_plo
+        INY
+        LDA     (snd_p),Y
+        STA     sx_phi
+        CLC
+        LDA     snd_p
+        ADC     #4
+        STA     sx_lo
+        LDA     snd_p+1
         ADC     #0
-        STA     ptr2+1
+        STA     sx_hi
+        LDA     sx_nz
+        BEQ     @ch
+        LDA     #6              ; noise period
+        LDY     sx_plo
+        JSR     psgwr
+@ch:
+        LDX     #0
+@c:
+        LDA     sx_mask
+        AND     ch_bit,X
+        BEQ     @cn
+        LDA     sx_nz
+        BNE     @v
+        TXA                     ; tone period
+        ASL     A
+        PHA
+        LDY     sx_plo
+        JSR     psgwr
+        PLA
+        INC     A
+        LDY     sx_phi
+        JSR     psgwr
+@v:
+        TXA
+        CLC
+        ADC     #8
+        PHA
+        LDA     sx_ctl
+        AND     #$0F
+        TAY
+        PLA
+        JSR     psgwr
+@cn:
+        INX
+        CPX     #3
+        BNE     @c
         RTS
 
 ;----------------------------------------------------------------
-; note_period - look up the 16-bit AY tone period for note X (1..N)
-;   OUT: ptr = period (lo/hi).  Note index is 1-based.
+; joy_key - joystick 1 as keys for the game loop: up/down/left/right
+; = W S A D, fire A = T (talk/use), fire B = G (guard).  A new press
+; answers at once and repeats every JOY_REPEAT frames while held (the
+; game loop calls this about once a frame).  A = key or 0.
 ;----------------------------------------------------------------
-note_period:
-        DEX                     ; tables are 0-based
-        LDA     note_lo,X
+JOY_FIRST       = 15            ; frames before the first repeat
+JOY_REPEAT      = 12
+joy_key:
+        LDA     #$0E
+        JSR     psgrd           ; -> Y
+        TYA
+        EOR     #$FF
+        AND     #$3F            ; 1 = pressed
+        BEQ     @none
+        CMP     joy_last
+        BEQ     @held
+        STA     joy_last
+        LDY     #JOY_FIRST
+        BRA     @key
+@held:
+        DEC     joy_rep
+        BNE     @no
+        LDY     #JOY_REPEAT
+@key:
+        STY     joy_rep
+        LDX     #0              ; first pressed line wins
+@bit:
+        LSR     A
+        BCS     @hit
+        INX
+        BRA     @bit
+@hit:
+        LDA     joy_keys,X
+        RTS
+@none:
+        STZ     joy_last
+@no:
+        LDA     #0
+        RTS
+joy_keys:
+        .BYTE   "wsadtg"
+
+;----------------------------------------------------------------
+; Effects.  Each sfx_NAME starts its script; the ones a monster
+; causes play on its side.  (Lengths are frames.)
+;----------------------------------------------------------------
+        .MACRO  SFX_T frames, vol, period       ; a tone
+        .BYTE   frames, vol, <(period), >(period)
+        .ENDMACRO
+        .MACRO  SFX_N frames, vol, noise        ; noise
+        .BYTE   frames, $80|(vol), noise, 0
+        .ENDMACRO
+
+SFX_GUARD       = 1
+SFX_GUARD_HIT   = 2
+SFX_TALK        = 3
+SFX_FORD        = 4
+SFX_STEAL       = 5
+SFX_REGEN       = 6
+SFX_WAKE        = 7
+SFX_BLOCKED     = 8
+SFX_HIT         = 9
+SFX_HURT        = 10
+SFX_CRITICAL    = 11
+SFX_POISON      = 12
+SFX_BREATH_WARN = 13
+SFX_BREATH      = 14
+SFX_KILLED      = 15
+SFX_TREASURE    = 16
+SFX_DOOR        = 17
+
+sfx_guard:
+        LDA     #SFX_GUARD
+        JMP     sfx_play
+sfx_guard_hit:
+        JSR     snd_at_mon
+        LDA     #SFX_GUARD_HIT
+        JMP     sfx_play
+sfx_talk:
+        LDA     #SFX_TALK
+        JMP     sfx_play
+sfx_ford:
+        LDA     #SFX_FORD
+        JMP     sfx_play
+sfx_steal:
+        JSR     snd_at_mon
+        LDA     #SFX_STEAL
+        JMP     sfx_play
+sfx_regen:
+        JSR     snd_at_mon
+        LDA     #SFX_REGEN
+        JMP     sfx_play
+sfx_wake:
+        JSR     snd_at_mon
+        LDA     #SFX_WAKE
+        JMP     sfx_play
+sfx_blocked:
+        LDA     #SFX_BLOCKED
+        JMP     sfx_play
+sfx_hit:
+        JSR     snd_at_mon
+        LDA     #SFX_HIT
+        JMP     sfx_play
+sfx_hurt:
+        JSR     snd_at_mon
+        LDA     #SFX_HURT
+        JMP     sfx_play
+sfx_critical:
+        JSR     snd_at_mon
+        LDA     #SFX_CRITICAL
+        JMP     sfx_play
+sfx_poison:
+        LDA     #SFX_POISON
+        JMP     sfx_play
+sfx_breath_warn:
+        JSR     snd_at_mon
+        LDA     #SFX_BREATH_WARN
+        JMP     sfx_play
+sfx_breath:
+        LDA     #SFX_BREATH     ; it fills the screen: centre
+        JMP     sfx_play
+sfx_killed:
+        JSR     snd_at_mon
+        LDA     #SFX_KILLED
+        JMP     sfx_play
+sfx_treasure:
+        LDA     #SFX_TREASURE
+        JMP     sfx_play
+sfx_door:
+        LDA     #SFX_DOOR
+        JMP     sfx_play
+
+sfx_tab:
+        .WORD   0, sx_guard, sx_guard_hit, sx_talk, sx_ford, sx_steal
+        .WORD   sx_regen, sx_wake, sx_blocked, sx_hit, sx_hurt, sx_critical
+        .WORD   sx_poison, sx_breath_warn, sx_breath, sx_killed, sx_treasure
+        .WORD   sx_door
+
+; (the old busy-wait sounds, about 3 frames per old delay unit)
+sx_guard:                       ; short steady brace tone
+        SFX_T   9, 8, $0200
+        .BYTE   0
+sx_guard_hit:                   ; clipped impact on a guarded blow
+        SFX_T   3, 7, $0180
+        SFX_N   3, 5, 14
+        .BYTE   0
+sx_talk:                        ; soft two-note prompt
+        SFX_T   3, 5, $0300
+        SFX_T   3, 5, $0280
+        .BYTE   0
+sx_ford:                        ; splash
+        SFX_N   6, 8, 12
+        SFX_T   3, 5, $0260
+        .BYTE   0
+sx_steal:                       ; sly dip
+        SFX_T   3, 6, $0180
+        SFX_T   3, 5, $0240
+        SFX_N   3, 7, 18
+        .BYTE   0
+sx_regen:                       ; low rising pulse
+        SFX_T   3, 7, $0300
+        SFX_T   3, 8, $0280
+        SFX_T   3, 9, $0200
+        .BYTE   0
+sx_wake:                        ; dry rattle
+        SFX_N   3, 7, 10
+        SFX_T   3, 6, $01C0
+        .BYTE   0
+sx_blocked:                     ; low buzz
+        SFX_N   9, 10, 20
+        .BYTE   0
+sx_hit:                         ; quick high zap
+        SFX_T   6, 12, $00C0
+        SFX_T   6, 10, $0140
+        .BYTE   0
+sx_hurt:                        ; low impact
+        SFX_T   9, 11, $0280
+        SFX_N   6, 8, 14
+        .BYTE   0
+sx_critical:                    ; bright double strike
+        SFX_T   6, 15, $0080
+        SFX_T   9, 15, $0050
+        .BYTE   0
+sx_poison:                      ; uneasy hiss
+        SFX_N   9, 9, 8
+        SFX_N   6, 9, 18
+        .BYTE   0
+sx_breath_warn:                 ; rising intake
+        SFX_T   6, 9, $0320
+        SFX_T   9, 12, $0220
+        .BYTE   0
+sx_breath:                      ; dragon fire
+        SFX_N   15, 15, 3
+        SFX_N   12, 11, 10
+        .BYTE   0
+sx_killed:                      ; falling crash
+        SFX_N   8, 13, 12
+        SFX_N   7, 10, 20
+        .BYTE   0
+sx_treasure:                    ; bright rising arpeggio
+        SFX_T   6, 13, $0150
+        SFX_T   6, 13, $00FC
+        SFX_T   9, 13, $00A8
+        .BYTE   0
+sx_door:                        ; two-tone chime
+        SFX_T   6, 11, $0180
+        SFX_T   9, 11, $0120
+        .BYTE   0
+
+;----------------------------------------------------------------
+; Region music and jingles (art/music.txt, packed into video memory).
+;----------------------------------------------------------------
+; mus_init - after gfx_load: the jingles into RAM, no song yet.
+mus_init:
+        LDA     #<(VRAM_MC2+MUS_JING_OFF)
         STA     ptr
-        LDA     note_hi,X
+        LDA     #>(VRAM_MC2+MUS_JING_OFF)
         STA     ptr+1
+        LDA     #<mus_jbuf
+        STA     dstp
+        LDA     #>mus_jbuf
+        STA     dstp+1
+        LDA     #<MUS_JING_LEN
+        STA     mc_n
+        LDA     #>MUS_JING_LEN
+        STA     mc_n+1
+        LDA     #MUS_JING_PG
+        JSR     mus_copy
+        LDA     #$FF
+        STA     mus_cur
         RTS
 
+; mus_copy - copy mc_n bytes from ptr (in bank B, mapped to page A)
+; to dstp.                                  trashes A,X,Y, ptr, dstp
+mus_copy:
+        TAY
+        LDA     #$01
+        LDX     #$0B
+        JSR     SETPAGE
+        LDA     #$01
+        STA     PC6502_ACT_TASK
+        LDY     #0
+@byte:
+        LDA     mc_n
+        ORA     mc_n+1
+        BEQ     @done
+        LDA     (ptr),Y
+        STA     (dstp),Y
+        INY
+        BNE     @count
+        INC     ptr+1
+        INC     dstp+1
+@count:
+        LDA     mc_n
+        BNE     @lo
+        DEC     mc_n+1
+@lo:
+        DEC     mc_n
+        BRA     @byte
+@done:
+        JMP     vid_exit
+
 ;----------------------------------------------------------------
-; Note period tables (16-bit AY tone periods), two+ octaves.
-; Note numbers (1-based) used by the tracks:
-;   1=C3  2=D3 3=E3 4=F3 5=G3 6=A3 7=B3
-;   8=C4  9=D4 10=E4 11=F4 12=G4 13=A4 14=B4
-;  15=C5 16=D5 17=E5 18=F5 19=G5 20=A5 21=B5
-;  22=C6
-; (a diatonic C-major set is plenty for a heroic theme)
+; mus_region - render_view calls this every view: when the place
+; (or the dragon's nearness) calls for another song, copy it into
+; mus_sbuf and play it - after the jingle, if one is playing.
+;                                           trashes A,X,Y, ptr, dstp
+;----------------------------------------------------------------
+        .assert <VRAM_MC2 = 0, error, "mus_region: VRAM_MC2 page-aligned"
+mus_region:
+        LDA     mus_lock        ; the victory screen keeps its own music
+        BNE     @same
+        JSR     mus_want
+        CMP     mus_cur
+        BEQ     @same
+        STA     mus_cur
+        TAX
+        LDA     mus_off_lo,X
+        STA     ptr
+        LDA     mus_off_hi,X
+        CLC
+        ADC     #>VRAM_MC2
+        STA     ptr+1
+        LDA     mus_len_lo,X
+        STA     mc_n
+        LDA     mus_len_hi,X
+        STA     mc_n+1
+        LDA     #<mus_sbuf
+        STA     dstp
+        LDA     #>mus_sbuf
+        STA     dstp+1
+        LDA     mus_pg,X
+        JSR     mus_copy        ; (the driver only runs in frame_wait)
+        LDA     mu_jing
+        BNE     @same           ; mu_end starts it
+        LDA     #<mus_sbuf
+        LDY     #>mus_sbuf
+        JMP     mu_play
+@same:
+        RTS
+
+; mus_want - A = the song for here: the place's, or the boss's in
+; the dungeon while the dragon is on screen (a little further once
+; its music has started, so it doesn't flip at the edge).  trashes X,Y
+BOSS_NEAR_X     = 10            ; the view is 20 x 10 tiles
+BOSS_NEAR_Y     = 5
+mus_want:
+        LDX     loc
+        CPX     #LOC_DUNG
+        BEQ     @dung
+        LDA     loc_song,X
+        RTS
+@dung:
+        LDX     #MAXMON-1
+@m:
+        LDA     mon_type,X
+        CMP     #M_BOSS
+        BEQ     @boss
+        DEX
+        BPL     @m
+@calm:
+        LDA     #MU_DUNGEON
+        RTS
+@boss:
+        LDA     #0              ; slack
+        LDY     mus_cur
+        CPY     #MU_BOSS
+        BNE     @slack
+        LDA     #4
+@slack:
+        STA     mus_t
+        LDA     mon_x,X
+        SEC
+        SBC     px
+        BCS     @xp
+        EOR     #$FF
+        INC     A
+@xp:
+        SEC
+        SBC     mus_t
+        BCC     @y
+        CMP     #BOSS_NEAR_X
+        BCS     @calm
+@y:
+        LDA     mon_y,X
+        SEC
+        SBC     py
+        BCS     @yp
+        EOR     #$FF
+        INC     A
+@yp:
+        SEC
+        SBC     mus_t
+        BCC     @near
+        CMP     #BOSS_NEAR_Y
+        BCS     @calm
+@near:
+        LDA     #MU_BOSS
+        RTS
+
+        .assert LOC_WORLD = 0 && LOC_TOWN = 1 && LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4, error, "loc_song order"
+loc_song:
+        .BYTE   MU_OVERWORLD, MU_TOWN, MU_DUNGEON, MU_CASTLE, MU_SHRINE
+mus_pg:
+        .REPEAT MUS_SONGS, i
+        .BYTE   .IDENT(.SPRINTF("MUS_%d_PG", i))
+        .ENDREPEAT
+mus_off_lo:
+        .REPEAT MUS_SONGS, i
+        .BYTE   <.IDENT(.SPRINTF("MUS_%d_OFF", i))
+        .ENDREPEAT
+mus_off_hi:
+        .REPEAT MUS_SONGS, i
+        .BYTE   >.IDENT(.SPRINTF("MUS_%d_OFF", i))
+        .ENDREPEAT
+mus_len_lo:
+        .REPEAT MUS_SONGS, i
+        .BYTE   <.IDENT(.SPRINTF("MUS_%d_LEN", i))
+        .ENDREPEAT
+mus_len_hi:
+        .REPEAT MUS_SONGS, i
+        .BYTE   >.IDENT(.SPRINTF("MUS_%d_LEN", i))
+        .ENDREPEAT
+
+;----------------------------------------------------------------
+; Jingles: each stops the song, plays once, then the song starts
+; again.  jg_win / jg_death end the game: nothing follows them.
+;----------------------------------------------------------------
+jg_quest:
+        LDA     #<(mus_jbuf+JG_QUEST)
+        LDY     #>(mus_jbuf+JG_QUEST)
+        BRA     jg_play
+jg_item:
+        LDA     #<(mus_jbuf+JG_ITEM)
+        LDY     #>(mus_jbuf+JG_ITEM)
+        BRA     jg_play
+jg_level:
+        LDA     #<(mus_jbuf+JG_LEVEL)
+        LDY     #>(mus_jbuf+JG_LEVEL)
+        BRA     jg_play
+jg_rest:
+        LDA     #<(mus_jbuf+JG_REST)
+        LDY     #>(mus_jbuf+JG_REST)
+        BRA     jg_play
+jg_win:
+        LDX     #$FF
+        STX     mus_cur
+        LDA     #<(mus_jbuf+JG_WIN)
+        LDY     #>(mus_jbuf+JG_WIN)
+        BRA     jg_play
+jg_death:
+        LDX     #$FF
+        STX     mus_cur
+        LDA     #<(mus_jbuf+JG_DEATH)
+        LDY     #>(mus_jbuf+JG_DEATH)
+jg_play:
+        LDX     #1
+        STX     mu_jing
+        JMP     mu_play
+
+;----------------------------------------------------------------
+; music_start - the title theme.
+;----------------------------------------------------------------
+music_start:
+        STZ     mu_jing
+        LDA     #<song_title
+        LDY     #>song_title
+        JMP     mu_play
+
+;----------------------------------------------------------------
+; Note periods for the 2 MHz PSG clock, C2-B6 (notes 1-60):
+; period = round(2000000 / (16 * Hz)), A4 = 440 Hz.
+; tools/validate.py recomputes them from PSG_CLOCK.
 ;----------------------------------------------------------------
 note_lo:
-        .BYTE   <1008, <898, <800, <756, <672, <600, <534; C3..B3
-        .BYTE   <504,  <450, <400, <378, <336, <300, <267; C4..B4
-        .BYTE   <252,  <225, <200, <189, <168, <150, <133; C5..B5
-        .BYTE   <126            ; C6
+        .BYTE   <1911, <1804, <1703, <1607, <1517, <1432, <1351, <1276, <1204, <1136, <1073, <1012   ; C2-B2
+        .BYTE   <956, <902, <851, <804, <758, <716, <676, <638, <602, <568, <536, <506   ; C3-B3
+        .BYTE   <478, <451, <426, <402, <379, <358, <338, <319, <301, <284, <268, <253   ; C4-B4
+        .BYTE   <239, <225, <213, <201, <190, <179, <169, <159, <150, <142, <134, <127   ; C5-B5
+        .BYTE   <119, <113, <106, <100, <95, <89, <84, <80, <75, <71, <67, <63   ; C6-B6
 note_hi:
-        .BYTE   >1008, >898, >800, >756, >672, >600, >534
-        .BYTE   >504,  >450, >400, >378, >336, >300, >267
-        .BYTE   >252,  >225, >200, >189, >168, >150, >133
-        .BYTE   >126
-
-; note name -> index defines for readable tracks
-N_REST          = 0
-C3              = 1
-D3              = 2
-E3              = 3
-F3              = 4
-G3              = 5
-A3              = 6
-B3              = 7
-C4              = 8
-D4              = 9
-E4              = 10
-F4              = 11
-G4              = 12
-A4              = 13
-B4              = 14
-C5              = 15
-D5              = 16
-E5              = 17
-F5              = 18
-G5              = 19
-A5              = 20
-B5              = 21
-C6              = 22
+        .BYTE   >1911, >1804, >1703, >1607, >1517, >1432, >1351, >1276, >1204, >1136, >1073, >1012
+        .BYTE   >956, >902, >851, >804, >758, >716, >676, >638, >602, >568, >536, >506
+        .BYTE   >478, >451, >426, >402, >379, >358, >338, >319, >301, >284, >268, >253
+        .BYTE   >239, >225, >213, >201, >190, >179, >169, >159, >150, >142, >134, >127
+        .BYTE   >119, >113, >106, >100, >95, >89, >84, >80, >75, >71, >67, >63
+C2              = 1
+Cs2             = 2
+D2              = 3
+Ds2             = 4
+E2              = 5
+F2              = 6
+Fs2             = 7
+G2              = 8
+Gs2             = 9
+A2              = 10
+As2             = 11
+B2              = 12
+C3              = 13
+Cs3             = 14
+D3              = 15
+Ds3             = 16
+E3              = 17
+F3              = 18
+Fs3             = 19
+G3              = 20
+Gs3             = 21
+A3              = 22
+As3             = 23
+B3              = 24
+C4              = 25
+Cs4             = 26
+D4              = 27
+Ds4             = 28
+E4              = 29
+F4              = 30
+Fs4             = 31
+G4              = 32
+Gs4             = 33
+A4              = 34
+As4             = 35
+B4              = 36
+C5              = 37
+Cs5             = 38
+D5              = 39
+Ds5             = 40
+E5              = 41
+F5              = 42
+Fs5             = 43
+G5              = 44
+Gs5             = 45
+A5              = 46
+As5             = 47
+B5              = 48
+C6              = 49
+Cs6             = 50
+D6              = 51
+Ds6             = 52
+E6              = 53
+F6              = 54
+Fs6             = 55
+G6              = 56
+Gs6             = 57
+A6              = 58
+As6             = 59
+B6              = 60
 
 ;----------------------------------------------------------------
-; The theme: a stately heroic tune in C major, 3 voices.
-; Durations are in ticks; the three tracks are written so their
-; total lengths line up over each phrase.
+; The title theme: song TITLE in art/music.txt, written out by
+; tools/pack_assets.py (it plays before WYRMHOLD.GFX is loaded).
 ;----------------------------------------------------------------
-
-; --- Channel A : lead melody ---
-; Every phrase line totals 16 ticks so the lead stays locked in step
-; with the 16-tick harmony (B) and bass (C) lines.  (Line 1 was 20
-; ticks before, which drifted B/C out of phase each loop.)
-trackA:
-        .BYTE   G4,4,  C5,4,  E5,4,  G5,2,  E5,2; 16
-        .BYTE   F5,4,  E5,4,  D5,8; 16
-        .BYTE   E5,4,  G5,4,  C6,6,  B5,2; 16
-        .BYTE   A5,4,  G5,4,  E5,8; 16
-        .BYTE   F5,4,  A5,4,  G5,4,  E5,4; 16
-        .BYTE   D5,4,  F5,4,  E5,8; 16
-        .BYTE   C5,4,  E5,4,  G5,4,  C6,4; 16
-        .BYTE   G5,4,  E5,4,  C5,8; 16
-        .BYTE   N_REST,4
-        .BYTE   $FF
-
-; --- Channel B : sustained harmony, one note per phrase line.
-;     To stay consonant under a diatonic melody we use the FIFTH of
-;     each chord (perfect fifths never clash), in octave 4.
-;     Chords per line:  C  G  C  Am  F  G  C  C
-;     Fifths:           G  D  G  E   C  D  G  G
-trackB:
-        .BYTE   G4,16           ; C chord  (5th = G)
-        .BYTE   D4,16           ; G chord  (5th = D)
-        .BYTE   G4,16           ; C chord
-        .BYTE   E4,16           ; Am chord (5th = E)
-        .BYTE   C4,16           ; F chord  (5th = C)
-        .BYTE   D4,16           ; G chord
-        .BYTE   G4,16           ; C chord
-        .BYTE   G4,16           ; C chord
-        .BYTE   N_REST,4
-        .BYTE   $FF
-
-; --- Channel C : bass - the ROOT of each chord, re-struck halfway
-;     for a gentle pulse.  Same progression: C G C Am F G C C
-trackC:
-        .BYTE   C3,8,  C3,8     ; C
-        .BYTE   G3,8,  G3,8     ; G
-        .BYTE   C3,8,  C3,8     ; C
-        .BYTE   A3,8,  A3,8     ; Am
-        .BYTE   F3,8,  F3,8     ; F
-        .BYTE   G3,8,  G3,8     ; G
-        .BYTE   C3,8,  C3,8     ; C
-        .BYTE   C3,8,  C3,8     ; C
-        .BYTE   N_REST,4
-        .BYTE   $FF
+        .INCLUDE "title_song.inc"

@@ -315,7 +315,7 @@ def validate_overworld_shortcut() -> None:
 def validate_tile_tables() -> None:
     text = source("world.asm")
     expected = CONSTANTS["NUM_TILES"]
-    for label in ("tile_color", "tile_variant", "tile_prop"):
+    for label in ("tile_variant", "tile_prop"):
         count = sum(len(byte_items(line)) for line in label_block(text, label))
         if count != expected:
             error(f"{label}: expected {expected} entries, found {count}")
@@ -332,7 +332,7 @@ def validate_tile_tables() -> None:
 
 def validate_gameplay_tables() -> None:
     entity = source("entity.asm")
-    for label in ("mtype_glyph", "mtype_color", "mtype_hp", "mtype_atk", "mtype_xp", "mtype_gold"):
+    for label in ("mtype_spr", "mtype_hp", "mtype_atk", "mtype_xp", "mtype_gold"):
         count = sum(len(byte_items(line)) for line in label_block(entity, label))
         expected = CONSTANTS["NUM_MTYPE"]
         if count != expected:
@@ -394,20 +394,19 @@ def validate_gameplay_tables() -> None:
     else:
         error("drink potion routine is not called")
     if (
-        re.search(r'(?m)^lbl_potion:\s*\r?\n\s*\.BYTE\s+"Potions: ",0', ui)
-        and re.search(
+        re.search(
             r"; Potions[\s\S]{0,160}?"
-            r"\bPRINTMSG\s+lbl_potion\b[\s\S]{0,80}?"
-            r"\bLDA\s+ppotions\b[\s\S]{0,80}?"
-            r"\bJSR\s+print_byte\b[\s\S]{0,80}?"
-            r"\bJSR\s+pad_clear\b",
+            r"\bLDA\s+#HG_POTION\b[\s\S]{0,80}?"
+            r"\bLDA\s+ppotions\b[\s\S]{0,40}?"
+            r"\bJSR\s+hud_byte\b",
             ui,
         )
+        and re.search(r"(?m)^draw_panel:[\s\S]{0,200}?\bJSR\s+hud_blank_row\b", ui)
         and "P: potion" in ui
     ):
-        passed("potion count appears cleanly in panel and help")
+        passed("potion count appears cleanly in HUD and help")
     else:
-        error("potion count/help text missing or not cleared")
+        error("potion count/help text missing from HUD or help")
     for label in ("m_treasure_potion", "m_no_potion", "m_potion_unused", "m_potion_drink"):
         if re.search(rf"(?m)^{label}:\s*$", combat):
             passed(f"potion message present: {label}")
@@ -424,7 +423,7 @@ def validate_gameplay_tables() -> None:
         "m_treasure_armor",
     ):
         if re.search(
-            rf"\bJSR\s+sfx_treasure\b[\s\S]{{0,80}}?\bPRINTMSG_MSG\s+{label}\b",
+            rf"\bJSR\s+(?:sfx_treasure|jg_item)\b[\s\S]{{0,80}}?\bPRINTMSG_MSG\s+{label}\b",
             player,
         ):
             passed(f"treasure reward cue present: {label}")
@@ -622,7 +621,7 @@ def validate_unknown_command_feedback() -> None:
 
 
 def validate_end_screens() -> None:
-    main = source("wyrmhold.asm")
+    main = source("wyrmhold.asm") + source("ending.asm")
 
     victory_strings = re.findall(
         r'(?m)^win(?:[0-9]|_credit[0-9]+):\s*\r?\n\s*\.BYTE\s+"([^"]+)",0',
@@ -738,40 +737,40 @@ def validate_help_panel() -> None:
         error("y/n prompts do not give invalid-key feedback")
 
     if re.search(
-        r"\bPRINTMSG\s+status_poison\b[\s\S]{0,80}?"
+        r"\bHUDSTR\s+status_poison\b[\s\S]{0,80}?"
         r"\bLDA\s+poison_turns\b[\s\S]{0,80}?"
-        r"\bJSR\s+print_byte\b",
+        r"\bJSR\s+hud_byte\b",
         ui,
     ):
-        passed("side panel shows remaining poison count")
+        passed("HUD shows remaining poison count")
     else:
-        error("side panel does not show remaining poison count")
+        error("HUD does not show remaining poison count")
 
     if "FOOD_LOW_THRESHOLD" in CONSTANTS and re.search(
         r"\bCMP\s+#FOOD_LOW_THRESHOLD\+1\b[\s\S]{0,120}?"
-        r"\bPRINTMSG\s+status_food_low\b",
+        r"\bHUDSTR\s+status_food_low\b",
         ui,
     ):
-        passed("side panel shows low-provisions warning")
+        passed("HUD shows low-provisions warning")
     else:
-        error("side panel does not show low-provisions warning")
+        error("HUD does not show low-provisions warning")
 
     if "HP_LOW_THRESHOLD" in CONSTANTS and re.search(
         r"\bCMP\s+#HP_LOW_THRESHOLD\+1\b[\s\S]{0,120}?"
-        r"\bPRINTMSG\s+status_hp_low\b",
+        r"\bHUDSTR\s+status_hp_low\b",
         ui,
     ):
-        passed("side panel shows low-health warning")
+        passed("HUD shows low-health warning")
     else:
-        error("side panel does not show low-health warning")
+        error("HUD does not show low-health warning")
 
     warn_color_uses = len(re.findall(r"\bLDA\s+#C_STATUSWARN\b", ui))
     if not re.search(r"(?m)^C_STATUSWARN\s*=", defines):
-        error("missing C_STATUSWARN panel warning color")
+        error("missing C_STATUSWARN HUD warning color")
     elif warn_color_uses < 3:
-        error(f"side panel warning statuses need C_STATUSWARN, found {warn_color_uses} uses")
+        error(f"HUD warning statuses need C_STATUSWARN, found {warn_color_uses} uses")
     else:
-        passed("side panel warning statuses use warning color")
+        passed("HUD warning statuses use warning color")
 
     strings = re.findall(
         r'(?m)^help_[a-z0-9_]+:\s*\r?\n\s*\.BYTE\s+"([^"]*)",0',
@@ -802,9 +801,9 @@ def validate_shop_display() -> None:
         error("shop: equipment trait lines are not drawn")
 
     if re.search(r"(?m)^shop_draw:\s*$[\s\S]*?\bJSR\s+draw_panel\b[\s\S]*?\bRTS\b", town):
-        passed("shop: side panel refreshes during shop redraw")
+        passed("shop: HUD refreshes during shop redraw")
     else:
-        error("shop: side panel does not refresh during shop redraw")
+        error("shop: HUD does not refresh during shop redraw")
 
     if (
         "SETSTAT t_badkey" in town
@@ -833,7 +832,7 @@ def validate_shop_display() -> None:
     else:
         error("shop: potion purchase menu line missing")
 
-    purchase_sounds = len(re.findall(r"\bJSR\s+sfx_treasure\b", town))
+    purchase_sounds = len(re.findall(r"\bJSR\s+(?:sfx_treasure|jg_rest)\b", town))
     if purchase_sounds < 5:
         error(f"shop: expected purchase sounds for 5 buy paths, found {purchase_sounds}")
     else:
@@ -848,7 +847,7 @@ def validate_shop_display() -> None:
     if re.search(
         r"(?m)^@leave:\s*$[\s\S]{0,120}?"
         r"\bJSR\s+sfx_door\b[\s\S]{0,80}?"
-        r"\bJSR\s+full_redraw\b[\s\S]{0,80}?"
+        r"\bJSR\s+page2_hide\b[\s\S]{0,80}?"
         r"\bPRINTMSG_MSG\s+t_bye\b",
         town,
     ):
@@ -911,7 +910,7 @@ def validate_town_dialog() -> None:
         r"\bLDA\s+town_rumors,X\b[\s\S]{0,120}?"
         r"\bLDY\s+town_rumors\+1,X\b[\s\S]{0,80}?"
         r"\bJSR\s+sfx_talk\b[\s\S]{0,80}?"
-        r"\bJSR\s+msg_print\b",
+        r"\bJMP\s+dialog\b",
         town,
     ):
         passed("town dialog plays talk feedback")
@@ -954,13 +953,13 @@ def validate_town_dialog() -> None:
         re.search(
             r"(?m)^@reminder:\s*$[\s\S]{0,80}?"
             r"\bJSR\s+sfx_talk\b[\s\S]{0,80}?"
-            r"\bPRINTMSG_MSG\s+c_reminder1\b",
+            r"\bDIALOG\s+DLG_KING,\s*c_reminder1\b",
             castle,
         )
         and re.search(
             r"; QUEST_DUNG_OPEN while the dragon still lives[\s\S]{0,80}?"
             r"\bJSR\s+sfx_talk\b[\s\S]{0,80}?"
-            r"\bPRINTMSG_MSG\s+c_open\b",
+            r"\bDIALOG\s+DLG_KING,\s*c_open\b",
             castle,
         )
     ):
@@ -1012,56 +1011,198 @@ def validate_interaction_text() -> None:
         passed("interaction strings avoid quoted map glyph hints")
 
 
-def validate_town_palettes() -> None:
+def asset_sets() -> dict[str, str]:
+    """MT_NAME -> glyph set ("world", "inside" or "entity") from assets.inc."""
+    return dict(re.findall(r"(?m)^(MT_[A-Z0-9_]+)\s*=\s*\d+\s*;\s*(\w+)", source("assets.inc")))
+
+
+def validate_interior_art() -> None:
+    """Glyph sets and the per-place interior art tables (Phase 2 step 2)."""
     world = source("world.asm")
-    video = source("video.asm")
-    defines = source("defines.asm")
+    video = source("video.asm") + source("scroll.asm")
+    entity = source("entity.asm")
+    sets = asset_sets()
+    if not sets:
+        error("assets.inc: metatiles carry no glyph-set comments - rerun tools/pack_assets.py")
+        return
 
-    if re.search(r"(?m)^render_tile_color:\s*$", video):
-        passed("town palettes: renderer color selector present")
+    if (re.search(r"(?m)^terrain_mt:\s*$[\s\S]*?\binterior_tile_mt\b", video)
+            and "JSR     terrain_mt" in video):
+        passed("interior art: renderer picks the place's row of interior_tile_mt")
     else:
-        error("town palettes: missing renderer color selector")
+        error("interior art: terrain_mt does not use interior_tile_mt")
 
-    if "JSR     render_tile_color" in video and "CMP     #LOC_TOWN" in video:
-        passed("town palettes: renderer uses location-aware colors")
+    if re.search(r"(?m)^render_view:\s*$[\s\S]{0,520}?\bCMP\s+cur_set\b[\s\S]{0,120}?"
+                 r"\bJSR\s+blank_rows\b[\s\S]{0,40}?\bJSR\s+gfx_use_set\b", video):
+        passed("glyph sets: render_view blanks the map and swaps sets on a change")
     else:
-        error("town palettes: renderer is not using location-aware colors")
+        error("glyph sets: render_view does not swap glyph sets")
 
-    for prefix in ("C_EAST_", "C_VALE_"):
-        count = len(re.findall(rf"(?m)^{prefix}[A-Z0-9_]+\s*=", defines))
-        if count < 5:
-            error(f"town palettes: expected at least 5 {prefix} constants, found {count}")
+    m = re.search(r"(?m)^INT_STYLES\s*=\s*(\d+)", world)
+    styles = int(m.group(1)) if m else 0
+    n = CONSTANTS["NUM_TILES"]
+    items = [item for line in label_block(world, "interior_tile_mt") for item in byte_items(line)]
+    if styles != 5 or len(items) != styles * n:
+        error(f"interior_tile_mt: expected 5 styles x {n} entries, found {len(items)} (INT_STYLES {styles})")
+        return
+    passed(f"interior_tile_mt: {styles} styles x {n} entries")
+    wrong = sorted({i for i in items if sets.get(i) != "inside"})
+    if wrong:
+        error(f"interior_tile_mt: entries outside the inside glyph set: {wrong}")
+    else:
+        passed("interior_tile_mt: every entry is in the inside glyph set")
+    rows = [items[k * n:(k + 1) * n] for k in range(styles)]
+    for code in ("T_FLOOR", "T_WALL"):
+        looks = {row[CONSTANTS[code]] for row in rows}
+        if len(looks) == styles:
+            passed(f"interior art: each place has its own {code[2:].lower()}")
         else:
-            passed(f"town palettes: {count} {prefix} constants")
+            error(f"interior art: {code} art repeats between places: {[r[CONSTANTS[code]] for r in rows]}")
+    focus = ("T_WATER", "T_FLOOR", "T_WALL", "T_DOOR", "T_SHOP", "T_ROAD")
+    changed = [c for c in focus if rows[0][CONSTANTS[c]] != rows[1][CONSTANTS[c]]]
+    if len(changed) < 4:
+        error(f"town art: too few differences between Eastmere and Valehaven: {changed}")
+    else:
+        passed(f"town art: Eastmere and Valehaven differ in {', '.join(c[2:].lower() for c in changed)}")
 
-    tables: dict[str, list[str]] = {}
-    for label in ("eastmere_tile_color", "valehaven_tile_color"):
-        items = [item for line in label_block(world, label) for item in byte_items(line)]
-        tables[label] = items
-        if len(items) != CONSTANTS["NUM_TILES"]:
-            error(f"{label}: expected {CONSTANTS['NUM_TILES']} entries, found {len(items)}")
-        else:
-            passed(f"{label}: {len(items)} entries")
+    # the overworld only shows world-set terrain
+    dec = re.search(r'dec_chars:\s*\r?\n\s*\.BYTE\s+"([^"]*)"', world).group(1)
+    codes = [i for line in label_block(world, "dec_codes") for i in byte_items(line)]
+    ow = "".join(map_rows(world, "ow_src", CONSTANTS["OWH"]))
+    used = {"T_GRASS", "T_WATER"} | {codes[dec.index(ch)] for ch in set(ow) if ch in dec}
+    bad = sorted(t for t in used if sets.get("MT_" + t[2:]) != "world")
+    variants = [i for line in label_block(world, "tile_variant") for i in byte_items(line) if i != "0"]
+    bad += sorted(v for v in variants if sets.get(v) != "world")
+    if bad:
+        error(f"overworld art: tiles shown outdoors but not in the world glyph set: {bad}")
+    else:
+        passed(f"overworld art: all {len(used)} overworld terrains and {len(variants)} variants in the world set")
 
-    if all(len(items) == CONSTANTS["NUM_TILES"] for items in tables.values()):
-        focus = ("T_WATER", "T_FLOOR", "T_WALL", "T_DOOR", "T_SHOP")
-        changed = [
-            name
-            for name in focus
-            if tables["eastmere_tile_color"][CONSTANTS[name]]
-            != tables["valehaven_tile_color"][CONSTANTS[name]]
-        ]
-        if len(changed) < 3:
-            error(f"town palettes: too few visible town tile differences: {changed}")
+    validate_sprites()
+
+
+def validate_sprite_step2(pats: dict[str, int]) -> None:
+    """Phase 3 step 2: dragon composite, effects, chest glints, townsfolk."""
+    sprites = source("sprites.asm")
+    combat = source("combat.asm")
+    player = source("player.asm")
+    entity = source("entity.asm")
+    world = source("world.asm")
+
+    quarters = [f"SP_DRAGON{f}_{q}" for f in ("", "2") for q in ("TL", "TR", "BL", "BR")]
+    if all(q in pats for q in quarters) and \
+            [pats[q] - pats[quarters[0]] for q in quarters] == list(range(8)):
+        passed("sprites: the 32x32 dragon has two frames of four quarters, in order")
+    else:
+        error("sprites: DRAGON / DRAGON2 quarters missing or out of order")
+    boss = re.search(r"\.BYTE\s+(SP_\w+)\s*;\s*6 boss", entity)
+    if boss and boss.group(1) == "SP_DRAGON_TL":
+        passed("sprites: the dragon monster uses the composite")
+    else:
+        error("sprites: mtype_spr boss entry is not SP_DRAGON_TL")
+
+    hooks = [
+        (combat, r"(?m)^player_attacks_monster:[\s\S]{0,60}?\bJSR\s+fx_slash\b", "slash when the hero attacks"),
+        (combat, r"\bSTA\s+mon_hp,X\s*\n\s*JSR\s+fx_hit_mon\b", "monster flashes when hit"),
+        (combat, r"(?m)^monster_attacks_player:[\s\S]*?\bSTA\s+phealth\s*\n\s*JSR\s+fx_hit_hero\b", "hero flashes when hit"),
+        (combat, r"(?m)^dragon_fire_player:[\s\S]*?\bSTA\s+phealth\s*\n\s*JSR\s+fx_hit_hero\b", "hero flashes in dragon fire"),
+        (sprites, r"(?m)^sprites_update:[\s\S]*?\bJSR\s+chest_place\b", "chest glints placed"),
+        (entity, r"\bJMP\s+folk_act\b", "townsfolk walk on town turns"),
+        (player, r"\bJSR\s+folk_init\b", "townsfolk placed on entering a town"),
+        (player, r"(?m)^@noenemy:[\s\S]{0,80}?\bJSR\s+folk_at\b", "townsfolk step aside for the hero"),
+    ]
+    for text, pattern, what in hooks:
+        if re.search(pattern, text):
+            passed(f"sprites: {what}")
         else:
-            passed(f"town palettes: distinct visible town tiles {', '.join(changed)}")
+            error(f"sprites: missing - {what}")
+    m = re.search(r"(?m)^FRAME_UNITS\s*=\s*(\d+)", sprites)
+    if m and 20 <= int(m.group(1)) <= 30:
+        passed(f"sprites: frame_wait uses the MCTEST calibration ({m.group(1)} units/frame)")
+    else:
+        error("sprites: FRAME_UNITS missing or far from the MCTEST value (25)")
+
+    def table(label: str) -> list[str]:
+        return [i for line in label_block(sprites, label) for i in byte_items(line)]
+
+    fmax = int(re.search(r"(?m)^FOLK_MAX\s*=\s*(\d+)", sprites).group(1))
+    xs, ys = table("folk_start_x"), table("folk_start_y")
+    pats_ = table("folk_start_pat")
+    if not (len(xs) == len(ys) == len(pats_) == 2 * fmax):
+        error(f"townsfolk: start tables need {2 * fmax} entries each")
+        return
+    bad = []
+    entry = (14, CONSTANTS["TOWNH"] - 3)
+    for t, label in enumerate(("eastmere_src", "valehaven_src")):
+        rows = map_rows(world, label, CONSTANTS["TOWNH"])
+        spots = [(int(xs[t * fmax + i]), int(ys[t * fmax + i])) for i in range(fmax)]
+        for x, y in spots:
+            if rows[y][x] not in ".:" or (x, y) == entry:
+                bad.append(f"{label} ({x},{y}) '{rows[y][x]}'")
+        if len(set(spots)) != fmax:
+            bad.append(f"{label}: two people start on the same tile")
+    if bad:
+        error(f"townsfolk: bad start tiles {bad}")
+    else:
+        passed("townsfolk: every start tile is open street or road, clear of the entry tile")
+    if all(p in pats for p in pats_):
+        passed("townsfolk: start patterns are sprite names")
+    else:
+        error("townsfolk: unknown start patterns")
+
+
+def validate_sprites() -> None:
+    """Phase 3: hero, monsters, the king and the fire lane are hardware sprites."""
+    entity = source("entity.asm")
+    sprites = source("sprites.asm")
+    video = source("video.asm") + source("scroll.asm")
+    inc = source("assets.inc")
+    pats = {k: int(v) for k, v in re.findall(r"(?m)^(SP_[A-Z0-9_]+)\s*=\s*(\d+)", inc)}
+    count = pats.pop("SP_COUNT", 0)
+    if 0 < count <= 64 and len(pats) == count:
+        passed(f"sprites: {count} patterns, within the 64 below the asset store")
+    else:
+        error(f"sprites: SP_COUNT {count}, {len(pats)} SP_ names (need 1-64, matching)")
+
+    monsters = [i for line in label_block(entity, "mtype_spr") for i in byte_items(line)]
+    bad = [m for m in monsters if m not in pats]
+    no2 = [m for m in monsters if m in pats and pats[m] + 1 not in pats.values()]
+    if bad or no2:
+        error(f"sprites: monster patterns missing {bad} or without a frame 2 {no2}")
+    else:
+        passed("sprites: every monster type has two frames")
+    order = ["SP_HERO_D1", "SP_HERO_D2", "SP_HERO_U1", "SP_HERO_U2", "SP_HERO_S1", "SP_HERO_S2"]
+    if all(o in pats for o in order) and [pats[o] - pats[order[0]] for o in order] == list(range(6)):
+        passed("sprites: hero has three facings x two walk frames, in order")
+    else:
+        error("sprites: hero patterns HERO_D1..HERO_S2 missing or out of order")
+
+    if re.search(r"(?m)^render_view:[\s\S]*?\b(?:JSR|JMP)\s+sprites_update\b", video):
+        passed("sprites: render_view places the sprites after the terrain")
+    else:
+        error("sprites: render_view does not call sprites_update")
+    if re.search(r"(?m)^sprites_update:[\s\S]*?VREG_SPRHOLD[\s\S]*?\$02[\s\S]*?VREG_SPRHOLD", sprites):
+        passed("sprites: table updates happen under the hold register")
+    else:
+        error("sprites: sprites_update does not use the hold register")
+    if "MT_HERO" in video + entity or "plot_view_cell" in video + entity:
+        error("sprites: tile-based entity drawing is still referenced")
+    else:
+        passed("sprites: no tile-based entity drawing left")
+    validate_sprite_step2(pats)
+    main = source("wyrmhold.asm")
+    if re.search(r"\bJSR\s+gfx_load\b[\s\S]{0,200}?\bJSR\s+spr_init\b", main) and \
+            re.search(r"(?m)^console_restore:[\s\S]{0,80}?\bJSR\s+spr_off\b", main):
+        passed("sprites: switched on after loading, off when returning to DOS")
+    else:
+        error("sprites: spr_init after gfx_load / spr_off in console_restore missing")
 
 
 def validate_water_animation() -> None:
     video = source("video.asm")
     entity = source("entity.asm")
 
-    if re.search(r"(?m)^\s*\.BYTE\s+MGV_WATER\s*;\s*3\s+water", source("world.asm")):
+    if re.search(r"(?m)^\s*\.BYTE\s+MT_WATER2\s*;\s*3\s+water", source("world.asm")):
         passed("calm water: water keeps alternate texture art")
     else:
         error("calm water: water variant art is not configured")
@@ -1072,93 +1213,466 @@ def validate_water_animation() -> None:
         error("calm water: water variant still uses turn phase")
 
 
-def glyph_records() -> list[tuple[int, str, int]]:
-    records: list[tuple[int, str, int]] = []
-    for filename in ("tiles.asm", "metatiles.asm"):
-        for line_no, line in enumerate(source(filename).splitlines(), 1):
-            items = byte_items(line)
-            if not items:
-                continue
-            try:
-                code = evaluate(items[0], CONSTANTS)
-            except (KeyError, ValueError, SyntaxError):
-                continue
-            if filename == "metatiles.asm":
-                if len(items) != 9:
-                    error(f"{filename}:{line_no}: metatile glyph must have code plus 8 rows")
-                    continue
-            elif len(items) == 1 and re.match(r"^G_[A-Z0-9_]+$", items[0]):
-                # Title glyph code; its eight rows follow on separate lines.
-                pass
-            else:
-                continue
-            records.append((code, filename, line_no))
-    return records
+def validate_assets() -> None:
+    """WYRMHOLD.GFX / assets.inc match the art, and the HUD fits its rows."""
+    import subprocess
+    import tempfile
 
-
-def validate_glyphs() -> None:
-    records = glyph_records()
-    owners: dict[int, list[str]] = {}
-    for code, filename, line_no in records:
-        owners.setdefault(code, []).append(f"{filename}:{line_no}")
-        if not 1 <= code <= 255:
-            error(f"{filename}:{line_no}: glyph code {code} outside 1..255")
-    duplicates = {code: refs for code, refs in owners.items() if len(refs) > 1}
-    if duplicates:
-        for code, refs in duplicates.items():
-            error(f"glyph ${code:02X} allocated more than once: {', '.join(refs)}")
+    gfx = ROOT / "WYRMHOLD.GFX"
+    inc = ROOT / "assets.inc"
+    if not gfx.exists() or not inc.exists():
+        error("WYRMHOLD.GFX or assets.inc missing - run tools/pack_assets.py")
+        return
+    data = gfx.read_bytes()
+    inc_text = inc.read_text(encoding="ascii")
+    m = re.search(r"(?m)^GFX_VERSION\s*=\s*(\d+)", inc_text)
+    if data[:7] == b"WYRMGFX" and m and data[7] == int(m.group(1)):
+        passed(f"WYRMHOLD.GFX header matches GFX_VERSION {data[7]}")
     else:
-        passed(f"glyph allocation: {len(owners)} unique custom glyphs")
-
-    free_high = [code for code in range(0xF8, 0x100) if code not in owners]
-    passed(f"free high glyphs: {', '.join(f'${code:02X}' for code in free_high)}")
-
-    text = source("metatiles.asm")
-    groups: dict[str, set[int]] = {}
-    for line_no, line in enumerate(text.splitlines(), 1):
-        items = byte_items(line)
-        if len(items) != 9:
-            continue
-        match = re.match(r"([A-Z][A-Z0-9_]*)\+([0-3])$", items[0])
-        if not match:
-            error(f"metatiles.asm:{line_no}: expected BASE+quadrant glyph expression")
-            continue
-        groups.setdefault(match.group(1), set()).add(int(match.group(2)))
-    incomplete = {name: sorted(quads) for name, quads in groups.items() if quads != {0, 1, 2, 3}}
-    if incomplete:
-        for name, quads in incomplete.items():
-            error(f"{name}: incomplete metatile quadrants {quads}")
+        error("WYRMHOLD.GFX header / GFX_VERSION mismatch - rerun tools/pack_assets.py")
+    if len(data) % 128 == 0:
+        passed(f"WYRMHOLD.GFX is whole records ({len(data) // 128})")
     else:
-        passed(f"metatile groups: {len(groups)} complete 2x2 records")
+        error("WYRMHOLD.GFX is not a whole number of 128-byte records")
 
-    signatures: dict[tuple[str, ...], list[str]] = {}
-    for line_no, line in enumerate(text.splitlines(), 1):
-        items = byte_items(line)
-        if len(items) == 9:
-            signatures.setdefault(tuple(items[1:]), []).append(f"line {line_no}")
-    duplicate_art = [refs for refs in signatures.values() if len(refs) > 1]
-    if duplicate_art:
-        warn(f"metatiles.asm: {len(duplicate_art)} duplicated glyph bitmap patterns")
+    # Repack into a scratch copy of the tree's outputs and compare, so a
+    # changed art file without a rebuild is caught.
+    packer = ROOT / "tools" / "pack_assets.py"
+    with tempfile.TemporaryDirectory() as tmp:
+        code = (packer.read_text(encoding="utf8")
+                .replace('GFX = os.path.join(ROOT, "WYRMHOLD.GFX")', f'GFX = {str(Path(tmp) / "g")!r}')
+                .replace('INC = os.path.join(ROOT, "assets.inc")', f'INC = {str(Path(tmp) / "i")!r}')
+                .replace('TITLE_INC = os.path.join(ROOT, "title_song.inc")', f'TITLE_INC = {str(Path(tmp) / "t")!r}'))
+        script = Path(tmp) / "pack.py"
+        script.write_text(code.replace("HERE = os.path.dirname(os.path.abspath(__file__))",
+                                       f"HERE = {str(packer.parent)!r}"), encoding="utf8")
+        run = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True)
+        if run.returncode != 0:
+            error("pack_assets.py rejects the art: " + run.stderr.strip().replace("\n", "; "))
+        elif ((Path(tmp) / "g").read_bytes() == data and (Path(tmp) / "i").read_text() == inc_text
+              and (Path(tmp) / "t").read_text() == (ROOT / "title_song.inc").read_text()):
+            passed("WYRMHOLD.GFX, assets.inc and title_song.inc are up to date with art/")
+        else:
+            error("WYRMHOLD.GFX / assets.inc / title_song.inc are stale - run tools/pack_assets.py")
+
+    hg = set(re.findall(r"(?m)^((?:HG|MT|SP)_[A-Z0-9_]+)\s*=", inc_text))
+    used = set()
+    for f in ROOT.glob("*.asm"):
+        used |= set(re.findall(r"\b((?:HG|MT|SP)_[A-Z0-9_]+)\b", f.read_text(encoding="ascii")))
+    missing = sorted(used - hg - {"MT_MAX", "MT_FIELDS", "MT_BYTES"})
+    if missing:
+        error(f"HUD glyph / metatile names used but not in assets.inc: {missing}")
     else:
-        passed("metatile glyph bitmap patterns are unique")
+        passed(f"HUD glyph and metatile names resolve ({len(used)} used)")
 
-    # Artwork labels should match the metatile bases they introduce.
-    if re.search(r"(?m)^; town:[^\n]*\r?\n\s*\.BYTE\s+MG_CASTLE\+0", text):
-        error("metatiles.asm: town artwork uses MG_CASTLE labels")
-    if re.search(r"(?m)^; castle:[^\n]*\r?\n\s*\.BYTE\s+MG_TOWN\+0", text):
-        error("metatiles.asm: castle artwork uses MG_TOWN labels")
+    # HUD field layout: each field must end before the next one starts.
+    ui = source("ui.asm")
+    cols = {k: int(v) for k, v in re.findall(r"(?m)^(HC_[A-Z]+)\s*=\s*(\d+)", ui)}
 
-    tile_lines = source("tiles.asm").splitlines()
-    title_count = 0
-    for index, line in enumerate(tile_lines):
-        items = byte_items(line)
-        if len(items) != 1 or not re.match(r"^G_[A-Z0-9_]+$", items[0]):
-            continue
-        title_count += 1
-        rows = [byte_items(row) for row in tile_lines[index + 1 : index + 9]]
-        if len(rows) != 8 or any(len(row) != 1 for row in rows):
-            error(f"tiles.asm:{index + 1}: {items[0]} must be followed by eight scanlines")
-    passed(f"title glyph records: {title_count}")
+    def longest(labels: list[str]) -> int:
+        return max(len(re.search(rf'(?m)^{l}:\s*\r?\n\s*\.BYTE\s+"([^"]*)"', source_all).group(1))
+                   for l in labels)
+
+    source_all = "\n".join(f.read_text(encoding="ascii") for f in ROOT.glob("*.asm"))
+    widths = {
+        "HC_HEART": 1, "HC_HPLBL": 2, "HC_GAUGE": 8, "HC_HP": 7, "HC_STAR": 1, "HC_LVLBL": 2,
+        "HC_LV": 2, "HC_XPLBL": 2, "HC_XP": 5, "HC_COIN": 1, "HC_GOLD": 5, "HC_BREAD": 1,
+        "HC_FOOD": 5, "HC_POTION": 1, "HC_POTIONS": 1, "HC_SWORD": 1,
+        "HC_WEAPON": longest(["wn0", "wn1", "wn2", "wn3"]), "HC_SHIELD": 1,
+        "HC_ARMOR": longest(["an0", "an1", "an2", "an3"]),
+        "HC_PLACE": max(longest(["ln0", "ln1", "ln2", "ln3", "ln4"]), longest(["rn0", "rn1", "rn2"]),
+                        longest(["tn0", "tn1"])),
+        "HC_QUESTLBL": 6, "HC_QUEST": longest([f"obj{i}" for i in range(6)]), "HC_KEY": 1,
+        "HC_STATUS": max(2 + len("Poison: ") + 2,
+                         longest(["status_healthy", "status_food_low", "status_hp_low", "status_road",
+                                  "status_forest", "status_hills", "status_marsh"])),
+    }
+    row1 = ["HC_HEART", "HC_HPLBL", "HC_GAUGE", "HC_HP", "HC_STAR", "HC_LVLBL", "HC_LV", "HC_XPLBL",
+            "HC_XP", "HC_COIN", "HC_GOLD", "HC_BREAD", "HC_FOOD", "HC_POTION", "HC_POTIONS",
+            "HC_SWORD", "HC_WEAPON", "HC_SHIELD", "HC_ARMOR"]
+    row2 = ["HC_PLACE", "HC_QUESTLBL", "HC_QUEST", "HC_KEY", "HC_STATUS"]
+    bad = []
+    for row in (row1, row2):
+        for a, b in zip(row, row[1:] + [None]):
+            end = cols[a] + widths[a]
+            limit = cols[b] if b else 80
+            if end > limit:
+                bad.append(f"{a} ends at {end}, {b or 'screen edge'} at {limit}")
+    if bad:
+        error("HUD fields overlap: " + "; ".join(bad))
+    else:
+        passed(f"HUD fields fit rows {CONSTANTS.get('HUDY0')}-{CONSTANTS.get('HUDY0', 0) + 1}")
+
+
+def validate_scroll() -> None:
+    """Phase 4 step 1: hardware-scroll glides, sprite tweens, in-place overworld."""
+    scroll = source("scroll.asm")
+    sprites = source("sprites.asm")
+    video = source("video.asm")
+    world = source("world.asm")
+    main = source("wyrmhold.asm")
+    checks = [
+        (main, r'\.INCLUDE\s+"scroll\.asm"', "scroll.asm is assembled"),
+        (video, r"(?m)^map_mode_on:[\s\S]{0,200}?LDA\s+#\$03\s*(;.*)?\n\s*STA\s+VRAM_TEXT\+VREG_SCMASK",
+         "map mode hides the left column and top row (scroll mask)"),
+        (video, r"(?m)^blank_rows:[\s\S]{0,160}?\bSTZ\s+cam_ok\b", "blanking the map forces a full draw"),
+        (world, r"(?m)^settile:[\s\S]{0,200}?\bSTA\s+map_dirty\b", "a changed tile redraws the view"),
+        (sprites, r"(?m)^sprites_update:[\s\S]*?VREG_SCXL[\s\S]*?VREG_SCXH[\s\S]*?VREG_SCY[\s\S]*?\$02\s*;\s*release",
+         "scroll registers are written under the sprite hold (X low byte first)"),
+        (sprites, r"(?m)^spr_off:[\s\S]{0,400}?VREG_SCMASK", "scroll and mask reset on the way back to DOS"),
+        (scroll, r"(?m)^render_view:[\s\S]*?\bJSR\s+glide\b[\s\S]*?\bJSR\s+draw_ring\b", "render_view glides or draws whole"),
+        (scroll, r"(?m)^glide:[\s\S]*?\bJSR\s+sprites_update\b\s*\n\s*JSR\s+frame_wait\b",
+         "each glide frame places sprites then waits a frame"),
+        (sprites, r"(?m)^sprites_update:[\s\S]*?\bJSR\s+tw_mon\b", "monsters tween"),
+        (sprites, r"(?m)^folk_place:[\s\S]*?\bJSR\s+tw_ent\b", "townsfolk tween"),
+    ]
+    for text, pattern, what in checks:
+        if re.search(pattern, text):
+            passed(f"scroll: {what}")
+        else:
+            error(f"scroll: missing - {what}")
+    names = ["cam_ok", "cam_loc", "map_dirty", "scr_c", "scr_r2", "cam_dx", "cam_dy", "tw_r", "tw_x", "tw_y",
+             "opx", "opy", "omon_t", "omon_x", "omon_y", "ofolk_x", "ofolk_y", "chest_n", "chest_x", "chest_y"]
+    missing = [n for n in names if len(re.findall(rf"(?m)^{n}:", main)) != 1]
+    if missing:
+        error(f"scroll: state not declared exactly once in wyrmhold.asm: {missing}")
+    else:
+        passed(f"scroll: {len(names)} state variables declared")
+    # the overworld decodes in place: owmap must alias ow_src and only new_game decodes it
+    if re.search(r"(?m)^owmap:\s*\n(?:\s*;.*\n)*ow_src:", world) and not re.search(r"(?m)^owmap:", main):
+        passed("overworld: owmap is ow_src, decoded in place")
+    else:
+        error("overworld: owmap must be a second label on ow_src (and not a buffer in wyrmhold.asm)")
+    callers = [f for f in ("wyrmhold.asm", "player.asm", "town.asm", "castle.asm", "shrine.asm",
+                           "entity.asm", "combat.asm", "world.asm", "ui.asm")
+               if re.search(r"\bJSR\s+decode_world\b", source(f))]
+    if (callers == ["wyrmhold.asm"] and len(re.findall(r"\bJSR\s+decode_world\b", main)) == 1
+            and re.search(r"\bJSR\s+decode_world\b[\s\S]{0,120}?\bJSR\s+title_screen\b", main)):
+        passed("overworld: decoded once, at start-up before the title (a second in-place decode would corrupt it)")
+    else:
+        error(f"overworld: decode_world must be called once, at start-up before the title (callers: {callers})")
+    if "$" in "".join(map_rows(world, "ow_src", CONSTANTS["OWH"])):
+        error("overworld: has a chest ($); settile would change owmap, which is never re-decoded")
+    else:
+        passed("overworld: no chests, so owmap never changes in play")
+
+
+def validate_idle_and_views() -> None:
+    """Phase 4 step 1b: ambient idle motion; front/back/side views for monsters and people."""
+    inc = source("assets.inc")
+    pats = {k: int(v) for k, v in re.findall(r"(?m)^(SP_[A-Z0-9_]+)\s*=\s*(\d+)", inc)}
+    entity = source("entity.asm")
+    sprites = source("sprites.asm")
+    main = source("wyrmhold.asm")
+    kinds = [i for line in label_block(entity, "mtype_spr") for i in byte_items(line)]
+    kinds = [k for k in kinds if k != "SP_DRAGON_TL"]
+    kinds += sorted({i for line in label_block(sprites, "folk_start_pat") for i in byte_items(line)})
+    bad = [k for k in kinds if pats.get(k + "_U") != pats.get(k, -9) + 1 or pats.get(k + "_S") != pats.get(k, -9) + 2]
+    if bad:
+        error(f"views: need NAME, NAME_U, NAME_S in order for {bad}")
+    else:
+        passed(f"views: {len(kinds)} monster/people kinds have front, back and side views in order")
+    checks = [
+        (main, r"(?m)^@input:\s*\n\s*JSR\s+getkey\s*\n\s*BNE\s+@key\s*\n(?:.*\n){0,2}?\s*JSR\s+idle_tick\b", "the game loop stirs the world while waiting for a key"),
+        (sprites, r"(?m)^idle_tick:[\s\S]*?\bJSR\s+frame_wait\b[\s\S]*?\bJSR\s+folk_act\b[\s\S]*?\bJMP\s+render_view\b",
+         "townsfolk wander on a timer (gliding)"),
+        (sprites, r"(?m)^idle_tick:[\s\S]*?\bEOR\s+#\$01\s*\n\s*STA\s+anim_ph\b", "idle bob phase"),
+        (sprites, r"(?m)^sprites_update:[\s\S]*?\bJSR\s+mon_face\b", "monsters look at the hero"),
+        (sprites, r"(?m)^folk_act:[\s\S]*?\bfolk_dirface\b", "people face the way they walk"),
+    ]
+    for text, pattern, what in checks:
+        if re.search(pattern, text):
+            passed(f"idle: {what}")
+        else:
+            error(f"idle: missing - {what}")
+    if re.search(r"\bturn_phase\b", sprites):
+        error("idle: sprites.asm still animates by turn_phase (use anim_ph)")
+    else:
+        passed("idle: sprite frames follow the idle phase, not the turn count")
+
+
+def validate_motion_step2() -> None:
+    """Phase 4 step 2: flowing water, fades, time of day, shake."""
+    gfx = source("gfx.asm")
+    scroll = source("scroll.asm")
+    sprites = source("sprites.asm")
+    combat = source("combat.asm")
+    main = source("wyrmhold.asm")
+    tiles = source("art/tiles.txt")
+    inc = source("assets.inc")
+    checks = [
+        (tiles, r"(?m)^flow\s+WATER\s*$", "the water tile flows"),
+        (inc, r"(?m)^GS_ANIM_OFF\s*=", "the packer writes the animation block"),
+        (sprites, r"(?m)^idle_tick:[\s\S]*?\bJSR\s+anim_tick\b", "the idle loop animates the water"),
+        (main, r"\bJSR\s+gfx_load\s*\n\s*JSR\s+pal_save\b", "the loaded palette is kept before anything changes it"),
+        (scroll, r"(?m)^render_view:[\s\S]{0,200}?\bCMP\s+cam_loc\b[\s\S]{0,90}?\bJSR\s+fade_out\b", "a change of place fades out first"),
+        (scroll, r"(?m)^view_snap:[\s\S]*?\bJMP\s+fade_in\b[\s\S]*?\bJSR\s+pal_tint\b", "then fades in; otherwise follows the time of day"),
+        (combat, r"\bJSR\s+fx_shake\s*;\s*a critical", "critical hits shake the map"),
+        (combat, r"\bCMP\s+#M_TROLL\s*\n\s*BNE\s+@noshake\s*\n\s*JSR\s+fx_shake\b", "troll blows shake the map"),
+        (combat, r"(?m)^dragon_fire_player:[\s\S]*?\bJSR\s+fx_shake\b", "dragon fire shakes the map"),
+        (source("ending.asm"), r"(?m)^victory:[\s\S]{0,400}?\bSTZ\s+turn_phase\b", "the victory screen is in full daylight"),
+        (source("ending.asm"), r"(?m)^defeat:[\s\S]*?\bJSR\s+pal_apply\b", "the defeat screen drains to red"),
+    ]
+    for text, pattern, what in checks:
+        if re.search(pattern, text):
+            passed(f"motion: {what}")
+        else:
+            error(f"motion: missing - {what}")
+    # the UI entries must never be scaled: pal_apply covers entries 1-13 only
+    if re.search(r"(?m)^pal_apply:[\s\S]{0,60}?LDX\s+#3\b[\s\S]*?CPX\s+#14\*3\b", gfx):
+        passed("palette: fades and night leave entries 0, 14 and 15 (UI) alone")
+    else:
+        error("palette: pal_apply must scale entries 1-13 only")
+    rows = re.search(r"(?m)^tod_tint:\s*\n((?:\s*\.BYTE.*\n){8})", gfx)
+    if rows and all(0 < int(v) <= 8 for line in rows.group(1).splitlines()
+                    for v in byte_items(line)):
+        passed("palette: 8 time-of-day rows, scales 1-8 (never black)")
+    else:
+        error("palette: tod_tint needs 8 rows of 3 scales in 1-8")
+
+
+def validate_sound_driver() -> None:
+    """Phase 5 step 1: frame-ticked driver, effects as data, 2 MHz notes, joystick."""
+    sound = source("sound.asm")
+    sprites = source("sprites.asm")
+    ui = source("ui.asm")
+    main = source("wyrmhold.asm")
+    m = re.search(r"(?m)^PSG_CLOCK\s*=\s*(\d+)", sound)
+    clock = int(m.group(1)) if m else 0
+    names = ["C", "Cs", "D", "Ds", "E", "F", "Fs", "G", "Gs", "A", "As", "B"]
+    want = [round(clock / (16 * 440 * 2 ** (((o + 1) * 12 + i - 69) / 12)))
+            for o in range(2, 7) for i in range(12)] if clock else []
+    lo = [int(v.lstrip("<")) for line in label_block(sound, "note_lo") for v in byte_items(line)]
+    hi = [int(v.lstrip(">")) for line in label_block(sound, "note_hi") for v in byte_items(line)]
+    if clock and lo == want and hi == want:
+        passed(f"sound: 60 note periods C2-B6 match PSG_CLOCK {clock} Hz (A4 = {want[33]})")
+    else:
+        error("sound: note_lo/note_hi don't match PSG_CLOCK (regenerate them)")
+    consts = dict(re.findall(r"(?m)^([A-G]s?[2-6])\s*=\s*(\d+)", sound))
+    if all(consts.get(f"{n}{o}") == str((o - 2) * 12 + i + 1) for o in range(2, 7) for i, n in enumerate(names)):
+        passed("sound: note names C2-B6 number 1-60")
+    else:
+        error("sound: note name constants don't match the table")
+    ids = re.findall(r"(?m)^SFX_([A-Z_]+)\s*=\s*(\d+)", sound)
+    tab = [i for line in label_block(sound, "sfx_tab") for i in word_items(line)]
+    bad = [n for n, v in ids if int(v) >= len(tab) or tab[int(v)] != "sx_" + n.lower()]
+    if ids and not bad:
+        passed(f"sound: {len(ids)} effects, each SFX_ id points at its script")
+    else:
+        error(f"sound: sfx_tab out of step with SFX_ ids: {bad}")
+    missing = [n for n, _ in ids if not re.search(rf"(?m)^sfx_{n.lower()}:\s*\n(?:.*\n){{0,2}}?\s*LDA\s+#SFX_{n}\b", sound)]
+    if missing:
+        error(f"sound: sfx_ entry points missing for {missing}")
+    else:
+        passed("sound: every effect has its sfx_ entry point")
+    checks = [
+        (sprites, r"(?m)^frame_wait:\s*\n\s*JSR\s+snd_tick\b", "the driver ticks once per frame (frame_wait)"),
+        (ui, r"(?m)^getkey_block:[\s\S]{0,160}?\bJSR\s+frame_wait\b", "waiting for a key keeps the sound going"),
+        (main, r"(?m)^title_screen:[\s\S]*?@spin:\s*\n\s*JSR\s+ttl_frame\b", "the title music runs on frames (ttl_frame)"),
+        (source("title.asm"), r"(?m)^ttl_frame:\s*\n\s*JSR\s+frame_wait\b", "ttl_frame waits a frame (the sound driver ticks)"),
+        (main, r"\bBNE\s+@key\s*\n\s*JSR\s+joy_key\s*(;.*)?\n\s*BNE\s+@key\b", "joystick 1 drives the game loop"),
+        (sound, r"(?m)^snd_stop:[\s\S]{0,400}?%00111111", "silence keeps mixer bits 6-7 at 0 (joystick inputs)"),
+    ]
+    for text, pattern, what in checks:
+        if re.search(pattern, text):
+            passed(f"sound: {what}")
+        else:
+            error(f"sound: missing - {what}")
+    if re.search(r"\b(busywait|tone_on|music_tick)\b", "".join(source(f) for f in (
+            "sound.asm", "wyrmhold.asm", "player.asm", "combat.asm", "town.asm", "entity.asm", "ui.asm"))):
+        error("sound: busy-wait sound code is still referenced")
+    else:
+        passed("sound: no busy-wait sounds left (nothing blocks for a sound)")
+
+
+def validate_music() -> None:
+    """Phase 5 step 2: region songs and jingles from art/music.txt."""
+    sound = source("sound.asm")
+    main = source("wyrmhold.asm")
+    inc = source("assets.inc")
+    scroll = source("scroll.asm")
+    songs = re.findall(r"(?m)^MU_([A-Z0-9_]+)\s*=", inc)
+    jingles = re.findall(r"(?m)^JG_([A-Z0-9_]+)\s*=", inc)
+    want_s = ["OVERWORLD", "TOWN", "DUNGEON", "CASTLE", "SHRINE", "BOSS"]
+    want_j = ["QUEST", "ITEM", "LEVEL", "REST", "WIN", "DEATH"]
+    if all(n in songs for n in want_s) and all(n in jingles for n in want_j):
+        passed(f"music: {len(songs)} region songs and {len(jingles)} jingles packed")
+    else:
+        error("music: assets.inc lacks a region song or jingle (art/music.txt)")
+    missing = [n for n in want_j if not re.search(rf"(?m)^jg_{n.lower()}:", sound)]
+    if missing:
+        error(f"music: no jg_ entry for {missing}")
+    else:
+        passed("music: every jingle has its jg_ entry point")
+    m = re.search(r"(?m)^loc_song:\s*\n\s*\.BYTE\s+(.+)", sound)
+    if m and [x.strip() for x in m.group(1).split(";")[0].split(",")] == \
+            ["MU_OVERWORLD", "MU_TOWN", "MU_DUNGEON", "MU_CASTLE", "MU_SHRINE"]:
+        passed("music: each place has its song (loc_song in LOC_* order)")
+    else:
+        error("music: loc_song is not MU_OVERWORLD, MU_TOWN, MU_DUNGEON, MU_CASTLE, MU_SHRINE")
+    used = "".join(source(f) for f in ("player.asm", "combat.asm", "castle.asm", "shrine.asm", "town.asm", "wyrmhold.asm", "ending.asm"))
+    checks = [
+        (scroll, r"(?m)^render_view:[\s\S]{0,500}?\bJSR\s+mus_region\b", "render_view picks the region's song"),
+        (main, r"\bJSR\s+gfx_load\b[\s\S]{0,200}?\bJSR\s+mus_init\b", "the jingles are copied in after gfx_load"),
+        (sound, r'(?m)^\s*\.INCLUDE\s+"title_song\.inc"', "the title song comes from art/music.txt (title_song.inc)"),
+        (source("title_song.inc"), r"(?m)^song_title:\s*\n\s*\.BYTE\b", "title_song.inc holds song_title"),
+        (sound, r"\bCMP\s+#\$FE\b[\s\S]{0,40}?\bJMP\s+mu_end\b", "a jingle's end ($FE) brings the song back"),
+        (sound, r"(?m)^snd_stop:\s*\n\s*STZ\s+mu_jing\b", "silence forgets the jingle"),
+        (used, r"\bJSR\s+jg_win\b", "victory plays the victory jingle"),
+        (used, r"\bJSR\s+jg_death\b", "defeat plays the death jingle"),
+        (used, r"\bJSR\s+jg_level\b", "a level up plays its jingle"),
+        (used, r"\bJSR\s+jg_quest\b", "the king's commission plays the quest jingle"),
+        (used, r"\bJSR\s+jg_rest\b", "healing at a shop plays the rest jingle"),
+    ]
+    for text, pattern, what in checks:
+        if re.search(pattern, text):
+            passed(f"music: {what}")
+        else:
+            error(f"music: missing - {what}")
+    if re.search(r"\bsfx_(levelup|win|lose)\b", used + sound):
+        error("music: the old level-up / win / lose effects are still used")
+    else:
+        passed("music: level-up, victory and defeat are jingles, not effects")
+
+
+def validate_title_scene() -> None:
+    """Phase 6 step 1: the title is drawn with the game's art."""
+    main = source("wyrmhold.asm")
+    title = source("title.asm")
+    inc = source("assets.inc")
+    logo = [f"LOGO_{c}" for c in "WYRMHOLD"]
+    nums = [re.search(rf"(?m)^SP_{n}\s*=\s*(\d+)", inc) for n in logo]
+    if all(nums) and [int(m.group(1)) for m in nums] == list(range(int(nums[0].group(1)), int(nums[0].group(1)) + 8)):
+        passed("title: logo letters W Y R M H O L D are consecutive sprite patterns")
+    else:
+        error("title: art/sprites.txt needs LOGO_W .. LOGO_D in that order")
+    checks = [
+        (main, r"\bJSR\s+gfx_load\b[\s\S]{0,300}?\bJSR\s+title_screen\b", "the art loads before the title"),
+        (main, r"\bJSR\s+spr_init\b[\s\S]{0,200}?\bJSR\s+title_screen\b", "sprites are on for the title"),
+        (main, r"(?m)^title_screen:\s*\n\s*JSR\s+ttl_scene\b", "the title draws its scene first"),
+        (main, r"(?m)^title_screen:[\s\S]{0,400}?\bJSR\s+pal_look\b", "the title fades in"),
+        (main, r"\bJSR\s+rng_mix_timing\b[\s\S]{0,200}?\bSTA\s+mus_cur\b[\s\S]{0,80}?\bJSR\s+spr_init\b"
+               r"[\s\S]{0,40}?\bJSR\s+cls_vram\b[\s\S]{0,40}?\bJMP\s+pal_full\b",
+         "leaving the title: song forgotten, logo and dragon gone, screen blank, colors back"),
+        (title, r"(?m)^ttl_scene:\s*\n\s*LDA\s+#0\s*(;.*)?\n\s*JSR\s+pal_look\b", "the scene is drawn with the map colors black"),
+        (title, r"(?m)^SPF_TTL\s*=\s*\$09\b", "logo and dragon are double size"),
+        (title, r"\bJSR\s+anim_tick\b", "the water flows on the title"),
+    ]
+    for text, pattern, what in checks:
+        if re.search(pattern, text):
+            passed(f"title: {what}")
+        else:
+            error(f"title: missing - {what}")
+    if re.search(r"\b(chargen_init|draw_title_scene|putcell|fillrow_vram)\b", "".join(
+            source(f) for f in ("wyrmhold.asm", "video.asm", "title.asm"))):
+        error("title: the old text-mode title code is still referenced")
+    else:
+        passed("title: the old text-mode title (tiles.asm glyphs, block letters) is gone")
+
+
+def validate_dialog() -> None:
+    """Phase 6 step 2: speakers talk in a window with their portrait."""
+    castle = source("castle.asm")
+    town = source("town.asm")
+    ui = source("ui.asm")
+    inc = source("assets.inc")
+    for who in ("KING", "FOLK"):
+        q = [re.search(rf"(?m)^SP_PORT_{who}_{p}\s*=\s*(\d+)", inc) for p in ("TL", "TR", "BL", "BR")]
+        if all(q) and [int(m.group(1)) for m in q] == list(range(int(q[0].group(1)), int(q[0].group(1)) + 4)):
+            passed(f"dialog: portrait {who} has its four quarters")
+        else:
+            error(f"dialog: art/sprites.txt needs sprite32 PORT_{who}")
+    lines = re.findall(r"\bDIALOG\s+DLG_KING,\s*(\w+),\s*(\w+)", castle)
+    if len(lines) == 5:
+        passed("dialog: all five of King Aldren's speeches are dialog windows")
+    else:
+        error(f"dialog: expected 5 DIALOG DLG_KING in castle.asm, found {len(lines)}")
+    if re.search(r"\bPRINTMSG_MSG\s+c_(commission|reminder|unlock|open|finale)", castle):
+        error("dialog: a king's speech is still a plain message")
+    else:
+        passed("dialog: no king's speech left as a plain message")
+    # every dialog line fits the box: words from column 4, at most 75 characters
+    strings = dict(re.findall(r'(?m)^(\w+):\s*\n\s*\.BYTE\s+"([^"]*)",0', castle + town))
+    names = [n for pair in lines for n in pair if n != "0"]
+    rumors = [n for line in label_block(town, "town_rumors") for n in word_items(line)]
+    long = []
+    for n in names + rumors:
+        text = strings.get(n, "")
+        k = text.find(": ")
+        words = text[k + 2:] if 0 <= k < 24 else text
+        if not text or len(words) > 75:
+            long.append(n)
+    if long:
+        error(f"dialog: lines missing or too long for the box (75): {long}")
+    else:
+        passed(f"dialog: {len(names) + len(rumors)} dialog lines fit the box")
+    checks = [
+        (town, r"(?m)^town_talk:[\s\S]*?\bLDA\s+#DLG_FOLK\b[\s\S]*?\bJMP\s+dialog\b", "townsfolk talk in a window"),
+        (ui, r"(?m)^dialog:[\s\S]*?\bJSR\s+drainkeys\b\s*(;.*)?\n\s*JSR\s+getkey_block\b", "the window waits for a fresh key"),
+        (ui, r"(?m)^dialog:[\s\S]*?\bJSR\s+sprites_update\b[\s\S]{0,60}?\bJSR\s+draw_panel\b[\s\S]{0,40}?\bJMP\s+msg_redraw\b",
+         "closing brings back the sprites, the HUD and the log"),
+        (ui, r"(?m)^dlg_spr:\s*(;.*)?\n\s*\.BYTE\s+0\*8,\s*1\*8,\s*3\*8,\s*4\*8\b", "the portrait never takes the hero's sprite (2)"),
+    ]
+    for text, pattern, what in checks:
+        if re.search(pattern, text):
+            passed(f"dialog: {what}")
+        else:
+            error(f"dialog: missing - {what}")
+
+
+def validate_screens() -> None:
+    """Phase 6 step 3: framed page 2, illustrated endings."""
+    video = source("video.asm")
+    town = source("town.asm")
+    ui = source("ui.asm")
+    main = source("wyrmhold.asm")
+    end = source("ending.asm")
+    inc = source("assets.inc")
+    need = ["FR_TL", "FR_H", "FR_TR", "FR_V", "FR_BL", "FR_BR", "FR_ML", "FR_MR", "FILL"]
+    missing = [n for n in need if not re.search(rf"(?m)^HG_{n}\s*=", inc)]
+    if missing:
+        error(f"screens: hud.txt lacks frame glyphs {missing}")
+    else:
+        passed("screens: the page 2 frame glyphs are packed")
+    # the frame table: shop and help boxes, rules inside them
+    m = re.search(r"(?m)^p2_frames:\s*\n((?:\s*\.BYTE.*\n){2})", video)
+    if m and len(re.findall(r"\.BYTE", m.group(1))) == 2:
+        passed("screens: p2_frames has the shop and field guide boxes")
+    else:
+        error("screens: p2_frames must hold two 8-byte boxes (shop, help)")
+    vals = {k: int(v) for k, v in re.findall(r"(?m)^((?:SHOP|HELP)_[XY][01])\s*=\s*(\d+)", town + ui)}
+    ok = all(k in vals for k in ("SHOP_X0", "SHOP_X1", "SHOP_Y0", "SHOP_Y1", "HELP_X0", "HELP_X1", "HELP_Y0", "HELP_Y1"))
+    if ok and vals["SHOP_X1"] < 80 and vals["HELP_X1"] < 80 and vals["SHOP_Y1"] < 24 and vals["HELP_Y1"] < 24 \
+            and vals["SHOP_Y0"] > 0 and vals["HELP_Y0"] > 0:
+        passed("screens: both boxes sit inside page 2 with stipple around them")
+    else:
+        error("screens: shop/help box geometry out of range")
+    checks = [
+        (town, r"(?m)^shop_draw:\s*\n\s*LDX\s+#P2F_SHOP\s*\n\s*JSR\s+p2_box\b", "the shop draws its framed page"),
+        (ui, r"(?m)^help_draw:[\s\S]{0,120}?\bLDX\s+#P2F_HELP\s*\n\s*JSR\s+p2_box\b", "the field guide draws its framed page"),
+        (town, r"(?m)^shop_icon:\s*\n\s*\.BYTE\s+HG_HEART,\s*HG_BREAD,\s*HG_SWORD,\s*HG_SHIELD,\s*HG_POTION\b", "each ware has its icon"),
+        (main, r"(?m)^game_over_common:[\s\S]*?\bSTA\s+numarg\s*\n\s*STY\s+numarg\+1\s*\n\s*JMP\s+defeat\b", "defeat keeps the cause in numarg"),
+        (main, r'(?m)^\s*\.INCLUDE\s+"ending\.asm"', "the endings are assembled"),
+        (end, r"(?m)^victory:\s*\n\s*JSR\s+jg_win\b[\s\S]{0,160}?\bSTA\s+mus_lock\b", "victory: fanfare first, the place's song kept away"),
+        (end, r"(?m)^victory:[\s\S]*?\bJSR\s+render_view\b[\s\S]*?\bJSR\s+ttl_logo\b", "victory: the castle view, then the logo"),
+        (end, r"(?m)^end_frame:\s*\n\s*JSR\s+frame_wait\b", "victory frames tick the sound"),
+        (end, r"(?m)^end_frame:[\s\S]*?\bJMP\s+music_start\b", "the title theme follows the fanfare"),
+        (end, r"(?m)^defeat:[\s\S]*?\bLDA\s+#SPF_FALLEN\b[\s\S]{0,60}?\bLDX\s+#SPN_HERO\b", "defeat: the hero lies fallen"),
+        (end, r"(?m)^defeat:[\s\S]*?\bJMP\s+end_settle\b", "defeat waits out the fight's keys first"),
+        (end, r"(?m)^end_settle:[\s\S]*?@eat:[\s\S]*?\bJSR\s+getkey\b[\s\S]*?\bJSR\s+drainkeys\s*\n\s*JMP\s+getkey_block\b",
+         "the settle eats keys, drains, then waits for a fresh one"),
+        (end, r"(?m)^END_SETTLE\s*=\s*(1[2-9]\d|[2-9]\d\d)\b", "endings ignore keys for at least 2 seconds"),
+        (source("sound.asm"), r"(?m)^mus_region:\s*\n\s*LDA\s+mus_lock\b", "mus_region honours mus_lock"),
+    ]
+    for text, pattern, what in checks:
+        if re.search(pattern, text):
+            passed(f"screens: {what}")
+        else:
+            error(f"screens: missing - {what}")
+    if re.search(r"(?m)^victory:", main):
+        error("screens: the old text-mode victory is still in wyrmhold.asm")
+    else:
+        passed("screens: the old text-mode endings are gone")
 
 
 def validate_link_map() -> None:
@@ -1192,9 +1706,17 @@ def main() -> int:
     validate_shop_display()
     validate_town_dialog()
     validate_interaction_text()
-    validate_town_palettes()
+    validate_interior_art()
     validate_water_animation()
-    validate_glyphs()
+    validate_scroll()
+    validate_idle_and_views()
+    validate_motion_step2()
+    validate_sound_driver()
+    validate_music()
+    validate_title_scene()
+    validate_dialog()
+    validate_screens()
+    validate_assets()
     validate_link_map()
 
     for message in PASSES:

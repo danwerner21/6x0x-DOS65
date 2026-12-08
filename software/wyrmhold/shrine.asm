@@ -45,7 +45,7 @@ award_wyrm_key:
         BNE     @done
         LDA     #QUEST_HAVE_KEY
         STA     queststate
-        JSR     sfx_treasure
+        JSR     jg_item         ; the Wyrm Key
         PRINTMSG_MSG m_key1
         PRINTMSG_MSG m_key2
 @done:

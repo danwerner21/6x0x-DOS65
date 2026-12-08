@@ -21,6 +21,10 @@ The target should be a polished 30-45 minute adventure with:
 - Strong audiovisual feedback for movement, danger, discovery, and victory.
 - Enough secrets and alternate approaches to reward a second playthrough.
 
+> **Update 2026-12:** the video card now has multicolor tile mode, sprites,
+> hardware scrolling and a custom palette, and that changes the renderer
+> question below. See `AV_OVERHAUL.md` for the proposed audio-visual plan.
+
 The existing 80-column, 2x2 metatile engine should remain the primary renderer.
 It is already fast and gives Wyrmhold a distinct identity. The hires experiment
 can remain an optional research branch, but changing renderers would not solve
@@ -68,6 +72,8 @@ feedback.
 
 - The main folder, `wyrm-hires`, and `wyrm-onetile` contain duplicate engine
   sources that can drift. The main folder should be declared canonical.
+  **Done (2026-12-07):** the main folder is canonical; both copies moved to
+  `retired/` after the audio-visual overhaul.
 - Authored overworld rows are now normalized to exactly 64 characters and the
   validator enforces that width, so the source matches the decoded map.
 - Town and castle metatile labels now match their glyph bases. The duplicate
@@ -145,7 +151,7 @@ three-zone dungeon, warned breath lanes, and castle-return finale.
 Do this before adding content so later changes remain easy to verify.
 
 - Declare `software/wyrmhold` the canonical game source.
-- Document the purpose and status of `wyrm-hires` and `wyrm-onetile`.
+- Document the purpose and status of `wyrm-hires` and `wyrm-onetile`. **Done:** `retired/README.md`.
 - Add a static validation script that checks: **Implemented:** `make validate`
   runs `tools/validate.py`.
   - Exact map row widths and row counts.

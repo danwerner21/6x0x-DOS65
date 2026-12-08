@@ -13,78 +13,118 @@
 ;______________________________________________________________________________
 
 ;----------------------------------------------------------------
-; Tile color table  (tile code -> color byte)
+; Map art.  On the overworld a tile code T_* is also its metatile
+; number (pack_assets.py keeps the terrains first, in T_* order),
+; optionally swapped for a variant (tile_variant below).  Indoors the
+; metatile comes from interior_tile_mt: one row of 17 per interior
+; style, style = town_id in a town, else loc (LOC_DUNG, LOC_CASTLE,
+; LOC_SHRINE).  Every entry must be in the "inside" glyph set
+; (art/tiles.txt); codes a place never uses show its floor.
 ;----------------------------------------------------------------
-tile_color:
-        .BYTE   C_GRASS         ; 0
-        .BYTE   C_FOREST        ; 1
-        .BYTE   C_MOUNT         ; 2
-        .BYTE   C_WATER         ; 3
-        .BYTE   C_TOWN          ; 4
-        .BYTE   C_DUNG          ; 5
-        .BYTE   C_CASTLE        ; 6
-        .BYTE   C_ROAD          ; 7
-        .BYTE   C_BRIDGE        ; 8
-        .BYTE   C_FLOOR         ; 9
-        .BYTE   C_WALL          ; 10
-        .BYTE   C_EXIT          ; 11 door (bright = exit)
-        .BYTE   C_TREAS         ; 12
-        .BYTE   C_EXIT          ; 13 stairs (bright = exit)
-        .BYTE   C_TOWN          ; 14 shop
-        .BYTE   C_HILLS         ; 15
-        .BYTE   C_MARSH         ; 16
-
-; Interior town palettes reuse the same tile codes but give each town a
-; distinct read: Eastmere is bright coastal stone, Valehaven is deep green.
-eastmere_tile_color:
-        .BYTE   C_GRASS         ; 0
-        .BYTE   C_FOREST        ; 1
-        .BYTE   C_MOUNT         ; 2
-        .BYTE   C_EAST_WATER    ; 3
-        .BYTE   C_TOWN          ; 4
-        .BYTE   C_DUNG          ; 5
-        .BYTE   C_CASTLE        ; 6
-        .BYTE   C_ROAD          ; 7
-        .BYTE   C_BRIDGE        ; 8
-        .BYTE   C_EAST_FLOOR    ; 9
-        .BYTE   C_EAST_WALL     ; 10
-        .BYTE   C_EAST_EXIT     ; 11 door
-        .BYTE   C_TREAS         ; 12
-        .BYTE   C_EAST_EXIT     ; 13 stairs
-        .BYTE   C_EAST_SHOP     ; 14 shop
-        .BYTE   C_HILLS         ; 15
-        .BYTE   C_MARSH         ; 16
-
-valehaven_tile_color:
-        .BYTE   C_GRASS         ; 0
-        .BYTE   C_FOREST        ; 1
-        .BYTE   C_MOUNT         ; 2
-        .BYTE   C_VALE_WATER    ; 3
-        .BYTE   C_TOWN          ; 4
-        .BYTE   C_DUNG          ; 5
-        .BYTE   C_CASTLE        ; 6
-        .BYTE   C_ROAD          ; 7
-        .BYTE   C_BRIDGE        ; 8
-        .BYTE   C_VALE_FLOOR    ; 9
-        .BYTE   C_VALE_WALL     ; 10
-        .BYTE   C_VALE_EXIT     ; 11 door
-        .BYTE   C_TREAS         ; 12
-        .BYTE   C_VALE_EXIT     ; 13 stairs
-        .BYTE   C_VALE_SHOP     ; 14 shop
-        .BYTE   C_HILLS         ; 15
-        .BYTE   C_MARSH         ; 16
+INT_STYLES      = 5
+interior_tile_mt:
+; style 0: Eastmere: brown flagstones, pale stone, harbor water
+        .BYTE   MT_FLOOR          ; 0  grass
+        .BYTE   MT_FLOOR          ; 1  forest
+        .BYTE   MT_FLOOR          ; 2  mount
+        .BYTE   MT_EAST_WATER     ; 3  water
+        .BYTE   MT_FLOOR          ; 4  town
+        .BYTE   MT_FLOOR          ; 5  dung
+        .BYTE   MT_FLOOR          ; 6  castle
+        .BYTE   MT_EAST_ROAD      ; 7  road
+        .BYTE   MT_IN_BRIDGE      ; 8  bridge
+        .BYTE   MT_FLOOR          ; 9  floor
+        .BYTE   MT_WALL           ; 10 wall
+        .BYTE   MT_DOOR           ; 11 door
+        .BYTE   MT_TREAS          ; 12 treas
+        .BYTE   MT_UPSTAIR        ; 13 upstair
+        .BYTE   MT_SHOP           ; 14 shop
+        .BYTE   MT_FLOOR          ; 15 hills
+        .BYTE   MT_FLOOR          ; 16 marsh
+; style 1: Valehaven: lawns, timber and plaster, mill pond
+        .BYTE   MT_VALE_FLOOR     ; 0  grass
+        .BYTE   MT_VALE_FLOOR     ; 1  forest
+        .BYTE   MT_VALE_FLOOR     ; 2  mount
+        .BYTE   MT_VALE_WATER     ; 3  water
+        .BYTE   MT_VALE_FLOOR     ; 4  town
+        .BYTE   MT_VALE_FLOOR     ; 5  dung
+        .BYTE   MT_VALE_FLOOR     ; 6  castle
+        .BYTE   MT_VALE_ROAD      ; 7  road
+        .BYTE   MT_IN_BRIDGE      ; 8  bridge
+        .BYTE   MT_VALE_FLOOR     ; 9  floor
+        .BYTE   MT_VALE_WALL      ; 10 wall
+        .BYTE   MT_VALE_DOOR      ; 11 door
+        .BYTE   MT_TREAS          ; 12 treas
+        .BYTE   MT_UPSTAIR        ; 13 upstair
+        .BYTE   MT_VALE_SHOP      ; 14 shop
+        .BYTE   MT_VALE_FLOOR     ; 15 hills
+        .BYTE   MT_VALE_FLOOR     ; 16 marsh
+; style 2: dungeon (LOC_DUNG): dark flagstones, purple rock, black water
+        .BYTE   MT_DUNG_FLOOR     ; 0  grass
+        .BYTE   MT_DUNG_FLOOR     ; 1  forest
+        .BYTE   MT_DUNG_FLOOR     ; 2  mount
+        .BYTE   MT_DUNG_WATER     ; 3  water
+        .BYTE   MT_DUNG_FLOOR     ; 4  town
+        .BYTE   MT_DUNG_FLOOR     ; 5  dung
+        .BYTE   MT_DUNG_FLOOR     ; 6  castle
+        .BYTE   MT_DUNG_FLOOR     ; 7  road
+        .BYTE   MT_IN_BRIDGE      ; 8  bridge
+        .BYTE   MT_DUNG_FLOOR     ; 9  floor
+        .BYTE   MT_DUNG_WALL      ; 10 wall
+        .BYTE   MT_CAST_DOOR      ; 11 door
+        .BYTE   MT_TREAS          ; 12 treas
+        .BYTE   MT_UPSTAIR        ; 13 upstair
+        .BYTE   MT_SHOP           ; 14 shop
+        .BYTE   MT_DUNG_FLOOR     ; 15 hills
+        .BYTE   MT_DUNG_FLOOR     ; 16 marsh
+; style 3: castle (LOC_CASTLE): checks, dark ashlar, the royal carpet
+        .BYTE   MT_CAST_FLOOR     ; 0  grass
+        .BYTE   MT_CAST_FLOOR     ; 1  forest
+        .BYTE   MT_CAST_FLOOR     ; 2  mount
+        .BYTE   MT_EAST_WATER     ; 3  water
+        .BYTE   MT_CAST_FLOOR     ; 4  town
+        .BYTE   MT_CAST_FLOOR     ; 5  dung
+        .BYTE   MT_CAST_FLOOR     ; 6  castle
+        .BYTE   MT_CAST_ROAD      ; 7  road
+        .BYTE   MT_IN_BRIDGE      ; 8  bridge
+        .BYTE   MT_CAST_FLOOR     ; 9  floor
+        .BYTE   MT_CAST_WALL      ; 10 wall
+        .BYTE   MT_CAST_DOOR      ; 11 door
+        .BYTE   MT_TREAS          ; 12 treas
+        .BYTE   MT_UPSTAIR        ; 13 upstair
+        .BYTE   MT_SHOP           ; 14 shop
+        .BYTE   MT_CAST_FLOOR     ; 15 hills
+        .BYTE   MT_CAST_FLOOR     ; 16 marsh
+; style 4: shrine (LOC_SHRINE): white marble, pillars, the bright pool
+        .BYTE   MT_SHR_FLOOR      ; 0  grass
+        .BYTE   MT_SHR_FLOOR      ; 1  forest
+        .BYTE   MT_SHR_FLOOR      ; 2  mount
+        .BYTE   MT_SHR_WATER      ; 3  water
+        .BYTE   MT_SHR_FLOOR      ; 4  town
+        .BYTE   MT_SHR_FLOOR      ; 5  dung
+        .BYTE   MT_SHR_FLOOR      ; 6  castle
+        .BYTE   MT_SHR_FLOOR      ; 7  road
+        .BYTE   MT_IN_BRIDGE      ; 8  bridge
+        .BYTE   MT_SHR_FLOOR      ; 9  floor
+        .BYTE   MT_SHR_WALL       ; 10 wall
+        .BYTE   MT_CAST_DOOR      ; 11 door
+        .BYTE   MT_TREAS          ; 12 treas
+        .BYTE   MT_SHR_UP         ; 13 upstair
+        .BYTE   MT_SHOP           ; 14 shop
+        .BYTE   MT_SHR_FLOOR      ; 15 hills
+        .BYTE   MT_SHR_FLOOR      ; 16 marsh
 
 ;----------------------------------------------------------------
-; Tile variant table  (tile code -> alternate metatile base, or 0)
+; Tile variant table  (tile code -> alternate metatile, or 0)
 ; A non-zero entry means this terrain has a 2nd art variant; the
-; renderer may use it instead of the MG_* base for some map cells
-; to break up the repeating-grid look. 0 = no variant (use base).
+; renderer uses it instead of the base for half the map cells (a
+; position hash) to break up the repeating-grid look.
 ;----------------------------------------------------------------
 tile_variant:
-        .BYTE   MGV_GRASS       ; 0  grass
-        .BYTE   MGV_FOREST      ; 1  forest
-        .BYTE   MGV_MOUNT       ; 2  mountain
-        .BYTE   MGV_WATER       ; 3  water
+        .BYTE   MT_GRASS2       ; 0  grass
+        .BYTE   MT_FOREST2      ; 1  forest
+        .BYTE   MT_MOUNT2       ; 2  mountain (a lower twin peak)
+        .BYTE   MT_WATER2       ; 3  water
         .BYTE   0               ; 4  town
         .BYTE   0               ; 5  dungeon
         .BYTE   0               ; 6  castle
@@ -267,7 +307,7 @@ map_decode:
 ;----------------------------------------------------------------
 ; decode_world / decode_town / decode_dung / decode_castle / decode_shrine
 ;----------------------------------------------------------------
-decode_world:
+decode_world:                   ; ONCE per game: decodes in place
         SETW16  srcp, ow_src
         SETW16  dstp, owmap
         LDA     #T_GRASS
@@ -459,6 +499,8 @@ tileat:
 ;----------------------------------------------------------------
 settile:
         STA     tmp1            ; new tile
+        LDA     #1              ; redraw the view (scroll.asm render_view)
+        STA     map_dirty
         JSR     tile_addr       ; ptr -> cell
         LDY     #0
         LDA     tmp1
@@ -541,6 +583,12 @@ tile_addr:
 ; Maps are stored as NUL-terminated rows.  Authored overworld rows
 ; are kept at exactly 64 columns so the source matches the decoded
 ; map rather than relying on padding or truncation.
+; The overworld is decoded IN PLACE, once per game (new_game): owmap
+; is the same memory as ow_src.  Row r is read from r*65 and written
+; to r*64, never ahead of the reading, so this is safe while every
+; row is exactly OWW wide (tools/validate.py).  The overworld never
+; changes in play, so nothing decodes it again.  Saves 4 KB.
+owmap:
 ow_src:
 ;        0         1         2         3         4         5         6
 ;        0123456789012345678901234567890123456789012345678901234567890123

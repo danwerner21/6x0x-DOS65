@@ -30,6 +30,7 @@ SETPAGE         = $FFF6         ; A=task, X=bank, Y=physical page
 VIDEOBANK       = $F8           ; base physical page for video RAM
 PC6502_ACT_TASK = $EFE0         ; MMU active task register (write only)
 VIDTEXT_PAGE    = $01+VIDEOBANK ; physical page for text page 1 ($F9)
+VIDTEXT2_PAGE   = $02+VIDEOBANK ; text page 2 ($FA): shop and help panels
 
 ; FARCALL function numbers (see 6502PC_firmware/dos65drv.asm)
 FC_CHROUT       = 19
@@ -53,81 +54,93 @@ VRAM_COLOR      = $A800
 SCRW            = 80
 SCRH            = 24
 
+VRAM_MC2        = $B000         ; multicolor second colors (bank B = $FB)
+VIDMC2_PAGE     = $03+VIDEOBANK ; multicolor second color pair ($FB)
+VREG_CGADDR     = $02           ; video register: glyph number to load
+VREG_CGDATA     = $03           ; video register: next glyph row
+VREG_PALSEL     = $10           ; video register: $01 custom palette, $02 built-in
+VREG_TEXT       = $05           ; mode flags: $01 on, $02 off
+VREG_MIXED      = $0B
+VREG_MULTI      = $0E
+VREG_PAGE       = $01           ; text page shown: $01 page 1, $02 page 2
+VREG_SPRBASE    = $15           ; sprite pattern base (x $100)
+VREG_SPRITES    = $16           ; sprites: $01 on, $02 off
+VREG_SPRHOLD    = $17           ; sprite table: $01 hold, $02 release
+VREG_SCXL       = $11           ; scroll X low (held until SCXH is written)
+VREG_SCXH       = $12           ; scroll X high (0-1); applies X
+VREG_SCY        = $13           ; scroll Y (0-159 in Mixed mode)
+VREG_SCMASK     = $14           ; bit 0 hide left cell column, bit 1 top row,
+                                ; bits 7-4 fill color
+
+; hero facing (sprites.asm hero_pats / hero_flags)
+FACE_DOWN       = 0
+FACE_UP         = 1
+FACE_RIGHT      = 2
+FACE_LEFT       = 3
+
+
 ;----------------------------------------------------------------
-; Color values.  color byte = (bg<<4) | fg
-; Base palette nibbles (typical 4-bit IRGB-ish ordering used by the card)
+; "Wyrmhold 16" custom palette (art/palette.txt, loaded from
+; WYRMHOLD.GFX).  Everything after the title uses these roles.
+; pack_assets.py checks that the names and indices match.
+; INK, GOLD and BONE are the UI colors and stay readable in every
+; palette variant.
 ;----------------------------------------------------------------
-CO_BLACK        = $0
-CO_BLUE         = $1
-CO_GREEN        = $2
-CO_TURQ         = $3
-CO_RED          = $4
-CO_VIOLET       = $5
-CO_BROWN        = $6
-CO_CYAN         = $7
-CO_GREY         = $8
-CO_BRBLUE       = $9
-CO_BRGREEN      = $A
-CO_BRTURQ       = $B
-CO_BRRED        = $C
-CO_BRPURPLE     = $D
-CO_BRYELLOW     = $E
-CO_BRWHITE      = $F
+P_INK           = 0             ; UI ground, outlines        000024
+P_SEA           = 1             ; deep sea, UI blue          2449B6
+P_PINE          = 2             ; forest                     244924
+P_SHALLOW       = 3             ; shallows                   49B6DB
+P_CRIMSON       = 4             ; crimson                    B62424
+P_PLUM          = 5             ; plum                       6D2492
+P_EARTH         = 6             ; earth, wood                924924
+P_STONE         = 7             ; stone, dim text            B6B692
+P_NIGHT         = 8             ; night, HUD bar             242449
+P_GRASS         = 9             ; grass                      499224
+P_MEADOW        = 10            ; meadow                     92DB49
+P_FOAM          = 11            ; foam                       B6FFFF
+P_FLAME         = 12            ; flame                      FF6D24
+P_SKIN          = 13            ; skin                       FFB692
+P_GOLD          = 14            ; gold, warnings             FFDB49
+P_BONE          = 15            ; bone, bright text          FFFFDB
 
 ; convenience: build a color byte from fg,bg nibbles
         .DEFINE COLOR(fg,bg) (((bg)<<4)|(fg))
 
-; named cell colors used throughout the game
-; Terrain uses colored backgrounds so adjoining cells read as landscape,
-; while the brighter foreground pixels provide texture and landmarks.
-C_GRASS         = COLOR(CO_BRGREEN, CO_GREEN)
-C_WATER         = COLOR(CO_BRTURQ,  CO_BLUE)
-C_FOREST        = COLOR(CO_BRGREEN, CO_BLACK)
-C_MOUNT         = COLOR(CO_BRWHITE, CO_GREY)
-C_TOWN          = COLOR(CO_BRYELLOW,CO_RED)
-C_CASTLE        = COLOR(CO_BRWHITE, CO_GREY)
-C_DUNG          = COLOR(CO_BRTURQ,  CO_BLACK)
-C_ROAD          = COLOR(CO_BRYELLOW,CO_RED)
-C_BRIDGE        = COLOR(CO_BRYELLOW,CO_BLUE)
-C_FLOOR         = COLOR(CO_GREY,    CO_BLACK)
-C_WALL          = COLOR(CO_BRWHITE, CO_GREY)
-C_HILLS         = COLOR(CO_BRYELLOW,CO_GREEN)
-C_MARSH         = COLOR(CO_BRGREEN, CO_BLUE)
-C_TREAS         = COLOR(CO_BRYELLOW,CO_BLACK)
-C_PLAYER        = COLOR(CO_BRWHITE, CO_BLACK)
-C_MONST         = COLOR(CO_BRRED,   CO_BLACK)
-C_BOSS          = COLOR(CO_BRRED,   CO_RED)
-C_BREATH        = COLOR(CO_BRYELLOW,CO_RED)
-C_BORDER        = COLOR(CO_BRTURQ,  CO_BLACK)
-C_PANEL         = COLOR(CO_BRWHITE, CO_BLACK)
-C_PANELHDR      = COLOR(CO_BRYELLOW,CO_BLUE)
-C_STATUSWARN    = COLOR(CO_BRYELLOW,CO_BLACK)
-C_MSG           = COLOR(CO_BRWHITE, CO_BLACK)
-C_TITLE         = COLOR(CO_BRYELLOW,CO_BLACK)
-C_BLANK         = COLOR(CO_GREY,    CO_BLACK)
+; Text colors in the Wyrmhold 16 palette.  (Map colors come from the
+; art: art/tiles.txt.)
+C_PANEL         = COLOR(P_BONE,   P_INK)  ; end screens
+C_MSG           = COLOR(P_BONE,   P_INK)  ; newest message (row 23)
+C_MSGOLD        = COLOR(P_STONE,  P_INK)  ; older message (row 22)
+C_TITLE         = COLOR(P_GOLD,   P_INK)
+C_BLANK         = COLOR(P_STONE,  P_INK)  ; light grey on black when built-in
 
-; town-specific map palettes.  These recolor shared interior tiles so the
-; two towns feel different without needing more permanent glyphs.
-C_EAST_FLOOR    = COLOR(CO_BRYELLOW,CO_BLACK)
-C_EAST_WALL     = COLOR(CO_BRWHITE, CO_BLUE)
-C_EAST_WATER    = COLOR(CO_BRTURQ,  CO_BLUE)
-C_EAST_SHOP     = COLOR(CO_BRYELLOW,CO_RED)
-C_EAST_EXIT     = COLOR(CO_BLACK,   CO_BRYELLOW)
-C_VALE_FLOOR    = COLOR(CO_BRGREEN, CO_BLACK)
-C_VALE_WALL     = COLOR(CO_BRWHITE, CO_GREY)
-C_VALE_WATER    = COLOR(CO_BRTURQ,  CO_BLACK)
-C_VALE_SHOP     = COLOR(CO_BRYELLOW,CO_GREEN)
-C_VALE_EXIT     = COLOR(CO_BLACK,   CO_BRGREEN)
+; HUD (rows 20-21) on a night-blue bar
+HUDBG           = P_NIGHT
+C_HUD           = COLOR(P_STONE,  HUDBG)  ; labels
+C_HUDVAL        = COLOR(P_BONE,   HUDBG)  ; values
+C_HUDLOC        = COLOR(P_GOLD,   HUDBG)  ; location name
+C_HUDHINT       = COLOR(P_SHALLOW,HUDBG)  ; terrain hints, "Healthy"
+C_STATUSWARN    = COLOR(P_GOLD,   HUDBG)  ; poison / HP low / food low
+C_HPBAR         = COLOR(P_CRIMSON,HUDBG)
+C_HUD_HEART     = COLOR(P_CRIMSON,HUDBG)  ; HUD icons
+C_HUD_GOLD      = COLOR(P_GOLD,   HUDBG)  ; star, coin, key
+C_HUD_BREAD     = COLOR(P_SKIN,   HUDBG)
+C_HUD_POTION    = COLOR(P_SHALLOW,HUDBG)
+C_HUD_SWORD     = COLOR(P_FOAM,   HUDBG)
+C_HUD_SHIELD    = COLOR(P_STONE,  HUDBG)
+C_HPBAR_LOW     = COLOR(P_FLAME,  HUDBG)
+C_HPBAR_POISON  = COLOR(P_MEADOW, HUDBG)
 
-; shop panel colors (blue panel with bright text)
-C_SHOPBG        = COLOR(CO_BRWHITE, CO_BLUE)
-C_SHOPBRD       = COLOR(CO_BRTURQ,  CO_BLUE)
-C_SHOPTTL       = COLOR(CO_BRYELLOW,CO_BLUE)
-C_SHOPTXT       = COLOR(CO_BRWHITE, CO_BLUE)
-C_SHOPST        = COLOR(CO_BRGREEN, CO_BLUE)
+; shop and help panels (blue panel with bright text)
+C_SHOPBG        = COLOR(P_BONE,   P_SEA)
+C_SHOPBRD       = COLOR(P_FOAM,   P_SEA)
+C_SHOPTTL       = COLOR(P_GOLD,   P_SEA)
+C_SHOPTXT       = COLOR(P_BONE,   P_SEA)
+C_SHOPST        = COLOR(P_MEADOW, P_SEA)
+C_FRAME         = COLOR(P_GOLD,   P_SEA)  ; page 2 double frame
+C_SHOPICON      = COLOR(P_FOAM,   P_SEA)  ; sword, shield
+C_P2BG          = COLOR(P_PLUM,   P_INK)  ; page 2 stipple around it
 
-; exit tiles (town door / dungeon stairs) - bright so they stand out
-C_EXIT          = COLOR(CO_BLACK,   CO_BRGREEN)
 
 ;----------------------------------------------------------------
 ; Tile codes (index into terrain tables).  Stored in map data.
@@ -151,92 +164,13 @@ T_HILLS         = 15            ; passable rolling foothills
 T_MARSH         = 16            ; passable wetland
 NUM_TILES       = 17
 
-;----------------------------------------------------------------
-; Small custom glyphs used by the title scene. Gameplay uses the
-; 2x2 metatile glyphs in the upper half of the character set below.
-;----------------------------------------------------------------
-G_GRASS         = 1
-G_FOREST        = 2
-G_MOUNT         = 3
-G_WATER         = 4
-G_TOWN          = 5
-G_DUNG          = 6
-G_CASTLE        = 7
-G_ROAD          = 8
-G_BRIDGE        = 9
-G_FLOOR         = 10
-G_WALL          = 11
-G_DOOR          = 12
-G_TREAS         = 13
-G_UPSTAIR       = 14
-G_SHOP          = 15
-
-G_PLAYER        = 16
-
-; monster glyphs
-G_ORC           = 17
-G_SNAKE         = 18
-G_SKELETON      = 19
-G_THIEF         = 20
-G_TROLL         = 21
-G_BOSS          = 22
-
-G_HILLS         = 23
-G_MARSH         = 24
 
 ;----------------------------------------------------------------
-; Gameplay metatile glyphs. Each world tile occupies four adjacent
-; character cells:
-;   base+0 base+1
-;   base+2 base+3
-;
-; Terrain bases are computed as MG_TERRAIN_BASE + tile_code*4.
-; $80..$DF stays clear of printable ASCII used by the UI.
-; The DBASIC PATTERN implementation accepts character numbers 0..255.
+; Gameplay map art is multicolor: glyphs 128-255 and the metatile
+; table mt_data both come from WYRMHOLD.GFX (art/tiles.txt).  MT_*
+; tile numbers are in assets.inc; the terrains come first, so a tile
+; code T_* is also its metatile number.
 ;----------------------------------------------------------------
-MG_TERRAIN_BASE = $80
-
-MG_GRASS        = MG_TERRAIN_BASE+(T_GRASS*4)
-MG_FOREST       = MG_TERRAIN_BASE+(T_FOREST*4)
-MG_MOUNT        = MG_TERRAIN_BASE+(T_MOUNT*4)
-MG_WATER        = MG_TERRAIN_BASE+(T_WATER*4)
-MG_TOWN         = MG_TERRAIN_BASE+(T_TOWN*4)
-MG_DUNG         = MG_TERRAIN_BASE+(T_DUNG*4)
-MG_CASTLE       = MG_TERRAIN_BASE+(T_CASTLE*4)
-MG_ROAD         = MG_TERRAIN_BASE+(T_ROAD*4)
-MG_BRIDGE       = MG_TERRAIN_BASE+(T_BRIDGE*4)
-MG_FLOOR        = MG_TERRAIN_BASE+(T_FLOOR*4)
-MG_WALL         = MG_TERRAIN_BASE+(T_WALL*4)
-MG_DOOR         = MG_TERRAIN_BASE+(T_DOOR*4)
-MG_TREAS        = MG_TERRAIN_BASE+(T_TREAS*4)
-MG_UPSTAIR      = MG_TERRAIN_BASE+(T_UPSTAIR*4)
-MG_SHOP         = MG_TERRAIN_BASE+(T_SHOP*4)
-MG_HILLS        = MG_TERRAIN_BASE+(T_HILLS*4)
-MG_MARSH        = MG_TERRAIN_BASE+(T_MARSH*4)
-
-MG_PLAYER       = $C4
-MG_ORC          = $C8
-MG_SNAKE        = $CC
-MG_SKELETON     = $D0
-MG_THIEF        = $D4
-MG_TROLL        = $D8
-MG_BOSS         = $DC
-
-;----------------------------------------------------------------
-; Terrain variant metatiles ($E0..$EF). A few high-traffic field
-; terrains get a 2nd art variant so large regions don't show an
-; obvious grid. render_view picks variant 0 (the MG_* base above)
-; or variant 1 (these) from a position hash. Tiles without a
-; variant entry here are left to fall through to their base.
-;   NOTE: depends on the video card redefining glyphs >= $80; the
-;   $E0+ range is verified on hardware at build time.
-;----------------------------------------------------------------
-MGV_GRASS       = $E0
-MGV_FOREST      = $E4
-MGV_WATER       = $E8
-MGV_MOUNT       = $EC
-; $F0..$F3 is the Wyrm Warden, $F4..$F7 is dragon breath,
-; and $F8..$FF remains free.
 
 ;----------------------------------------------------------------
 ; Monster type ids
@@ -256,10 +190,6 @@ MAXMON          = 12            ; max simultaneously active monsters
 ATTACK_CRITICAL = $01
 ATTACK_HIGH     = $02           ; attacking from hills
 
-; dedicated miniboss artwork in the remaining high glyph range
-MG_WARDEN       = $F0
-MG_BREATH       = $F4
-
 ; dragon breath directions
 BREATH_NONE     = 0
 BREATH_UP       = 1
@@ -268,22 +198,29 @@ BREATH_LEFT     = 3
 BREATH_RIGHT    = 4
 
 ;----------------------------------------------------------------
-; Viewport geometry (left map window). Gameplay world tiles are
-; rendered as 2x2 character-cell metatiles.
-;   frame at col 0..VPW+1, rows 0..VPH+1  (top bar handled separately)
+; Screen layout (AV_OVERHAUL.md section 4):
+;   rows 0-19   map, full width, Multicolor mode: each world tile is
+;               16x16 pixels = 4 cells wide x 2 rows (Mixed mode keeps
+;               rows 20-23 as text)
+;   rows 20-21  HUD (draw_panel)
+;   rows 22-23  message log (older above, newest below)
 ;----------------------------------------------------------------
-VPW             = 44            ; viewport interior width in screen cells
-VPH             = 20            ; viewport interior height (rows 1..20)
-VPX0            = 1             ; first interior column (screen)
-VPY0            = 1             ; first interior row (screen)
-VPTW            = VPW/2         ; viewport width in world tiles
-VPTH            = VPH/2         ; viewport height in world tiles
-VPCX            = 11            ; player world-tile column within viewport
+VPW             = 80            ; viewport width in screen cells
+VPH             = 20            ; viewport height in screen cells
+VPTW            = VPW/4         ; viewport width in world tiles (4 cells each)
+VPTH            = VPH/2         ; viewport height in world tiles (2 rows each)
+VPCX            = 10            ; player world-tile column within viewport
 VPCY            = 5             ; player world-tile row within viewport
 
-; panel geometry (right side)
-PANX            = 48            ; panel text start column
-PANW            = 31
+; Metatile table (mt_data, loaded from WYRMHOLD.GFX): MT_FIELDS
+; arrays of MT_MAX bytes - 8 glyphs, 8 colors, 8 second colors and
+; the ground color.  pack_assets.py reads MT_MAX from here.
+MT_MAX          = 64
+MT_FIELDS       = 25
+
+; HUD geometry
+HUDY0           = 20            ; stats row; HUDY0+1 = location/quest row
+HUD_GAUGE_STEPS = 56            ; 8 cells x 7 pixel columns
 
 ; message log geometry (bottom two rows)
 MSGY0           = 22
@@ -425,6 +362,7 @@ seedhi          = $31           ; RNG state high
 ; $32 = farfunct (system)
 seed2lo         = $33           ; title timing counter low
 seed2hi         = $34           ; title timing counter high
+c2ptr           = $35           ; video second-color pointer (2), = vptr+$1000
 
 ;----------------------------------------------------------------
 ; Game state (in TEA RAM, defined as labels in wyrmhold.asm BSS area)

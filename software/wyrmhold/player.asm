@@ -42,6 +42,8 @@ player_init:
         STA     boss_breath_dir
         STA     poison_turns
         STA     turn_phase
+        STA     pwalk
+        STA     pfacing         ; FACE_DOWN
         STA     guard_active
         STA     attack_flags
         RTS
@@ -57,6 +59,26 @@ player_init:
 try_move:
         LDA     #0
         STA     did_move
+; face the way we're trying to go (also when bumping or attacking)
+        LDA     dy
+        BEQ     @fc_h
+        BMI     @fc_up
+        LDA     #FACE_DOWN
+        BRA     @fc_set
+@fc_up:
+        LDA     #FACE_UP
+        BRA     @fc_set
+@fc_h:
+        LDA     dx
+        BEQ     @fc_done
+        BMI     @fc_left
+        LDA     #FACE_RIGHT
+        BRA     @fc_set
+@fc_left:
+        LDA     #FACE_LEFT
+@fc_set:
+        STA     pfacing
+@fc_done:
 ; target = (px+dx, py+dy)
         CLC
         LDA     px
@@ -76,6 +98,17 @@ try_move:
         STA     did_move
         RTS
 @noenemy:
+; a townsperson there steps aside: they take our tile, we take theirs
+        JSR     folk_at
+        BCC     @nofolk
+        LDA     px
+        STA     folk_x,X
+        LDA     py
+        STA     folk_y,X
+        LDY     pfacing         ; and turn back the way we came
+        LDA     face_back,Y
+        STA     folk_face,X
+@nofolk:
 ; look at the terrain
         JSR     tileat          ; -> tgttile
         LDX     tgttile
@@ -119,6 +152,8 @@ try_move:
         STA     py
         LDA     #1
         STA     did_move
+        EOR     pwalk           ; next walk frame
+        STA     pwalk
 ; treasure?
         LDA     tmp0
         AND     #P_TREAS
@@ -278,7 +313,7 @@ discover_cache:
         LDA     pfood+1
         ADC     #0
         STA     pfood+1
-        JSR     sfx_treasure
+        JSR     jg_item
         PRINTMSG_MSG m_discover_cache
         RTS
 
@@ -294,7 +329,7 @@ discover_cairn:
         STA     phealth
         LDA     #0
         STA     poison_turns
-        JSR     sfx_levelup
+        JSR     jg_level
         PRINTMSG_MSG m_discover_cairn
         RTS
 
@@ -303,7 +338,7 @@ discover_waystone:
         LDA     discovery_flags
         ORA     #DISC_WAYSTONE
         STA     discovery_flags
-        JSR     sfx_treasure
+        JSR     jg_item
         PRINTMSG_MSG m_discover_waystone
         RTS
 
@@ -437,7 +472,6 @@ collect_treasure:
 ; clear the chest tile -> floor
         LDA     #T_FLOOR
         JSR     settile
-        JSR     sfx_treasure
 
         LDA     #REWARD_TABLE_SIZE
         JSR     rng_mod
@@ -479,7 +513,7 @@ collect_treasure:
         LDA     pgold+1
         ADC     #0
         STA     pgold+1
-        JSR     sfx_treasure
+        JSR     jg_item
         PRINTMSG_MSG m_treasure_gold
         RTS
 
@@ -491,7 +525,7 @@ collect_treasure:
         LDA     pfood+1
         ADC     #0
         STA     pfood+1
-        JSR     sfx_treasure
+        JSR     jg_item
         PRINTMSG_MSG m_treasure_food
         RTS
 
@@ -504,7 +538,7 @@ collect_treasure:
         LDA     pmaxhp
 :
         STA     phealth
-        JSR     sfx_treasure
+        JSR     jg_item
         PRINTMSG_MSG m_treasure_heal
         RTS
 
@@ -516,7 +550,7 @@ collect_treasure:
         LDA     pxp+1
         ADC     #0
         STA     pxp+1
-        JSR     sfx_treasure
+        JSR     jg_item
         PRINTMSG_MSG m_treasure_xp
         JSR     check_levelup
         RTS
@@ -526,7 +560,7 @@ collect_treasure:
         STA     poison_turns
         LDA     pmaxhp
         STA     phealth
-        JSR     sfx_treasure
+        JSR     jg_item
         PRINTMSG_MSG m_treasure_cure
         RTS
 
@@ -539,7 +573,7 @@ collect_treasure:
         JMP     @gold
 :
         INC     ppotions
-        JSR     sfx_treasure
+        JSR     jg_item
         PRINTMSG_MSG m_treasure_potion
         RTS
 
@@ -562,12 +596,12 @@ collect_treasure:
         JMP     @gold
 @weapon:
         INC     pweapon
-        JSR     sfx_treasure
+        JSR     jg_item
         PRINTMSG_MSG m_treasure_weapon
         RTS
 @armor:
         INC     parmor
-        JSR     sfx_treasure
+        JSR     jg_item
         PRINTMSG_MSG m_treasure_armor
         RTS
 
@@ -611,8 +645,9 @@ enter_town:
         STA     px
         LDA     #TOWNH-3
         STA     py
-; towns have no monsters
+; towns have no monsters, but people walk the streets
         JSR     mon_clear_all
+        JSR     folk_init
         LDA     #1
         STA     did_move
         LDA     town_id
@@ -716,8 +751,7 @@ leave_interior:
         JSR     sfx_door
         LDA     #BREATH_NONE
         STA     boss_breath_dir
-        JSR     decode_world
-        LDA     #LOC_WORLD
+        LDA     #LOC_WORLD          ; owmap is kept (decoded once)
         STA     loc
         LDA     owretx
         STA     px

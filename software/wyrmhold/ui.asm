@@ -105,6 +105,186 @@ msg_print:
 @draw:
         JMP     msg_redraw
 
+; (used by dialog below and the HUD further down)
+; HUDAT col, color - start writing at column col of the current row
+        .MACRO  HUDAT   col, colr
+        LDA     #col
+        STA     hcol
+        LDA     #colr
+        STA     hcolor
+        .ENDMACRO
+
+; HUDSTR label - write a 0-terminated string at the HUD cursor
+        .MACRO  HUDSTR  label
+        LDA     #<label
+        LDY     #>label
+        JSR     hud_puts
+        .ENDMACRO
+
+;----------------------------------------------------------------
+; dialog - a speaker's window: their portrait (dlg_who) at double size
+; over the bottom left of the map, and the text rows 20-23 as the
+; speech box - the name (line 1 up to "Name: "), the words, a key
+; prompt.  Waits for a key; then the HUD comes back and both lines
+; are left in the message log.
+;   IN: A/Y = line 1, dlg_l2 = line 2 (0 = none), dlg_who = DLG_*
+;                                                    trashes A,X,Y
+;----------------------------------------------------------------
+DLG_KING        = SP_PORT_KING_TL
+DLG_FOLK        = SP_PORT_FOLK_TL
+DLG_X           = 8             ; portrait: two columns in from the left
+DLG_Y           = 94            ; (64x64 steps), sitting on the text rows
+DLG_TEXT        = 4             ; text column
+DLG_NAMEMAX     = 24            ; "Name: " must start the line within this
+        .assert SP_PORT_KING_BR = SP_PORT_KING_TL+3 && SP_PORT_FOLK_BR = SP_PORT_FOLK_TL+3, error, "portraits: four quarters"
+dialog:
+        STA     dlg_l1
+        STY     dlg_l1+1
+        JSR     msg_print       ; the log keeps the words
+        LDA     dlg_l2+1
+        BEQ     @one
+        LDA     dlg_l2
+        LDY     dlg_l2+1
+        JSR     msg_print
+@one:
+; the speaker: "Name: " at the start of line 1
+        STZ     dlg_name
+        LDA     dlg_l1
+        STA     strp
+        LDA     dlg_l1+1
+        STA     strp+1
+        LDY     #0
+@nm:
+        LDA     (strp),Y
+        BEQ     @noname
+        CMP     #':'
+        BNE     @nnext
+        INY
+        LDA     (strp),Y
+        DEY
+        CMP     #' '
+        BEQ     @named
+@nnext:
+        INY
+        CPY     #DLG_NAMEMAX
+        BNE     @nm
+@noname:
+        LDY     #0
+        BRA     @rows
+@named:
+        STY     dlg_name        ; the name's length
+        INY                     ; the words start after ": "
+        INY
+@rows:
+        STY     dlg_skip
+        JSR     dlg_portrait
+        JSR     vid_enter
+        LDA     #HUDY0          ; the four text rows: one box
+        JSR     hud_blank_row
+        LDA     #HUDY0+1
+        JSR     hud_blank_row
+        LDA     #MSGY0
+        JSR     hud_blank_row
+        LDA     #MSGY0+1
+        JSR     hud_blank_row
+        LDA     #HUDY0          ; the name, in gold
+        JSR     rowbase
+        HUDAT   2, C_HUDLOC
+        LDY     #0
+@nput:
+        CPY     dlg_name
+        BEQ     @words
+        LDA     (strp),Y
+        JSR     hud_putc
+        INY
+        BRA     @nput
+@words:
+        LDA     #HUDY0+1        ; line 1's words
+        JSR     rowbase
+        HUDAT   DLG_TEXT, C_HUDVAL
+        CLC
+        LDA     strp
+        ADC     dlg_skip
+        STA     strp
+        BCC     @w1
+        INC     strp+1
+@w1:
+        JSR     hud_strp
+        LDA     dlg_l2+1        ; line 2
+        BEQ     @prompt
+        LDA     #MSGY0
+        JSR     rowbase
+        HUDAT   DLG_TEXT, C_HUDVAL
+        LDA     dlg_l2
+        LDY     dlg_l2+1
+        JSR     hud_puts
+@prompt:
+        LDA     #MSGY0+1        ; (never column 79 of the bottom row)
+        JSR     rowbase
+        HUDAT   66, C_HUDHINT
+        HUDSTR  dlg_more
+        JSR     vid_exit
+        JSR     drainkeys       ; the T that opened it doesn't close it
+        JSR     getkey_block
+; close: portrait away, the HUD and the log back
+        JSR     cg_enter
+        LDA     #$01
+        STA     VRAM_TEXT+VREG_SPRHOLD
+        LDX     #3
+@hide:
+        LDY     dlg_spr,X
+        LDA     #0
+        STA     SPR_TABLE+5,Y
+        DEX
+        BPL     @hide
+        LDA     #$02
+        STA     VRAM_TEXT+VREG_SPRHOLD
+        JSR     cg_exit
+        JSR     sprites_update  ; the monsters' slots (3, 4) as they were
+        JSR     draw_panel
+        JMP     msg_redraw
+
+; dlg_portrait - portrait dlg_who's four quarters on sprites 0, 1, 3, 4
+; (in front of everything else; the hero is 2), double size.
+dlg_portrait:
+        JSR     cg_enter
+        LDA     #$01
+        STA     VRAM_TEXT+VREG_SPRHOLD
+        LDX     #0
+@q:
+        STX     ttl_q
+        LDA     ttl_qx,X        ; (title.asm's quarter offsets and ttl_put)
+        CLC
+        ADC     #DLG_X
+        STA     ttl_px
+        STZ     ttl_px+1
+        LDA     ttl_qy,X
+        CLC
+        ADC     #DLG_Y
+        STA     ttl_py
+        LDA     dlg_spr,X
+        LSR     A               ; (table holds sprite*8)
+        LSR     A
+        LSR     A
+        TAY
+        TXA
+        CLC
+        ADC     dlg_who
+        PHY
+        PLX
+        JSR     ttl_put
+        LDX     ttl_q
+        INX
+        CPX     #4
+        BNE     @q
+        LDA     #$02
+        STA     VRAM_TEXT+VREG_SPRHOLD
+        JMP     cg_exit
+dlg_spr:                        ; sprites 0, 1, 3, 4 (x8: table offsets)
+        .BYTE   0*8, 1*8, 3*8, 4*8
+dlg_more:
+        .BYTE   "- any key -",0
+
 ;----------------------------------------------------------------
 ; msg_redraw - blit both message buffers to the message rows via
 ;              direct VRAM (so it does not disturb the text cursor).
@@ -118,7 +298,7 @@ msg_redraw:
 @r0:
         LDA     msgbuf0,Y
         STA     (vptr),Y
-        LDA     #C_MSG
+        LDA     #C_MSGOLD
         STA     (cptr),Y
         INY
         CPY     #SCRW
@@ -152,148 +332,159 @@ msg_clear:
         JMP     msg_redraw
 
 ;----------------------------------------------------------------
-; Stat panel.  Drawn on the right side using firmware text output.
-; Labels are static; values are redrawn each turn.
+; HUD - rows HUDY0 (stats) and HUDY0+1 (place, quest, status) on a
+; night-blue bar, written straight to VRAM.  Both rows are repainted
+; on every call, so no field ever needs padding.
+;
+;  row 20: [heart] HP [gauge 8] 34/40  [star] LV 3  XP 120  [coin] 45
+;          [bread] 230  [potion] 2  [sword] Sword  [shield] Chain
+;  row 21: Northreach   Quest: Seek Wyrmhold Castle  [key]  status
 ;----------------------------------------------------------------
+; HUD field columns
+HC_HEART        = 1
+HC_HPLBL        = 3
+HC_GAUGE        = 6
+HC_HP           = 15
+HC_STAR         = 23
+HC_LVLBL        = 25
+HC_LV           = 28
+HC_XPLBL        = 31
+HC_XP           = 34
+HC_COIN         = 40
+HC_GOLD         = 42
+HC_BREAD        = 48
+HC_FOOD         = 50
+HC_POTION       = 56
+HC_POTIONS      = 58
+HC_SWORD        = 60
+HC_WEAPON       = 62
+HC_SHIELD       = 69
+HC_ARMOR        = 71
+HC_PLACE        = 1
+HC_QUESTLBL     = 18
+HC_QUEST        = 25
+HC_KEY          = 49
+HC_STATUS       = 52
+
 draw_panel:
-; HP line:  "HP   : nn/nn"
-        LDX     #PANX
-        LDY     #3
-        JSR     locate
-        LDA     #C_PANEL
-        STA     CURCOLOR
-        PRINTMSG lbl_hp
+        JSR     vid_enter
+; blank both HUD rows
+        LDA     #HUDY0
+        JSR     hud_blank_row
+        LDA     #HUDY0+1
+        JSR     hud_blank_row
+
+;--- row 20: vitals and inventory ---
+        LDA     #HUDY0
+        JSR     rowbase
+        HUDAT   HC_HEART, C_HUD_HEART
+        LDA     #HG_HEART
+        JSR     hud_putc
+        HUDAT   HC_HPLBL, C_HUD
+        HUDSTR  hl_hp
+        HUDAT   HC_GAUGE, C_HPBAR
+        JSR     hud_hp_gauge
+        HUDAT   HC_HP, C_HUDVAL
         LDA     phealth
-        JSR     print_byte
+        JSR     hud_byte
         LDA     #'/'
-        JSR     putc
+        JSR     hud_putc
         LDA     pmaxhp
-        JSR     print_byte
-        JSR     pad_clear       ; clear trailing junk
+        JSR     hud_byte
 
-; Level / XP
-        LDX     #PANX
-        LDY     #5
-        JSR     locate
-        PRINTMSG lbl_lvl
+        HUDAT   HC_STAR, C_HUD_GOLD
+        LDA     #HG_STAR
+        JSR     hud_putc
+        HUDAT   HC_LVLBL, C_HUD
+        HUDSTR  hl_lv
+        HUDAT   HC_LV, C_HUDVAL
         LDA     plevel
-        JSR     print_byte
-        LDX     #PANX+12
-        LDY     #5
-        JSR     locate
-        PRINTMSG lbl_xp
+        JSR     hud_byte
+        HUDAT   HC_XPLBL, C_HUD
+        HUDSTR  hl_xp
+        HUDAT   HC_XP, C_HUDVAL
         COPY16  pxp, numarg
-        JSR     displaynum
-        JSR     pad_clear
+        JSR     hud_num
 
-; Gold / Food
-        LDX     #PANX
-        LDY     #7
-        JSR     locate
-        PRINTMSG lbl_gold
+        HUDAT   HC_COIN, C_HUD_GOLD
+        LDA     #HG_COIN
+        JSR     hud_putc
+        HUDAT   HC_GOLD, C_HUDVAL
         COPY16  pgold, numarg
-        JSR     displaynum
-        LDX     #PANX+12
-        LDY     #7
-        JSR     locate
-        PRINTMSG lbl_food
+        JSR     hud_num
+
+        HUDAT   HC_BREAD, C_HUD_BREAD
+        LDA     #HG_BREAD
+        JSR     hud_putc
+        HUDAT   HC_FOOD, C_HUDVAL
         COPY16  pfood, numarg
-        JSR     displaynum
-        JSR     pad_clear
+        JSR     hud_num
 
 ; Potions
-        LDX     #PANX
-        LDY     #8
-        JSR     locate
-        PRINTMSG lbl_potion
+        HUDAT   HC_POTION, C_HUD_POTION
+        LDA     #HG_POTION
+        JSR     hud_putc
+        HUDAT   HC_POTIONS, C_HUDVAL
         LDA     ppotions
-        JSR     print_byte
-        JSR     pad_clear
+        JSR     hud_byte
 
-; Weapon
-        LDX     #PANX
-        LDY     #9
-        JSR     locate
-        PRINTMSG lbl_wpn
+        HUDAT   HC_SWORD, C_HUD_SWORD
+        LDA     #HG_SWORD
+        JSR     hud_putc
+        HUDAT   HC_WEAPON, C_HUDVAL
         LDA     pweapon
         JSR     name_weapon     ; strp -> name
-        LDA     strp
-        LDY     strp+1
-        JSR     prmsg
-        JSR     pad_clear
+        JSR     hud_strp
 
-; Armor
-        LDX     #PANX
-        LDY     #10
-        JSR     locate
-        PRINTMSG lbl_arm
+        HUDAT   HC_SHIELD, C_HUD_SHIELD
+        LDA     #HG_SHIELD
+        JSR     hud_putc
+        HUDAT   HC_ARMOR, C_HUDVAL
         LDA     parmor
         JSR     name_armor
-        LDA     strp
-        LDY     strp+1
-        JSR     prmsg
-        JSR     pad_clear
+        JSR     hud_strp
 
-; Location
-        LDX     #PANX
-        LDY     #12
-        JSR     locate
-        PRINTMSG lbl_loc
+;--- row 21: place, quest, status ---
+        LDA     #HUDY0+1
+        JSR     rowbase
+        HUDAT   HC_PLACE, C_HUDLOC
         LDA     loc
         JSR     name_loc
-        LDA     strp
-        LDY     strp+1
-        JSR     prmsg
-        JSR     pad_clear
-
-; Current objective
-        LDX     #PANX
-        LDY     #14
-        JSR     locate
-        LDA     #C_PANELHDR
-        STA     CURCOLOR
-        PRINTMSG lbl_obj
-        JSR     pad_clear
-        LDX     #PANX
-        LDY     #15
-        JSR     locate
-        LDA     #C_PANEL
-        STA     CURCOLOR
+        JSR     hud_strp
+        HUDAT   HC_QUESTLBL, C_HUD
+        HUDSTR  hl_quest
+        HUDAT   HC_QUEST, C_HUDVAL
         LDA     queststate
         JSR     name_objective
-        LDA     strp
-        LDY     strp+1
-        JSR     prmsg
-        JSR     pad_clear
+        JSR     hud_strp
+        LDA     queststate
+        CMP     #QUEST_HAVE_KEY
+        BNE     @nokey
+        HUDAT   HC_KEY, C_HUD_GOLD
+        LDA     #HG_KEY
+        JSR     hud_putc
+@nokey:
 
-; Current status
-        LDX     #PANX
-        LDY     #17
-        JSR     locate
-        LDA     #C_PANELHDR
-        STA     CURCOLOR
-        PRINTMSG lbl_status
-        JSR     pad_clear
-        LDX     #PANX
-        LDY     #18
-        JSR     locate
-        LDA     #C_PANEL
-        STA     CURCOLOR
+; Current status (most urgent first)
+        HUDAT   HC_STATUS, C_HUDHINT
         LDA     poison_turns
         BEQ     @healthy
         LDA     #C_STATUSWARN
-        STA     CURCOLOR
-        PRINTMSG status_poison
+        STA     hcolor
+        LDA     #HG_SKULL
+        JSR     hud_putc
+        INC     hcol
+        HUDSTR  status_poison
         LDA     poison_turns
-        JSR     print_byte
+        JSR     hud_byte
         JMP     @status_done
 @healthy:
         LDA     phealth
         CMP     #HP_LOW_THRESHOLD+1
         BCS     @food_status
         LDA     #C_STATUSWARN
-        STA     CURCOLOR
-        PRINTMSG status_hp_low
+        STA     hcolor
+        HUDSTR  status_hp_low
         JMP     @status_done
 @food_status:
         LDA     pfood+1
@@ -302,8 +493,8 @@ draw_panel:
         CMP     #FOOD_LOW_THRESHOLD+1
         BCS     @terrain_status
         LDA     #C_STATUSWARN
-        STA     CURCOLOR
-        PRINTMSG status_food_low
+        STA     hcolor
+        HUDSTR  status_food_low
         JMP     @status_done
 @terrain_status:
         LDA     loc
@@ -325,35 +516,225 @@ draw_panel:
         CMP     #T_MARSH
         BEQ     @marsh
 @plain_healthy:
-        PRINTMSG status_healthy
+        HUDSTR  status_healthy
         JMP     @status_done
 @road:
-        PRINTMSG status_road
+        HUDSTR  status_road
         JMP     @status_done
 @forest:
-        PRINTMSG status_forest
+        HUDSTR  status_forest
         JMP     @status_done
 @hills:
-        PRINTMSG status_hills
+        HUDSTR  status_hills
         JMP     @status_done
 @marsh:
-        PRINTMSG status_marsh
+        HUDSTR  status_marsh
 @status_done:
-        JSR     pad_clear
+        JMP     vid_exit
+
+;----------------------------------------------------------------
+; HUD helpers.  All run between vid_enter and vid_exit, with vptr /
+; cptr set by rowbase for the current row.  hcol = next column,
+; hcolor = color byte for the next characters.
+;----------------------------------------------------------------
+; hud_blank_row - A = row: fill it with spaces in the HUD bar color
+hud_blank_row:
+        JSR     rowbase
+        LDY     #0
+@b:
+        LDA     #space
+        STA     (vptr),Y
+        LDA     #C_HUD
+        STA     (cptr),Y
+        INY
+        CPY     #SCRW
+        BNE     @b
         RTS
 
-; pad_clear - print spaces out to the right screen edge to erase
-;             any leftover characters from a previous longer value.
-;             Stops at the last column to avoid auto-scroll.
-pad_clear:
-@pc:
-        LDA     CURX
-        CMP     #SCRW-1
-        BCS     @done
-        LDA     #space
-        JSR     putc
-        JMP     @pc
-@done:
+; hud_putc - A = glyph at hcol, advance.  Keeps X.
+hud_putc:
+        PHY
+        LDY     hcol
+        STA     (vptr),Y
+        LDA     hcolor
+        STA     (cptr),Y
+        INC     hcol
+        PLY
+        RTS
+
+; hud_puts - A/Y = 0-terminated string.  hud_strp - string at strp.
+hud_puts:
+        STA     strp
+        STY     strp+1
+hud_strp:
+        LDY     #0
+@l:
+        LDA     (strp),Y
+        BEQ     @d
+        JSR     hud_putc
+        INY
+        BNE     @l
+@d:
+        RTS
+
+; hud_byte - A as decimal.  hud_num - numarg as decimal.
+hud_byte:
+        STA     numarg
+        LDA     #0
+        STA     numarg+1
+hud_num:
+        JSR     num_to_str
+        LDA     #<numbuf
+        LDY     #>numbuf
+        JMP     hud_puts
+
+; hud_hp_gauge - 8 cells, HUD_GAUGE_STEPS steps for phealth/pmaxhp.
+; Color: poisoned green, low HP flame, otherwise C_HPBAR (crimson).
+hud_hp_gauge:
+        LDA     poison_turns
+        BEQ     @notpois
+        LDA     #C_HPBAR_POISON
+        STA     hcolor
+        BRA     @steps
+@notpois:
+        LDA     phealth
+        CMP     #HP_LOW_THRESHOLD+1
+        BCS     @steps
+        LDA     #C_HPBAR_LOW
+        STA     hcolor
+@steps:
+; filled = phealth * 56 / pmaxhp  (phealth*56 = phealth*64 - phealth*8)
+        LDA     pmaxhp
+        BEQ     @full           ; no max yet - never divide by 0
+        LDA     phealth
+        CMP     pmaxhp
+        BCS     @full
+        STA     numarg
+        LDA     #0
+        STA     numarg+1
+        LDX     #3
+@x8:
+        ASL     numarg
+        ROL     numarg+1
+        DEX
+        BNE     @x8             ; numarg = hp*8
+        LDA     numarg
+        STA     tmp1
+        LDA     numarg+1
+        STA     tmp2            ; tmp2:tmp1 = hp*8
+        ASL     numarg
+        ROL     numarg+1
+        ASL     numarg
+        ROL     numarg+1
+        ASL     numarg
+        ROL     numarg+1        ; numarg = hp*64
+        SEC
+        LDA     numarg
+        SBC     tmp1
+        STA     numarg
+        LDA     numarg+1
+        SBC     tmp2
+        STA     numarg+1        ; numarg = hp*56
+        LDA     pmaxhp
+        JSR     div16_8         ; numarg = hp*56/max (< 56)
+        LDA     numarg
+        BNE     @have
+        LDA     phealth
+        BEQ     @have           ; truly empty
+        LDA     #1              ; alive: show at least one step
+        BRA     @have
+@full:
+        LDA     #HUD_GAUGE_STEPS
+@have:
+        STA     tmp3            ; steps still to draw
+        LDX     #8
+@cell:
+        LDA     tmp3
+        CMP     #7
+        BCC     @part
+        LDA     #7
+@part:
+        STA     tmp1            ; this cell's steps (0-7)
+        CLC
+        ADC     #HG_GAUGE0
+        JSR     hud_putc        ; keeps X
+        SEC
+        LDA     tmp3
+        SBC     tmp1
+        STA     tmp3
+        DEX
+        BNE     @cell
+        RTS
+
+;----------------------------------------------------------------
+; num_to_str - numarg as decimal, no leading zeros, into numbuf
+; (0-terminated).  Destroys numarg; trashes A,X,Y,tmp0,tmp1.
+;----------------------------------------------------------------
+num_to_str:
+        LDX     #0              ; output index
+        LDY     #8              ; place: 10000 (nums+8)
+        STZ     tmp1            ; set once a digit has been written
+@place:
+        STZ     tmp0            ; digit
+@sub:
+        LDA     numarg+1
+        CMP     nums+1,Y
+        BCC     @emit
+        BNE     @do
+        LDA     numarg
+        CMP     nums,Y
+        BCC     @emit
+@do:
+        SEC
+        LDA     numarg
+        SBC     nums,Y
+        STA     numarg
+        LDA     numarg+1
+        SBC     nums+1,Y
+        STA     numarg+1
+        INC     tmp0
+        BRA     @sub
+@emit:
+        LDA     tmp0
+        ORA     tmp1
+        BNE     @put
+        CPY     #0
+        BNE     @next           ; leading zero (the units digit always prints)
+@put:
+        LDA     tmp0
+        ORA     #'0'
+        STA     numbuf,X
+        INX
+        LDA     #1
+        STA     tmp1
+@next:
+        DEY
+        DEY
+        BPL     @place
+        STZ     numbuf,X
+        RTS
+
+;----------------------------------------------------------------
+; div16_8 - numarg = numarg / A (A > 0); remainder in A.
+; trashes X, tmp0.
+;----------------------------------------------------------------
+div16_8:
+        STA     tmp0
+        LDA     #0
+        LDX     #16
+@l:
+        ASL     numarg
+        ROL     numarg+1
+        ROL     A
+        BCS     @sub            ; 9-bit partial remainder: always >= divisor
+        CMP     tmp0
+        BCC     @no
+@sub:
+        SBC     tmp0            ; carry is set on both paths
+        INC     numarg          ; quotient bit (bit 0 is 0 after ASL)
+@no:
+        DEX
+        BNE     @l
         RTS
 
 ;----------------------------------------------------------------
@@ -419,91 +800,66 @@ name_objective:
 ;----------------------------------------------------------------
 ; In-game help panel. Opening and closing it consumes no game turn.
 ;----------------------------------------------------------------
-HELP_X0         = 3
-HELP_X1         = 42
-HELP_Y0         = 3
-HELP_Y1         = 17
+HELP_X0         = 16            ; a framed panel on text page 2 (p2_box)
+HELP_X1         = 63
+HELP_Y0         = 2
+HELP_Y1         = 21
+HELP_TX         = HELP_X0+3
 
 help_menu:
+        JSR     page2_show      ; the panel has text page 2 to itself
         JSR     help_draw
         JSR     drainkeys       ; do not close on a buffered '?' repeat
         JSR     getkey_block
-        RTS
+        JMP     page2_hide      ; the map underneath is untouched
 
 help_draw:
-; Paint a bordered overlay inside the viewport.
-        JSR     vid_enter
-        LDA     #HELP_Y0
-        STA     rowidx
-@bgrow:
-        LDA     rowidx
-        JSR     rowbase
-        LDY     #HELP_X0
-@bgcol:
-        CPY     #HELP_X0
-        BEQ     @edge
-        CPY     #HELP_X1
-        BEQ     @edge
-        LDA     rowidx
-        CMP     #HELP_Y0
-        BEQ     @edge
-        CMP     #HELP_Y1
-        BEQ     @edge
-        LDA     #space
-        STA     (vptr),Y
-        LDA     #C_SHOPBG
-        STA     (cptr),Y
-        JMP     @bgnext
-@edge:
-        LDA     #space
-        STA     (vptr),Y
-        LDA     #C_SHOPBRD
-        STA     (cptr),Y
-@bgnext:
-        INY
-        CPY     #HELP_X1+1
-        BNE     @bgcol
-        INC     rowidx
-        LDA     rowidx
-        CMP     #HELP_Y1+1
-        BNE     @bgrow
-        JSR     vid_exit
-
+; the frame and its rules, then the words between them
+        LDX     #P2F_HELP
+        JSR     p2_box
         LDA     #C_SHOPTTL
         STA     CURCOLOR
-        LDX     #HELP_X0+13
-        LDY     #HELP_Y0
+        LDX     #HELP_X0+14
+        LDY     #HELP_Y0+1
         JSR     locate
+        LDA     #HG_STAR
+        JSR     putc
+        LDA     #' '
+        JSR     putc
         PRINTMSG help_title
+        LDA     #' '
+        JSR     putc
+        LDA     #HG_STAR
+        JSR     putc
 
         LDA     #C_SHOPTXT
         STA     CURCOLOR
-        LDX     #HELP_X0+2
-        LDY     #HELP_Y0+2
-        JSR     locate
-        PRINTMSG help_move
-        LDX     #HELP_X0+2
-        LDY     #HELP_Y0+3
-        JSR     locate
-        PRINTMSG help_actions
-        LDX     #HELP_X0+2
+        LDX     #HELP_TX
         LDY     #HELP_Y0+4
         JSR     locate
-        PRINTMSG help_combat
-        LDX     #HELP_X0+2
+        PRINTMSG help_move
+        LDX     #HELP_TX
+        LDY     #HELP_Y0+5
+        JSR     locate
+        PRINTMSG help_actions
+        LDX     #HELP_TX
         LDY     #HELP_Y0+6
         JSR     locate
+        PRINTMSG help_combat
+        LDX     #HELP_TX
+        LDY     #HELP_Y0+9
+        JSR     locate
         PRINTMSG help_terrain1
-        LDX     #HELP_X0+2
-        LDY     #HELP_Y0+7
+        LDX     #HELP_TX
+        LDY     #HELP_Y0+10
         JSR     locate
         PRINTMSG help_terrain2
-        LDX     #HELP_X0+2
-        LDY     #HELP_Y0+8
+        LDX     #HELP_TX
+        LDY     #HELP_Y0+11
         JSR     locate
         PRINTMSG help_status
-        LDX     #HELP_X0+2
-        LDY     #HELP_Y0+9
+        LDX     #HELP_TX
+        LDY     #HELP_Y0+14
         JSR     locate
         PRINTMSG help_objective
         LDA     queststate
@@ -511,24 +867,23 @@ help_draw:
         LDA     strp
         LDY     strp+1
         JSR     prmsg
-        LDX     #HELP_X0+2
-        LDY     #HELP_Y0+10
+        LDX     #HELP_TX
+        LDY     #HELP_Y0+15
         JSR     locate
         PRINTMSG help_shop
 
         LDA     #C_SHOPST
         STA     CURCOLOR
-        LDX     #HELP_X0+12
-        LDY     #HELP_Y1-3
-        JSR     locate
-        PRINTMSG ttl_version
-
-        LDA     #C_SHOPST
-        STA     CURCOLOR
-        LDX     #HELP_X0+8
-        LDY     #HELP_Y1-1
+        LDX     #HELP_TX
+        LDY     #HELP_Y1-2
         JSR     locate
         PRINTMSG help_return
+        LDA     #C_SHOPTTL
+        STA     CURCOLOR
+        LDX     #HELP_X1-17
+        LDY     #HELP_Y1-1
+        JSR     locate
+        PRINTMSG ttl_version
         RTS
 
 ;----------------------------------------------------------------
@@ -558,11 +913,14 @@ yorn:
 ;----------------------------------------------------------------
 ; getkey_block - block until a key is pressed; return it in A.
 ;----------------------------------------------------------------
-getkey_block:
+getkey_block:                   ; (a frame per poll: the sound plays on)
 @gk:
         FARCALL FC_CHRIN
         CMP     #$FF
-        BEQ     @gk
+        BNE     @got
+        JSR     frame_wait
+        BRA     @gk
+@got:
         RTS
 
 ;----------------------------------------------------------------
@@ -587,30 +945,16 @@ drainkeys:
         RTS
 
 ;----------------------------------------------------------------
-; Panel labels and name tables
+; HUD labels and name tables
 ;----------------------------------------------------------------
-lbl_hp:
-        .BYTE   "HP   : ",0
-lbl_lvl:
-        .BYTE   "Lvl: ",0
-lbl_xp:
-        .BYTE   "XP: ",0
-lbl_gold:
-        .BYTE   "Gold: ",0
-lbl_food:
-        .BYTE   "Food: ",0
-lbl_potion:
-        .BYTE   "Potions: ",0
-lbl_wpn:
-        .BYTE   "Weapon: ",0
-lbl_arm:
-        .BYTE   "Armor : ",0
-lbl_loc:
-        .BYTE   "Where : ",0
-lbl_obj:
-        .BYTE   "OBJECTIVE",0
-lbl_status:
-        .BYTE   "STATUS",0
+hl_hp:
+        .BYTE   "HP",0
+hl_lv:
+        .BYTE   "LV",0
+hl_xp:
+        .BYTE   "XP",0
+hl_quest:
+        .BYTE   "Quest:",0
 status_healthy:
         .BYTE   "Healthy",0
 status_poison:

@@ -105,6 +105,7 @@ mb_flush:
 ;----------------------------------------------------------------
 player_attacks_monster:
         STX     monidx
+        JSR     fx_slash        ; the stroke over the target (tgtx,tgty)
         LDA     #0
         STA     attack_flags
         LDX     pweapon
@@ -175,6 +176,7 @@ player_attacks_monster:
         LDA     mon_hp,X
         SBC     tmp0
         STA     mon_hp,X
+        JSR     fx_hit_mon      ; the target flashes
 ; build "You hit the Orc for N!"
         JSR     mb_reset
         LDA     #<c_youhit
@@ -195,6 +197,7 @@ player_attacks_monster:
         LDA     attack_flags
         AND     #ATTACK_CRITICAL
         BEQ     @normal_hit
+        JSR     fx_shake        ; a critical blow jolts the map
         JSR     sfx_critical
         PRINTMSG_MSG m_critical
         JMP     @terrain_feedback
@@ -317,7 +320,7 @@ check_levelup:
         STA     phealth
         LDA     #0
         STA     poison_turns
-        JSR     sfx_levelup
+        JSR     jg_level
         JSR     mb_reset
         LDA     #<c_levelup
         LDY     #>c_levelup
@@ -375,6 +378,12 @@ monster_attacks_player:
         LDA     #0
 @sethp:
         STA     phealth
+        JSR     fx_hit_hero     ; the hero flashes
+        LDA     tmp1            ; a troll's blow jolts the map
+        CMP     #M_TROLL
+        BNE     @noshake
+        JSR     fx_shake
+@noshake:
 ; message "Orc hits you for N!"
         JSR     mb_reset
         LDA     #<c_the
@@ -508,6 +517,8 @@ dragon_fire_player:
         LDA     #0
 @sethp:
         STA     phealth
+        JSR     fx_hit_hero
+        JSR     fx_shake        ; dragon fire jolts the map
         JSR     mb_reset
         LDA     #<c_dragonfire
         LDY     #>c_dragonfire

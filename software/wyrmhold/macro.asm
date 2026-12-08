@@ -64,6 +64,20 @@
         JSR     msg_print
         .ENDMACRO
 
+; DIALOG who, line1, line2 - a speaker's window (ui.asm dialog): the
+; portrait DLG_KING / DLG_FOLK, one or two lines (line2 = 0: none).
+        .MACRO  DIALOG  who, line1, line2
+        LDA     #who
+        STA     dlg_who
+        LDA     #<(line2)
+        STA     dlg_l2
+        LDA     #>(line2)
+        STA     dlg_l2+1
+        LDA     #<line1
+        LDY     #>line1
+        JSR     dialog
+        .ENDMACRO
+
 ; Set the shop status-line pointer (shopstat) to a message address.
         .MACRO  SETSTAT message
         LDA     #<message

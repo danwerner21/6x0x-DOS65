@@ -1,0 +1,22 @@
+# Wyrmhold 16 - the game palette (AV_OVERHAUL.md section 8).
+# index  name      RRGGBB    (every channel on the card's 8-level grid:
+#                             00 24 49 6D 92 B6 DB FF)
+# Names must match the P_* constants in defines.asm; pack_assets.py checks.
+# Entries 0, 14 and 15 are the UI colors and must stay readable in every
+# palette variant.
+0   INK      000024
+1   SEA      2449B6
+2   PINE     244924
+3   SHALLOW  49B6DB
+4   CRIMSON  B62424
+5   PLUM     6D2492
+6   EARTH    924924
+7   STONE    B6B692
+8   NIGHT    242449
+9   GRASS    499224
+10  MEADOW   92DB49
+11  FOAM     B6FFFF
+12  FLAME    FF6D24
+13  SKIN     FFB692
+14  GOLD     FFDB49
+15  BONE     FFFFDB
