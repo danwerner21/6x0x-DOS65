@@ -2,6 +2,8 @@
 
 PYTHON ?= python3
 IMG = ../../bin/6502PC/DOS65_6502PC.IMG
+# every source file: wyrmhold.asm includes the rest (high.asm last)
+SRCS = wyrmhold.asm macro.asm defines.asm sound.asm video.asm gfx.asm sprites.asm scroll.asm world.asm rng.asm ui.asm entity.asm combat.asm player.asm town.asm castle.asm shrine.asm barrow.asm title.asm ending.asm save.asm high.asm
 ART = art/palette.txt art/hud.txt art/tiles.txt art/sprites.txt art/music.txt
 
 all: wyrmhold.com
@@ -18,7 +20,7 @@ assets.inc: tools/pack_assets.py defines.asm $(ART)
 
 WYRMHOLD.GFX title_song.inc: assets.inc
 
-wyrmhold.out: wyrmhold.asm macro.asm defines.asm sound.asm video.asm world.asm rng.asm ui.asm entity.asm combat.asm player.asm town.asm castle.asm shrine.asm title.asm ending.asm gfx.asm sprites.asm scroll.asm assets.inc title_song.inc
+wyrmhold.out: $(SRCS) assets.inc title_song.inc
 	ca65 wyrmhold.asm -l wyrmhold.lst
 	ld65 wyrmhold.o -vm -v -m wyrmhold.map -C dos65.cfg -o wyrmhold.out
 
@@ -56,21 +58,4 @@ cleandust:
 
 pretty:
 	cp *.asm ./backup
-	pretty6502 -p1 -a0 -du -mu -l ./backup/wyrmhold.asm wyrmhold.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/macro.asm macro.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/defines.asm defines.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/sound.asm sound.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/video.asm video.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/gfx.asm gfx.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/sprites.asm sprites.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/scroll.asm scroll.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/world.asm world.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/rng.asm rng.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/ui.asm ui.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/entity.asm entity.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/combat.asm combat.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/player.asm player.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/town.asm town.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/castle.asm castle.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/shrine.asm shrine.asm
-	pretty6502 -p1 -a0 -du -mu -l ./backup/tiles.asm tiles.asm
+	for f in $(SRCS); do pretty6502 -p1 -a0 -du -mu -l ./backup/$$f $$f || exit 1; done

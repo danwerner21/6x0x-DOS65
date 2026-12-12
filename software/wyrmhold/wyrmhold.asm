@@ -42,8 +42,10 @@ BEGIN:
         JSR     pal_on
         JSR     spr_init        ; sprite table clear, sprites on
         JSR     decode_world    ; once, in place: the title shows it too
+        JSR     world_sum       ; ties a save to this overworld (save.asm)
+        JSR     save_read       ; a saved journey? (the title offers it)
         JSR     title_screen    ; returns when a key is pressed
-        JSR     new_game
+        JSR     start_game      ; C continues the save; else a new quest
         JSR     game_loop       ; returns on death / victory / quit
 ; game_loop decides what to do; if it returns we go to DOS
         JMP     exit_to_dos
@@ -236,6 +238,14 @@ game_loop:
         BNE     :+
         JMP     @help
 :
+        CMP     #'v'
+        BNE     :+
+        JMP     @save
+:
+        CMP     #'V'
+        BNE     :+
+        JMP     @save
+:
         CMP     #'q'
         BNE     :+
         JMP     @quit
@@ -243,6 +253,14 @@ game_loop:
         CMP     #'Q'
         BNE     :+
         JMP     @quit
+:
+        CMP     #'m'
+        BNE     :+
+        JMP     @sound
+:
+        CMP     #'M'
+        BNE     :+
+        JMP     @sound
 :
         JSR     sfx_blocked
         PRINTMSG_MSG bad_key
@@ -285,6 +303,7 @@ game_loop:
         LDA     #0
         STA     guard_active
         JSR     full_redraw
+        JSR     dlg_pending     ; a speech this turn raised
         JMP     @loop
 
 @use:
@@ -297,11 +316,33 @@ game_loop:
         JSR     process_status
 @use_redraw:
         JSR     full_redraw
+        JSR     dlg_pending
         JMP     @loop
 
 @help:
         JSR     sfx_talk
         JSR     help_menu       ; on text page 2: the map needs no redraw
+        JMP     @loop
+
+@save:
+        JSR     save_game       ; (no turn passes)
+        JMP     @loop
+
+@sound:
+        JSR     snd_toggle      ; M: all -> effects only -> off (no turn)
+        LDA     snd_mode
+        CMP     #SND_FX
+        BEQ     @snd_fx
+        BCS     @snd_off
+        JSR     sfx_talk
+        PRINTMSG_MSG m_snd_all
+        JMP     @loop
+@snd_fx:
+        JSR     sfx_talk
+        PRINTMSG_MSG m_snd_fx
+        JMP     @loop
+@snd_off:
+        PRINTMSG_MSG m_snd_off
         JMP     @loop
 
 @quit:
@@ -384,19 +425,13 @@ ttl_version:
         .BYTE   "Version 0.9-dev",0
 ttl_prompt:
         .BYTE   "Press any key to begin thy quest",0
+ttl_cont:
+        .BYTE   "C: continue thy quest   other keys: begin anew",0
 ttl_keys1:
         .BYTE   "Move: W A S D (or H J K L)   G: guard   T: use/shop",0
 ttl_keys2:
-        .BYTE   "Bump monsters to fight.  P: potion   ?: help   Q: quit",0
+        .BYTE   "Bump to fight.  P: potion  V: save  ?: help  Q: quit",0
 
-intro_msg:
-        .BYTE   "Welcome to Wyrmhold. Seek the castle and speak with its ruler.",0
-q_quit:
-        .BYTE   "Quit to DOS? (Y/N)",0
-q_stay:
-        .BYTE   "Adventure continues.",0
-bad_key:
-        .BYTE   "Press ? for help.",0
 
 win1:
         .BYTE   "*** VICTORY! ***",0
@@ -404,6 +439,10 @@ win2:
         .BYTE   "King Aldren names thee Champion of Wyrmhold!",0
 win3:
         .BYTE   "The dragon's shadow lifts from the vale.",0
+win2_crown:
+        .BYTE   "Aldren names thee Champion and Heir of Wyrmhold!",0
+win3_crown:
+        .BYTE   "The First King's crown shines on Wyrmhold again.",0
 win4:
         .BYTE   "Roads open. Bells answer from Eastmere to Valehaven.",0
 win_credit1:
@@ -430,6 +469,7 @@ anykey:
         .INCLUDE "sound.asm"
         .INCLUDE "title.asm"
         .INCLUDE "ending.asm"
+        .INCLUDE "save.asm"
         .INCLUDE "world.asm"
         .INCLUDE "video.asm"
         .INCLUDE "gfx.asm"
@@ -442,6 +482,7 @@ anykey:
         .INCLUDE "town.asm"
         .INCLUDE "castle.asm"
         .INCLUDE "shrine.asm"
+        .INCLUDE "barrow.asm"
 
 ;==============================================================================
 ; Uninitialised game state (RAM).  Placed after all code/data.  The
@@ -502,6 +543,8 @@ attack_flags:
         .BYTE   0
 did_move:
         .BYTE   0
+regen_ctr:                      ; turns toward the next natural HP (not saved)
+        .BYTE   0
 
 ; sound driver (sound.asm): music voices A, B, C
 mu_on:                          ; voice playing
@@ -528,6 +571,10 @@ mu_spd:
         .BYTE   1
 ; dialog windows (ui.asm dialog)
 dlg_who:
+        .BYTE   0
+dlg_tint:                       ; the portrait's color offset (flags 7-4)
+        .BYTE   0
+dlg_pend:                       ; SPK_* to show after the redraw (0: none)
         .BYTE   0
 dlg_l1:
         .WORD   0
@@ -557,6 +604,11 @@ end_song:
         .BYTE   0
 ; the title (title.asm)
 ttl_fl:                         ; ttl_putf's sprite flags
+        .BYTE   0
+; the saved journey (save.asm)
+ow_sum:                         ; sum of the decoded overworld
+        .WORD   0
+sv_ok:                          ; gfx_buf holds a good save
         .BYTE   0
 ttl_t:
         .BYTE   0
@@ -871,5 +923,23 @@ ow_mon_state:
 ; world.asm ow_src)
 locmap:
         .RES    TOWNW*TOWNH     ; all 32x20 interiors share this buffer
+tea_end:
+
+;----------------------------------------------------------------
+; The $A000 window.  DOS/65 begins at $B800, and $A000-$B7FF is plain
+; RAM whenever task 0 is active: the game maps video there only in
+; task 1 (vid_enter .. vid_exit), briefly, and has no interrupts.
+; high.asm holds data read only then - the interior map sources
+; (map_decode, on entering a place) and the message-log text (msg_print
+; copies it into msgbuf) - padded up to $A000 so it stays in this one
+; absolute segment.  tools/validate.py checks what goes in it.
+;----------------------------------------------------------------
+        .assert tea_end <= $A000, error, "the program runs into the $A000 window"
+        .RES    $A000 - tea_end         ; zeros in the .COM file
+high_start:
+        .INCLUDE "high.asm"
+high_end:
+        .assert high_end <= $B800, error, "high.asm runs into DOS/65 at $B800"
+        .EXPORT tea_end, high_end       ; listed in wyrmhold.map
 
         .END

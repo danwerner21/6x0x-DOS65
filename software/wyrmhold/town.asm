@@ -125,8 +125,11 @@ town_talk:
         ADC     queststate
         ASL     A
         TAX
-        LDA     #DLG_FOLK
+        LDA     #<DLG_FOLK
         STA     dlg_who
+        LDY     town_id         ; each town's folk in their own colors
+        LDA     town_tint,Y
+        STA     dlg_tint
         STZ     dlg_l2+1        ; one line
         LDA     town_rumors,X
         PHA
@@ -568,23 +571,25 @@ at2:
 at3:
         .BYTE   "best, eats food",0
 
+town_tint:                      ; by town_id: Eastmere, Valehaven
+        .BYTE   >DLG_FOLK, >DLG_VALE
 town_rumors:
         .WORD   er0, er1, er2, er3, er4, er5
         .WORD   vr0, vr1, vr2, vr3, vr4, vr5
 er0:
-        .BYTE   "Eastmere gossip: the old road climbs toward Wyrmhold Castle.",0
+        .BYTE   "Eastmere gossip: a First King sleeps beneath the western cairn.",0
 er1:
         .BYTE   "Eastmere sailor: the Sunken Shrine waits in the southern marsh.",0
 er2:
         .BYTE   "Eastmere armsman: take the Wyrm Key back to King Aldren.",0
 er3:
-        .BYTE   "Eastmere scout: the dragon cave lies northwest beyond the hills.",0
+        .BYTE   "Eastmere scout: a gorge south of the road climbs to the dragon's lair.",0
 er4:
         .BYTE   "Eastmere bells ring: return to Aldren with word of victory.",0
 er5:
         .BYTE   "Eastmere cheers the Champion of Wyrmhold.",0
 vr0:
-        .BYTE   "Valehaven trader: follow the road north, then east to the castle.",0
+        .BYTE   "Valehaven trader: follow the road north to the castle bridge.",0
 vr1:
         .BYTE   "Valehaven guide: leather helps in marsh and against serpent venom.",0
 vr2:
@@ -602,8 +607,6 @@ t_east_greet:
         .BYTE   "Eastmere arms the bold.",0
 t_vale_greet:
         .BYTE   "Valehaven restores the weary.",0
-t_nothing:
-        .BYTE   "No one nearby answers.",0
 t_noshop:
         .BYTE   "No merchant is close enough to answer.",0
 t_healed:
@@ -624,5 +627,3 @@ t_poor:
         .BYTE   "Thou canst not afford that.   ",0
 t_badkey:
         .BYTE   "Choose 1-5, or X to leave.   ",0
-t_bye:
-        .BYTE   "Come again, adventurer.",0

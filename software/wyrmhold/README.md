@@ -1,146 +1,159 @@
 # Wyrmhold
 
-Wyrmhold is an original top-down fantasy RPG for the **6502PC** running
-**DOS/65**, written in 6502 assembly using ca65 syntax.
-
-It uses the memory-mapped video card directly for an 80x24 text display with
-custom 2x2 terrain and character tiles, and the AY-3-8910 PSG for the title
-theme and in-game sound effects. The game selects 80-column text mode at
-startup before using its direct-VRAM renderer.
-
-All maps, monsters, text, tiles, sound effects, and gameplay systems here are
+Wyrmhold is an original top-down fantasy RPG for the **6502PC** running **DOS/65**, written
+in 65C02 assembly (ca65). All of its maps, monsters, text, art, music and sound effects are
 original work for this project.
 
-## Premise
+The map is drawn in the video card's multicolor tile mode: a 20x10 view of 16x16 tiles that
+glides one tile per step, with the hero, monsters, townsfolk and effects as hardware
+sprites. Four 80-column text rows below the map hold the status bar and the message log.
+The AY-3-8910 plays music for each region and place, with sound effects mixed over it.
 
-King Aldren of Wyrmhold needs the lost Wyrm Key before the dragon's lair can be
-opened. Explore the overworld, gather supplies, question townsfolk, cross the
-Sunken March, defeat the Wyrm Warden, unlock the lair, and return after the
-dragon falls.
+## The quest
 
-The current build is aimed at a compact 30-45 minute run: one overworld, two
-distinct towns, a castle, the Sunken Shrine, a dragon dungeon, authored
-discoveries, roaming encounters, shops, equipment, consumable potions, and a
-complete ending.
+King Aldren of Wyrmhold needs the lost Wyrm Key before the dragon's lair can be opened.
+Visit the castle for your commission, gather supplies and rumors in Eastmere and
+Valehaven, cross the Sunken March to the Sunken Shrine, and defeat the Wyrm Warden for the
+key. Bring it to Aldren, who opens the lair. Slay the dragon there, then return to the
+castle.
 
-## Controls
+Off the main road, a hilltop cairn in the western hills hides the **Barrow of the First
+King**. It is optional and dangerous. Its king's crown makes you stronger and changes the
+ending.
+
+A full run takes about 30 to 60 minutes.
+
+## What you need
+
+- A 6502PC with the memory-mapped video card (multicolor mode and sprites) and the AY-3-8910
+  sound board.
+- DOS/65 with **`WYRMHOLD.COM`** and **`WYRMHOLD.GFX`** on the same drive. The `.GFX` file
+  holds the art and music and must come from the same build as the `.COM` file. If it is
+  missing or does not match, the game says so and returns to DOS.
+- A joystick in port 1 (optional).
+
+## Playing
+
+Run `WYRMHOLD` from the drive that holds both files. On the title screen, press any key
+to begin a new quest, or **C** to continue a saved one (shown only when a save is there).
 
 | Key | Action |
 |-----|--------|
-| `W` `A` `S` `D` | Move north, west, south, east |
-| `H` `J` `K` `L` | Alternate movement keys |
-| `T` | Talk, search, or use the current location |
-| `G` | Guard for one turn and reduce incoming melee damage |
-| `P` | Drink a stored healing potion when wounded or poisoned |
-| `?` | Open the field guide without consuming a turn |
-| `Q` | Quit to DOS/65 after confirmation |
-| `1`-`5` | Buy from a town shop |
-| `X` | Leave a town shop |
+| `W` `A` `S` `D` (or `K` `H` `J` `L`) | Move north, west, south, east. Walk into a monster to attack it. |
+| `T` | Talk, search, or use where you stand: shop counters, people, stairs, the cairn, the reed ford |
+| `G` | Guard for a turn: blows land 2 lighter, and wounds mend faster |
+| `P` | Drink a healing potion (heals up to 20, cures poison) |
+| `V` | Save the journey (outdoors only) |
+| `M` | Sound: music and effects, effects only, or off |
+| `?` | Field guide: controls, terrain, and the current objective |
+| `Q` | Quit to DOS (asks first) |
+| `1`-`5`, `X` | In a shop: buy, or leave |
 
-Bump into a monster to attack it. Most successful actions consume a turn;
-blocked actions and the field guide do not.
+A joystick in port 1 works too: the stick moves, fire A is `T` and fire B is `G`.
 
-## Gameplay Features
+Moving, fighting, guarding and drinking take a turn. The field guide, saving, the sound
+key and refused actions do not.
 
-- A scrolling 22x10-tile overworld viewport keeps the hero centered while the
-  world scrolls.
-- Each gameplay tile is built from four custom characters for 16x16 artwork.
-- The side panel shows HP, level, XP, gold, provisions, weapon, armor, potions,
-  current location or region, objective, and important status warnings.
-- Terrain matters: roads conserve provisions, forests conceal the player,
-  hills strengthen attacks, mountains slow travel, and marshes can poison.
-- Water and town canals use restrained stable texture variants to avoid a flat
-  repeated grid without becoming noisy.
-- Authored overworld discoveries provide supplies, vitality, route clues, and a
-  dangerous reed-ford shortcut.
-- Dungeon chests use a reward table for gold, provisions, healing, lore XP,
-  poison cure, stored potions, and rare equipment upgrades.
-- Weapons and armor have distinct traits. Daggers can critically strike, swords
-  are reliable, axes swing hard but unevenly, leather resists venom, chain is
-  balanced, and plate gives the best defense at higher upkeep.
-- Monsters have distinct behaviors: snakes surge and poison, skeletons wake
-  from guard posts, thieves steal and flee, trolls regenerate, and the dragon
-  telegraphs its breath lane.
-- Eastmere and Valehaven have different maps, colors, shop inventories, prices,
-  and rumor text.
-- The field guide explains controls, terrain, shop traits, warnings, and the
-  current objective.
-- Victory and defeat screens include short narrative closure and compact
-  6502PC/DOS-65 credits.
+### Tips
+
+- **Wounds mend as you go**, one point every few turns, as long as you are fed and not
+  poisoned. Guarding speeds it up. Potions from the towns are your emergency healing.
+- **Watch your provisions.** Each step costs food. Roads cost less, and marshes cost more
+  and can poison you. You can buy food in both towns.
+- **Terrain matters.** Forests hide you from distant monsters, and hills add 2 to your blows.
+- **Gear has character.** Daggers can strike critically, swords are steady, axes hit hard
+  but unevenly. Leather resists venom, chain is balanced, and plate guards best but eats
+  more food.
+- **Monsters have habits.** Snakes surge and poison, skeletons wait until you come near,
+  thieves steal and run, and trolls regenerate. The dragon's breath runs along a marked
+  lane, so step out of it.
+- **Talk to people** (`T`). Townsfolk rumors change as the quest moves on, and some point
+  to places off the road.
+
+### Saving and loading
+
+Press `V` anywhere on the overworld to save. There is one save, in `WYRMHOLD.SAV` on the
+current drive, and each save replaces it. The game reads the save only when it starts.
+To continue later, quit with `Q` and run `WYRMHOLD` again, then press `C` on the title
+screen.
+
+A save made by a build with a different overworld map or save format is refused, and the
+title does not offer `C`. Saves keep working across builds that change neither.
 
 ## Building
 
-Build on a machine with cc65, `srec_cat`, and the CP/M image tools
-`cpmcp`/`cpmrm` installed:
+Builds run on Linux with cc65 (`ca65`, `ld65`), `srec_cat`, the cpmtools `cpmcp` and
+`cpmrm`, and Python 3:
 
 ```sh
 cd software/wyrmhold
 make
 ```
 
-The Makefile assembles with `ca65`, links with `ld65` using `dos65.cfg`, builds
-`wyrmhold.com`, and copies it into:
+The Makefile assembles `wyrmhold.asm` (which includes every other source file), links it
+with `dos65.cfg` at `$0800`, converts it to `wyrmhold.com`, and copies `WYRMHOLD.COM` and
+`WYRMHOLD.GFX` into `../../bin/6502PC/DOS65_6502PC.IMG`.
 
-```text
-../../bin/6502PC/DOS65_6502PC.IMG
-```
+`WYRMHOLD.GFX` and `assets.inc` are made from the text files in `art/` by
+`tools/pack_assets.py`. `make` reruns it when the art changes, and `make assets` runs it on
+its own. Both outputs are committed, so a build without art changes doesn't need Python.
 
-The original editing workstation may not have the full Linux build toolchain,
-so the normal workflow is to edit locally and build on the remote Linux server.
+### Memory
 
-## Validation
+The program loads at `$0800`. Code and everything the game reads while the video card is
+paged in must end below `$A000`. Interior maps and message-log text live in `high.asm`,
+which is placed at `$A000` and must end below DOS/65 at `$B800`. Assembly-time checks stop
+the build if either limit is passed. `wyrmhold.map` lists the real ends as the symbols
+`tea_end` and `high_end`. The `TEA` segment line in the map ends at `high_end`, not at
+`tea_end`.
 
-Run the static validator from the Wyrmhold folder:
+### Checking
 
 ```sh
 make validate
 ```
 
-The validator checks map dimensions, tile tables, metatile records, glyph
-allocation, source-map characters, authored discovery coordinates, UI text
-layout, important sound-effect wiring, and the linked `$9000` memory-budget
-target. The Makefile defaults to `python3`; set `PYTHON=...` if your host needs
-a different launcher.
+`tools/validate.py` is a static check of the sources and art: map sizes and reachability,
+tile and sprite tables, text that must fit its box, sound and dialog wiring, the save
+block, and the link map. Run it after every change. `PYTHON=...` picks a different Python
+launcher. On Windows, use `py -I tools/validate.py`.
 
-Hardware and playthrough results are tracked in `HARDWARE_TESTS.md`. Planned
-feature work and release-quality polish are tracked in `improvements.md`.
+`tools/map_preview.py OUT.png` draws the overworld, and `--place NAME` draws an interior:
+`eastmere`, `valehaven`, `dung`, `castle`, `shrine` or `barrow`.
 
-## Running
+Hardware test results are kept in `HARDWARE_TESTS.md`. The plan and design notes are in
+`improvements.md` and `AV_OVERHAUL.md`.
 
-Boot the DOS/65 disk image on the 6502PC or emulator and run:
-
-```text
-WYRMHOLD
-```
-
-The title screen shows the current development version. Press a key to begin.
-
-## Source Layout
+## Source layout
 
 | File | Purpose |
 |------|---------|
-| `wyrmhold.asm` | Entry point, title screen, main loop, win/lose flow, includes |
-| `defines.asm` | System equates, colors, tile constants, zero-page, game state |
-| `macro.asm` | 16-bit helper macros and far-call helpers |
-| `sound.asm` | PSG setup, title theme, and sound effects |
-| `tiles.asm` | Custom 8x8 character-generator bitmap data |
-| `metatiles.asm` | 2x2 terrain, landmark, player, and monster artwork |
-| `video.asm` | Video paging, viewport rendering, panel rendering, text output |
-| `world.asm` | Overworld, town, dungeon, castle, shrine maps and tile tables |
-| `rng.asm` | Pseudo-random generator and title timing entropy |
-| `ui.asm` | Message log, stat panel, prompts, field guide, number printing |
-| `entity.asm` | Monster state, spawning, regional encounters, AI behavior |
-| `player.asm` | Player state, movement, map transitions, discoveries, rewards |
-| `combat.asm` | Bump combat, monster attacks, status effects, leveling, messages |
-| `town.asm` | Town interiors, shop menus, prices, rumor text |
-| `castle.asm` | Castle audience chamber and main quest progression |
-| `shrine.asm` | Sunken Shrine transition and Wyrm Key reward |
-| `title.asm` | Large title-screen glyph artwork |
-| `tools/validate.py` | Static project validator |
-| `HARDWARE_TESTS.md` | Running hardware verification and balance checklist |
-| `improvements.md` | Improvement roadmap and implementation notes |
+| `wyrmhold.asm` | Entry point, main loop, game state, includes; `high.asm` last |
+| `defines.asm` | System equates, palette, tile and monster constants, zero page |
+| `macro.asm` | 16-bit helpers, FARCALL, message and dialog macros |
+| `gfx.asm` | Loads `WYRMHOLD.GFX` into video RAM; palettes, fades |
+| `video.asm` | Video paging, the map and text rows, framed text pages |
+| `scroll.asm` | Map drawing, hardware-scroll glides, sprite movement |
+| `sprites.asm` | The hero, monsters, townsfolk and effects as sprites |
+| `sound.asm` | PSG driver: region music, jingles, effects, sound option, joystick |
+| `world.asm` | Overworld and Barrow maps, tile properties, map decoding |
+| `high.asm` | Interior maps and message-log text (the `$A000` window) |
+| `player.asm` | Movement, map changes, discoveries, chests, potions |
+| `entity.asm` | Monsters: spawning, regional encounters, behavior |
+| `combat.asm` | Combat, status effects, healing over time, levels |
+| `town.asm` | Shops and townsfolk rumors |
+| `castle.asm` | King Aldren and the quest's progress |
+| `shrine.asm` | The Sunken Shrine and the Wyrm Key |
+| `barrow.asm` | The Barrow of the First King |
+| `ui.asm` | Status bar, message log, dialog windows, field guide |
+| `title.asm` | Title screen |
+| `ending.asm` | Victory and defeat screens |
+| `save.asm` | Saving and loading `WYRMHOLD.SAV` |
+| `rng.asm` | Random numbers |
+| `art/` | Palette, tiles, sprites, status-bar icons and music, as text |
+| `tools/` | Asset packer, validator, map preview, art editors and mockups |
+| `mctest/` | The video-mode test program run before the graphics overhaul |
+| `retired/` | Earlier renderers, kept for reference only; not built |
 
-The video and PSG access patterns follow the established 6502PC code in this
-repository, especially the SpeedScript screen code and the dBASIC AY-3-8910
-examples. Tile bitmap sources use bit 7 for the left edge; the upload routine
-reverses each scanline for the video card's bit-0-left character generator.
+`VIDEO_PROGRAMMERS_REFERENCE.md` and `SOUND_PROGRAMMERS_REFERENCE.md` describe the video
+card and sound board as the game uses them.

@@ -10,8 +10,8 @@
 ;  ttl_scene once, then ttl_frame every frame.
 ;______________________________________________________________________________
 
-TTL_PX          = 32            ; the castle, just below the logo
-TTL_PY          = 14
+TTL_PX          = 31            ; the castle, just below the logo
+TTL_PY          = 13
 TTL_LOGO_Y      = 12            ; below the hidden top cell row
 TTL_DRAGON_N    = 8             ; sprites 8-11 (the logo is 0-7)
 TTL_DRAGON_Y    = 92            ; over the road and the river
@@ -221,7 +221,16 @@ ttl_text:
         JSR     locate
         LDA     #C_PANEL
         STA     CURCOLOR
+        LDA     sv_ok
+        BEQ     @new
+        LDX     #9              ; (46 letters, clear of the version)
+        LDY     #21
+        JSR     locate
+        PRINTMSG ttl_cont
+        BRA     @ver
+@new:
         PRINTMSG ttl_prompt
+@ver:
         LDX     #64
         LDY     #21
         JSR     locate

@@ -24,14 +24,15 @@ mtype_spr:
         .BYTE   SP_TROLL        ; 5 troll
         .BYTE   SP_DRAGON_TL    ; 6 boss (dragon: 2x2, sprites.asm dragon_place)
         .BYTE   SP_WARDEN       ; 7 Wyrm Warden
+        .BYTE   SP_SKELETON     ; 8 Barrow King (double size, sprites.asm)
 mtype_hp:
-        .BYTE   0, 6, 4, 8, 5, 14, 40, 24
+        .BYTE   0, 6, 4, 8, 5, 14, 40, 24, 50
 mtype_atk:
-        .BYTE   0, 4, 3, 5, 3, 7, 12, 8
+        .BYTE   0, 4, 3, 5, 3, 7, 12, 8, 9
 mtype_xp:
-        .BYTE   0, 3, 2, 5, 4, 10, 50, 25
+        .BYTE   0, 3, 2, 5, 4, 10, 50, 25, 60
 mtype_gold:
-        .BYTE   0, 4, 1, 3, 12, 8, 40, 0
+        .BYTE   0, 4, 1, 3, 12, 8, 40, 0, 0
 
 ; Weighted overworld encounters: eight entries per region. The
 ; second set is used after the dragon's lair is unlocked.
@@ -404,6 +405,11 @@ mon_act:
         JSR     troll_act
         JMP     @next
 @ckwarden:
+        CMP     #M_BARROW_KING
+        BNE     @ckwarden2
+        JSR     king_act
+        JMP     @next
+@ckwarden2:
         CMP     #M_WARDEN
         BNE     @ckdragon
         JSR     warden_act

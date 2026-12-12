@@ -265,8 +265,13 @@ monster_dies:
 ; quest miniboss?
         LDA     tmp1
         CMP     #M_WARDEN
-        BNE     @boss
+        BNE     @bking
         JSR     award_wyrm_key
+        JMP     @lvl
+@bking:
+        CMP     #M_BARROW_KING
+        BNE     @boss
+        JSR     award_barrow
         JMP     @lvl
 ; final boss?
 @boss:
@@ -286,7 +291,12 @@ monster_dies:
 ; check_levelup - if xp >= level*20, level up (raise maxhp, heal).
 ;----------------------------------------------------------------
 check_levelup:
-; threshold = plevel * 20  (8-bit is enough up to lvl 12)
+; threshold = plevel * 20  (8-bit is enough up to lvl 12, so the level
+; stops there: past 255 XP every check would otherwise level up, and
+; the maximum health would wrap)
+        LDA     plevel
+        CMP     #LEVEL_MAX
+        BCS     @done
         LDA     plevel
         STA     tmp0
         LDA     #0
@@ -312,10 +322,10 @@ check_levelup:
         BCC     @done
 @levelup:
         INC     plevel
-; maxhp += 8, full heal
+; maxhp += LEVEL_HP, full heal
         LDA     pmaxhp
         CLC
-        ADC     #8
+        ADC     #LEVEL_HP
         STA     pmaxhp
         STA     phealth
         LDA     #0
@@ -485,7 +495,7 @@ thief_steals_player:
 ;----------------------------------------------------------------
 process_status:
         LDA     poison_turns
-        BEQ     @done
+        BEQ     @regen
         BMI     @fresh
         DEC     poison_turns
         LDA     phealth
@@ -498,6 +508,29 @@ process_status:
         AND     #$7F
         STA     poison_turns
 @done:
+        RTS
+; natural healing: one HP every REGEN_TURNS turns while fed and not
+; poisoned.  A guarded turn is a rest and counts twice.
+@regen:
+        LDA     phealth
+        BEQ     @done
+        CMP     pmaxhp
+        BCS     @done
+        LDA     pfood
+        ORA     pfood+1
+        BEQ     @done
+        LDA     regen_ctr
+        INC     A
+        LDX     guard_active
+        BEQ     :+
+        INC     A
+:
+        CMP     #REGEN_TURNS
+        BCC     @keep
+        INC     phealth
+        LDA     #0
+@keep:
+        STA     regen_ctr
         RTS
 
 ;----------------------------------------------------------------
@@ -546,6 +579,7 @@ arm_def:
 ;----------------------------------------------------------------
 mon_names:
         .WORD   mn_none, mn_orc, mn_snake, mn_skel, mn_thief, mn_troll, mn_boss, mn_warden
+        .WORD   mn_bking
 mn_none:
         .BYTE   "thing",0
 mn_orc:
@@ -562,6 +596,8 @@ mn_boss:
         .BYTE   "Dragon",0
 mn_warden:
         .BYTE   "Wyrm Warden",0
+mn_bking:
+        .BYTE   "Barrow King",0
 
 ;----------------------------------------------------------------
 ; Combat / event message fragments
@@ -590,73 +626,3 @@ c_levelup:
 ;----------------------------------------------------------------
 ; Map / event messages (shared with player.asm)
 ;----------------------------------------------------------------
-m_blocked:
-        .BYTE   "Blocked!",0
-m_treasure_gold:
-        .BYTE   "The chest holds a purse of gold.",0
-m_treasure_food:
-        .BYTE   "The chest holds preserved provisions.",0
-m_treasure_heal:
-        .BYTE   "A healing draught restores thy wounds.",0
-m_treasure_xp:
-        .BYTE   "Old charts reveal useful lore.",0
-m_treasure_cure:
-        .BYTE   "A saint's cordial restores thee fully.",0
-m_treasure_potion:
-        .BYTE   "The chest holds a healing potion.",0
-m_treasure_weapon:
-        .BYTE   "A hidden armory improves thy weapon.",0
-m_treasure_armor:
-        .BYTE   "A hidden armory improves thy armor.",0
-m_eastmere:
-        .BYTE   "Eastmere. Its outfitter offers the realm's best equipment.",0
-m_valehaven:
-        .BYTE   "Valehaven. Its market offers cheap healing and provisions.",0
-m_dungeon:
-        .BYTE   "Ancient halls descend through black water toward the dragon.",0
-m_dragon_wakes:
-        .BYTE   "A furious roar rolls from the southern chamber.",0
-m_dungeon_empty:
-        .BYTE   "The flooded halls are silent. Their ancient master is dead.",0
-m_world:
-        .BYTE   "You return to the land of Wyrmhold.",0
-m_dragon_fallen:
-        .BYTE   "The dragon falls! Return to King Aldren at Wyrmhold Castle.",0
-m_breath_warn:
-        .BYTE   "The Dragon draws breath! Leave the glowing fire lane!",0
-m_breath_miss:
-        .BYTE   "Dragon fire tears through the chamber, but you stand clear.",0
-m_poisoned:
-        .BYTE   "The Snake's venom courses through your veins!",0
-m_poison_tick:
-        .BYTE   "Poison burns for 1 damage.",0
-m_marsh_poison:
-        .BYTE   "Marsh venom seeps through the mire!",0
-m_skeleton_wakes:
-        .BYTE   "The Skeleton wakes and leaves its guard post!",0
-m_troll_regens:
-        .BYTE   "The Troll's wounds begin to knit.",0
-m_guard:
-        .BYTE   "You brace for the enemy's next attack.",0
-m_no_potion:
-        .BYTE   "You have no healing potions.",0
-m_potion_unused:
-        .BYTE   "No potion is needed right now.",0
-m_potion_drink:
-        .BYTE   "You drink a healing potion.",0
-m_critical:
-        .BYTE   "Critical strike!",0
-m_high_ground:
-        .BYTE   "High ground adds 2 damage.",0
-m_discover_cache:
-        .BYTE   "Hidden cache! You recover 40 gold and 75 provisions.",0
-m_discover_cairn:
-        .BYTE   "The hilltop cairn blesses you with 5 maximum health.",0
-m_discover_waystone:
-        .BYTE   "Waystone: castle north; dragon cave northwest; shrine south.",0
-m_shortcut_cross:
-        .BYTE   "You force the reed ford, losing health and provisions.",0
-m_shortcut_weak:
-        .BYTE   "The reed ford is too dangerous while so wounded.",0
-m_shortcut_blocked:
-        .BYTE   "A monster blocks the far side of the reed ford.",0

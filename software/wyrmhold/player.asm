@@ -5,15 +5,15 @@
 ;----------------------------------------------------------------
 ; Player starting state on the overworld.
 ;----------------------------------------------------------------
-PLAYER_START_X  = 20
-PLAYER_START_Y  = 9
+PLAYER_START_X  = 25
+PLAYER_START_Y  = 16
 
 player_init:
         LDA     #PLAYER_START_X
         STA     px
         LDA     #PLAYER_START_Y
         STA     py
-        LDA     #30
+        LDA     #START_HP
         STA     phealth
         STA     pmaxhp
         LDA     #1
@@ -331,6 +331,7 @@ discover_cairn:
         STA     poison_turns
         JSR     jg_level
         PRINTMSG_MSG m_discover_cairn
+        PRINTMSG_MSG m_cairn_stair
         RTS
 
 ; The old waystone gives a concise route clue.
@@ -347,6 +348,14 @@ discover_waystone:
 ; waystone can be read again with T so its route clue is not lost.
 ;----------------------------------------------------------------
 overworld_use:
+        LDA     px
+        CMP     #CAIRN_X
+        BNE     @waystone
+        LDA     py
+        CMP     #CAIRN_Y
+        BNE     @waystone
+        JMP     enter_barrow
+@waystone:
         LDA     px
         CMP     #WAYSTONE_X
         BNE     @shortcut_a
@@ -472,6 +481,25 @@ collect_treasure:
 ; clear the chest tile -> floor
         LDA     #T_FLOOR
         JSR     settile
+; a lair chest stays opened (interiors are decoded afresh on entry)
+        LDA     loc
+        CMP     #LOC_DUNG
+        BNE     @roll
+        LDX     #LAIR_CHESTS-1
+@which:
+        LDA     lair_chest_x,X
+        CMP     tgtx
+        BNE     @other
+        LDA     lair_chest_y,X
+        CMP     tgty
+        BNE     @other
+        LDA     lair_chest_bit,X
+        ORA     discovery_flags
+        STA     discovery_flags
+@other:
+        DEX
+        BPL     @which
+@roll:
 
         LDA     #REWARD_TABLE_SIZE
         JSR     rng_mod
@@ -605,6 +633,14 @@ collect_treasure:
         PRINTMSG_MSG m_treasure_armor
         RTS
 
+; the lair's chests (dung_src '$'), remembered in discovery_flags
+lair_chest_x:
+        .BYTE   28, 30
+lair_chest_y:
+        .BYTE   6, 18
+lair_chest_bit:
+        .BYTE   DISC_LAIR_CHEST0, DISC_LAIR_CHEST1
+
 reward_type:
         .BYTE   REWARD_GOLD, REWARD_GOLD, REWARD_FOOD, REWARD_FOOD
         .BYTE   REWARD_HEAL, REWARD_XP, REWARD_CURE, REWARD_POTION
@@ -641,7 +677,7 @@ enter_town:
         STA     owrety
 ; place player just inside, one tile NORTH of the door so the
 ; exit '+' is visible directly south of the player on entry.
-        LDA     #14
+        LDA     #TOWN_ENTRY_X
         STA     px
         LDA     #TOWNH-3
         STA     py
@@ -731,6 +767,21 @@ enter_dungeon:
         STA     px
         LDA     #1
         STA     py
+; chests opened on an earlier visit stay empty
+        LDX     #LAIR_CHESTS-1
+@chests:
+        LDA     lair_chest_bit,X
+        AND     discovery_flags
+        BEQ     @full
+        LDA     lair_chest_x,X
+        STA     tgtx
+        LDA     lair_chest_y,X
+        STA     tgty
+        LDA     #T_FLOOR
+        JSR     settile         ; keeps X
+@full:
+        DEX
+        BPL     @chests
         JSR     spawn_dungeon_monsters
         LDA     #1
         STA     did_move

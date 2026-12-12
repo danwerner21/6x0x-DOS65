@@ -121,7 +121,7 @@ time, so this costs one extra SETPAGE call.
 | 0 | Leave alone |
 | 1-31 | Text-format HUD glyphs: heart, coin, bread, potion, sword, shield, star, key, skull, gauge steps 0-7, window corners. The UI never prints codes below 32, so these slots are free. |
 | 32-127 | Stock font for the text rows (mixed case is used everywhere, so keep all of it) |
-| 128-159 | Always-loaded multicolor glyphs: water animation (8), plain fills, sprite-free effects |
+| 128-159 | Always-loaded multicolor glyphs, loaded once from `WYRMHOLD.GFX`. Since Next Plan step 2 (GFX version 7) they hold the terrain glyphs that do not fit a full set: `pack_assets.py` spills a set's 97th glyph and on into them (29 of 32 used, all by the inside set's decorations). |
 | 160-255 | Per-location multicolor set (96), reloaded during the fade on every map change |
 
 The mockup measures what textured 16x16 terrain really costs: **9 metatiles need 65 unique
@@ -216,7 +216,9 @@ The mockup's "Wyrmhold 16", every value on the card's 8-level grid:
 
 ## 11. Assets, memory and build
 
-- The image currently runs from `$0800` to `$81A0`, including 4.6 KB of map BSS. Banks A and B
+- *(Since Next Plan step 4, data read only outside drawing — interior map sources and
+  message-log text — sits in `high.asm`, assembled at `$A000`-`$B7FF` (plain RAM in task 0,
+  below DOS/65 at `$B800`) after padding; see improvements.md.)* At the time of this plan the image ran from `$0800` to `$81A0`, including 4.6 KB of map BSS. Banks A and B
   are remapped during drawing, so the hard ceiling is `$9FFF`, and the validator's target is
   `$9000`.
 - New code adds about 5 KB: renderer about 2 KB, sprites about 1 KB, sound driver about 1.5 KB,

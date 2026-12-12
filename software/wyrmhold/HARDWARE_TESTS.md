@@ -374,6 +374,169 @@ Copy the new `WYRMHOLD.GFX` (still version 6; 26 HUD glyphs now: the frame piece
 | **Passed** | Defeat (by wounds and by starvation): the map stays where the hero fell and drains to a dark red over about half a second; the hero lies upside down; the falling jingle plays; "*** THOU HAST FALLEN ***" in flame, the right cause line, the epitaph and "Press any key...". Keys from the fight (even held or still repeating) are ignored for 2 s, so the screen always shows; then a key returns to DOS. |
 | **Passed** | Quit to DOS after either ending: normal DOS colors and console. |
 
+## Next Plan step 1: save and load
+
+Build: `make` (now also assembles `save.asm`). The save is `WYRMHOLD.SAV` on the current drive.
+
+| Status | Test |
+|--------|------|
+| **Passed** | With no `WYRMHOLD.SAV`, the title reads "Press any key to begin thy quest" exactly as before, and any key starts a new game. |
+| **Passed** | Outdoors, press `V`: the soft talk cue, "Thy journey is saved." in the log, no turn passes (monsters don't move), the music carries on after at most a short pause. `DIR` afterwards shows `WYRMHOLD.SAV` (1 record). |
+| **Passed** | Inside a town, the castle, the shrine and the dungeon, `V` plays the blocked cue and says "Thou mayst save only under the open sky."; nothing is written. |
+| **Passed** | Quit and run again: the title reads "C: continue thy quest   other keys: begin anew", clear of the version label. `C` (or `c`) resumes at the saved spot with the same health, food, gold, XP, level, potions, weapon, armor, objective, poison, and time-of-day tint, with "Thy journey resumes." and monsters a few tiles away. |
+| **Passed** | With a save on disk, pressing any key other than `C` at the title starts a fresh game (the save stays on disk until the next `V`). |
+| **Passed** | Save at each quest stage (before the king, seeking the key, key in hand, lair open, dragon slain) and continue: the castle, shrine and dungeon behave as they did for that stage. |
+| **Passed** | Save twice in a row and continue: the second save wins and `DIR` still shows one `WYRMHOLD.SAV`. |
+| **Passed** | The field guide's controls line reads `G:guard T:use P:potion V:save Q:quit`, and the title's second keys line lists `V: save`, both fitting cleanly. |
+| **Passed** | (If convenient) A save from a build with a different overworld, or a damaged `WYRMHOLD.SAV`, is ignored: the title offers only a new quest. |
+
+## Next Plan step 2: the overworld redrawn
+
+Build: `make`. Only the overworld changed (interiors come next). A save made before this
+build is refused on purpose (the map sum changed): the title offers only a new quest.
+`py -I tools/map_preview.py OUT.png` draws the map with the game's art for comparison.
+
+| Status | Test |
+|--------|------|
+| **Passed** | Title: the castle stands on its rocky islet in the lake, just under the logo, with the bridge and the road below; the dragon walks across the lake and the road. The victory screen shows the same view. |
+| **Passed** | New game: the hero starts on the road south of the lake, the castle in view to the north-east. The road crosses the bridge onto the islet; stepping on the castle enters it, and leaving puts the hero back beside it. |
+| **Passed** | The road east crosses the river bridge and climbs to Eastmere on its bay; entering and leaving Eastmere works. |
+| **Passed** | The road south runs through the Vale to Valehaven on the Valebrook (the town is beside the road, not on it), over the brook bridge, past the waystone, to the south bridge and the causeway into the marsh. |
+| **Passed** | The Northwood cache (18,4), the cairn (13,25) and the waystone (24,38) each trigger once, as before. The waystone now reads "castle north; dragon lair east in the peaks; shrine south". |
+| **Passed** | The reed ford: `T` at the causeway's end (22,56) crosses to the shrine island (19,56) and back. Walking round instead takes the long way through the western marsh (about 40 steps). The shrine (17,56) is entered from its island. |
+| **Passed** | The dragon's lair (51,33) sits in a hollow in the Eastern Peaks, reached by the gorge south off the Eastmere road, or by the narrow cleft north from the Fenward (over the south bridge). Sealed until the key is returned, open after. |
+| **Passed** | Rumors match the map: the Eastmere scout points to the gorge south of the road; the Valehaven trader to the road north to the castle bridge. |
+| **Passed** | Region names change at rows 21 and 44 as before; monsters still appear around the hero everywhere, including across the river and in the Fenward. |
+| **Passed** | Scrolling along coasts, across bridges and through the marsh shows no stray tiles, and the water still flows. |
+| **Passed** | Looks: coasts, the lake, the river and the brook, the forests, the Greyspine and the Eastern Peaks read as natural shapes; no area feels like empty filler. Note anything that should change. |
+
+## Next Plan step 2: the interiors redrawn
+
+Build: `make`. Copy the new `WYRMHOLD.GFX` (**version 7**, 52 tiles; the old file is refused)
+with the `.COM`. Saves from the previous build still load (only the interiors changed).
+`py -I tools/map_preview.py OUT.png --place eastmere` (or valehaven, castle, shrine, dung)
+draws a map with the game's art.
+
+| Status | Test |
+|--------|------|
+| **Passed** | `make` builds remotely; the packer reports "52 tiles; glyphs: shared 29/32, ..., inside 96/96". Link end: `$8C8C`. |
+| **Passed** | The title, the overworld and its towns' icons look as before (the world set did not change). |
+| **Passed** | Eastmere: enter on the main street with the gate just south. The bay along the top with three wooden piers; barrels on the quay; the mosaic square with its basin; houses with doorways; flower beds. Walk out along each pier. |
+| **Passed** | Eastmere's outfitter is the building on the north side of the square (door on its south side); `T` beside the counter opens the shop, `T` elsewhere talks. |
+| **Passed** | Valehaven: lawns, the brook across the town with the lane bridge and a footbridge to the west, the mill pond's race with its footbridge, fields, orchard trees, flower beds; the trader's building north of the brook. |
+| **Passed** | Townsfolk (six per town) start on the streets and in the houses, walk only on paving and lanes (not on gardens, fields or bridges), and still step aside for the hero. |
+| **Passed** | Castle: through the gatehouse (two columns) and the courtyard garden, into the great hall of columns; the carpet runs to King Aldren on his gold-and-red throne at the top. `T` from below or beside the throne speaks to him; elsewhere it says "Walk the carpet to the throne to address King Aldren." The guard room and chapel open off the courtyard. |
+| **Passed** | Sunken Shrine: from the stairs, the gallery of marble columns; the causeway across the drowned nave between sunken columns; the east landing down into the sanctum, whose mosaic ring surrounds the bright pool. The crypt (south of the gallery) is the other way in. The Wyrm Warden waits in the sanctum's south-east. |
+| **Passed** | Dragon's lair: broken columns in the upper halls, a chest in the side vault off the long gallery, the black water crossed by planks via the rock island, the bone crypt, and the dragon's hall with the hoard chest. The skeleton, thief and troll stand in the hall, on the island and in the dragon's hall; the dragon in the hall's south-east. Breath lanes still show and can be dodged. |
+| **Passed** | Columns, barrels, trees and the throne block the hero with the blocked cue; flowers, lawn, fields, mosaic and bones are walked over with no food, poison or status effect beyond an ordinary indoor step. |
+| **Passed** | Scrolling around each interior shows no stray glyphs; the decorations keep their look after leaving and re-entering, and the overworld art is untouched after coming out. |
+
+## Next Plan step 3a: survival (natural healing, more health)
+
+Build: `make`. Only the `.COM` changes (`WYRMHOLD.GFX` stays version 7). Saves still load;
+a continued game keeps its old maximum health (only a new hero starts with 40).
+
+| Status | Test |
+|--------|------|
+| **Passed** | `make` builds remotely. Link end: `$8CC6`. |
+| **Passed** | A new game starts at 40/40 health. |
+| **Passed** | Wounded, fed and not poisoned, health climbs by 1 about every 4 turns (steps, waits, fights), indoors and out, and stops at the maximum. |
+| **Passed** | Pressing `G` repeatedly heals about twice as fast (1 per 2 guarded turns); monsters still move each turn. |
+| **Passed** | While poisoned, health only falls (no healing) until the poison ends or is cured; with no provisions left there is no healing. |
+| **Passed** | A level-up raises maximum health by 10 and heals fully; the level stops at 12 (further kills give XP but no level-up). |
+| **Passed** | The field guide's combat line reads "Bump to attack. Wounds mend; G rests." and fits. |
+| **Passed** | Overall: a first run feels hard but fair; note roughly how far you get and how long it takes. *(User: "it's better now.")* |
+
+## Next Plan step 3b: the lair's chests stay opened
+
+Build: `make`. Only the `.COM` changes. Saves still load (the chests use two spare bits of
+the saved discovery flags).
+
+| Status | Test |
+|--------|------|
+| **Passed** | `make` builds remotely. Link end: `$8D0B`. |
+| **Passed** | In the lair, open the side-vault chest (off the long gallery) and the hoard chest (dragon's hall); leave and come back: both are gone (plain floor, no glint) and give nothing more. |
+| **Passed** | Open only one, leave and return: the other is still there and can be opened. |
+| **Passed** | Save outdoors after opening one, quit, continue, re-enter the lair: the opened one stays empty. A new game has both chests again. |
+
+## Next Plan step 4: data moved to the $A000 window
+
+Build: `make` (new file `high.asm`; `dos65.cfg` is unchanged). Only the `.COM` changes; it is
+larger on disk (about 44 KB: the gap up to `$A000` is zeros) but the program ends lower.
+Saves still load. In `wyrmhold.map` the TEA line now ends at the top of `high.asm` (`$B601`);
+the program's own end is the exported symbol `tea_end`.
+
+| Status | Test |
+|--------|------|
+| **Failed** | First build (a second linker segment `HIGH`): linked, but the system locked up on start. Cause: ca65's `.ORG` counter is shared by all segments, so labels after each switch were wrong. Replaced by `high.asm` below. |
+| **Passed** | `make` builds with no errors. `wyrmhold.map` exports `tea_end` = `$770A` (link end: `$770A`) and `high_end` = `$B602`; TEA runs `$0800`-`$B601`. |
+| **Passed** | The game loads and starts as before; the title, music and graphics are unchanged. |
+| **Passed** | Enter and leave each interior (both towns, castle, shrine, lair): each map looks exactly as in the last build. |
+| **Passed** | Message-log text reads correctly (no garbage): the welcome line, entering places, combat lines (hits, misses, poison, the troll, the dragon's breath), level-up, chest rewards, discoveries, saving ("Thy journey is saved."), the quit prompt, the shrine and the sealed lair. |
+| **Passed** | Dialogs (King Aldren, townsfolk), the shop, the field guide and both endings read correctly. |
+| **Passed** | Quit to DOS: the prompt works and another program (for example `DIR`) runs normally. |
+
+## Next Plan step 5a: the Barrow of the First King
+
+Build: `make` (new file `barrow.asm`). Copy the new `WYRMHOLD.GFX` too (still version 7; 56 tiles:
+four recolors for the barrow, no new glyphs or sprites). The overworld did not change, so
+saves still load. `py -I tools/map_preview.py OUT.png --place barrow` draws the map.
+
+| Status | Test |
+|--------|------|
+| **Passed** | `make` builds. `tea_end` = `$7D8D` (high_end `$B602`, 510 bytes below `$B800`). |
+| **Passed** | Step on the cairn (13,25) the first time: the blessing as before, then "Beneath the cairn a stair descends. Press T to go down." `T` on the cairn (now or later, with or without the blessing already taken) goes down; the dungeon music plays. |
+| **Passed** | The barrow: earthen floor, grey stone walls, grey columns, bones in the niches, the pale paving of the tomb. Stairs up at the top left; `<` returns to the cairn with the overworld monsters as they were. |
+| **Passed** | Six skeletons keep it (stair hall, processional way, hall of niches, guard chamber, two in the tomb) and wake as usual. |
+| **Passed** | The Barrow King: a giant skeleton (double size) standing on his tile in the tomb, facing the hero; still until the hero comes within 4 tiles, then the wake cue and a shake, and (since step 5b) his speech window: see step 5b. He takes hits on his own tile, hits hard (up to 9), and is named in combat lines. Nothing of him is left on screen when he moves or dies. |
+| **Passed** | Killing him: the quest jingle, then (since step 5b) his last words in a window, the second line "Old strength fills thee: +10 maximum health, and 100 gold."; health full, gold +100, plus XP. Going down again: "The barrow is still..." and no monsters. Saved and continued, the barrow stays empty. |
+| **Passed** | With the crown, Aldren's last words end "The First King's crown! Rise, Champion, heir to the old throne." and the victory screen reads "Aldren names thee Champion and Heir of Wyrmhold!" / "The First King's crown shines on Wyrmhold again." Without it, both are as before. |
+| **Passed** | Eastmere's first rumor (before meeting the king) now reads "Eastmere gossip: a First King sleeps beneath the western cairn." |
+
+## Next Plan step 5b: more speakers
+
+Build: `make` (no new files; `WYRMHOLD.GFX` unchanged). The new faces are the two portraits drawn
+with the sprite color offset (flag bits 7-4), so no new art. Saves still load.
+
+| Status | Test |
+|--------|------|
+| **Passed** | `make` builds. `tea_end` = `$7F41` (link end: `$7F41`), `high_end` = `$B527`. |
+| **Passed** | King Aldren and the Eastmere folk look exactly as before (offset 0). |
+| **Passed** | `T` in Valehaven away from the counters: the folk portrait is recolored: light green background, white hair, brown face, dark green robe, blue frame. No pixel of it is see-through. |
+| **Passed** | Enter the Sunken Shrine while the Warden lives (after Aldren's commission): the map is drawn first, then the talk cue and a window "Drowned Priestess" (cream background, red hair, pale face, grey robe): "Black water took my shrine; its Warden keeps the Key." / "It strides twice to thy once. Let it come to thee, and guard (G) when hurt." Entered again later: "The Sunken Shrine lies quiet..." in the log only. |
+| **Passed** | Kill the Warden: after the turn the Priestess again: "The Warden is fallen, and the lost Wyrm Key is thine!" / "Bear it to King Aldren at Wyrmhold Castle. My waters may rest now." The key is given (Aldren opens the lair as before). |
+| **Passed** | In the barrow, come within 4 tiles of the King: the wake cue and shake, then a window "Barrow King" with the king's portrait recolored (dark green background, pale crown, orange beard, green face, blue robe, purple frame): "Who breaks the sleep of the First King? Kneel, thief, and die!" (one line). Once the window closes he fights as before. |
+| **Passed** | Kill the King: his window "At last... rest. Take my crown, heir, and rule better than I." / "Old strength fills thee: +10 maximum health, and 100 gold."; reward as before. |
+| **Passed** | Every window: closing it brings back the map's monsters, the hero, the HUD and the log (the log ends with the speech's two lines); the portrait leaves nothing behind. |
+
+## Alongside: the sound option
+
+Build: `make` (no new files; `WYRMHOLD.GFX` unchanged). Saves still load.
+
+| Status | Test |
+|--------|------|
+| **Passed** | `make` builds. `tea_end` = `$7FDD` (link end: `$7FDD`). |
+| **Passed** | In play, `M` (or `m`): "Sound: effects only." with the talk cue; the region's song stops at once, but effects (combat, doors, blocked moves) and jingles (treasure, quest, level up) still sound. No turn passes (monsters don't move). |
+| **Passed** | `M` again: "Sound: off." and nothing sounds, including a jingle or effect already playing; play on through combat, a chest and a door: silence, and no clicks or hum. |
+| **Passed** | `M` again: "Sound: music and effects. (M changes it.)" with the talk cue; the song comes back at the right place in its tune (not restarted), and effects sound. |
+| **Passed** | Change areas (town, interior, region) with music off: no song; turn it back on there: that area's song plays. |
+| **Passed** | The setting holds after a game over and a new game, or after loading a save (it is not saved: a fresh start of the program has sound on). |
+| **Passed** | `?` field guide shows "Move: W A S D or H J K L  M:sound" inside its frame. |
+
+## Fix: overworld water seams
+
+The overworld picked water's two pictures (WATER and WATER2, the same waves 8 pixels apart) in a
+checkerboard, so beside every water tile was the other one. Each tile's waves loop within the tile,
+so a wave drifting to a tile edge vanished and a different one popped in next door. Now every tile
+in a row of water has the same picture, and the rows alternate. Build: `make`
+(`WYRMHOLD.GFX` unchanged). Saves still load.
+
+| Status | Test |
+|--------|------|
+| **Passed** | `make` builds. `tea_end` = `$7FE1` (link end: `$7FE1`). |
+| **Passed** | Wait on the overworld beside the sea and a river: the waves drift right smoothly across tile edges, with no jump, seam or popping. Rows of tiles are offset by half a tile, so the sea shows no square grid. |
+| **Passed** | Town canals and harbor, dungeon and shrine water drift as before. |
+
 ## Quest And Locations
 
 | Status | Test |
@@ -381,8 +544,8 @@ Copy the new `WYRMHOLD.GFX` (still version 6; 26 HUD glyphs now: the frame piece
 | **Passed** | Receive the Wyrm Key quest from King Aldren. |
 | **Passed** | Defeat the Wyrm Warden, receive the key, and return to Aldren to open the lair. |
 | **Pending** | Enter and leave Eastmere, Valehaven, the castle, Sunken Shrine, and dragon dungeon. |
-| **Pending** | From the new-game start, the northern road visibly connects to the castle approach and Eastmere route without requiring cross-country wandering. |
-| **Pending** | From Valehaven or the old waystone, the broken southern road visibly leads toward the Sunken Shrine while the final approach still feels marshy and dangerous. |
+| **Pending** | From the new-game start, the road visibly leads to the castle bridge and on to Eastmere without cross-country wandering. *(Map redrawn in Next Plan step 2; see that section.)* |
+| **Pending** | From Valehaven or the waystone, the road south fades into a causeway across the marsh toward the reed ford and the Sunken Shrine. |
 | **Pending** | Defeat the dragon, see the return-to-Aldren objective, and trigger the ending at the castle. |
 | **Pending** | Verify chest rewards can grant gold, provisions, healing, lore XP, poison cure/full heal, a stored potion, and an equipment upgrade, each with a reward cue. |
 | **Pending** | Verify shop purchases, healing, provisions, and equipment upgrades still work after receiving chest rewards. |
@@ -432,10 +595,10 @@ Copy the new `WYRMHOLD.GFX` (still version 6; 26 HUD glyphs now: the frame piece
 
 | Status | Test |
 |--------|------|
-| **Pending** | Reaching the northern forest cache at `(30,4)` awards 40 gold and 75 provisions once. |
-| **Pending** | Reaching the hilltop cairn at `(31,26)` grants five maximum health, fully heals, and cures poison once. |
-| **Pending** | Reaching the old waystone at `(29,40)` displays its route clue once; pressing `T` there plays the talk cue and displays it again. |
-| **Pending** | Pressing `T` at the reed ford endpoints `(20,57)` and `(32,59)` plays the ford cue, crosses to the other side, costs 6 HP and up to 20 provisions, and consumes a turn. |
+| **Pending** | Reaching the hunter's cache deep in the Northwood at `(18,4)` awards 40 gold and 75 provisions once. |
+| **Pending** | Reaching the hilltop cairn in the western hill country at `(13,25)` grants five maximum health, fully heals, and cures poison once. |
+| **Pending** | Reaching the waystone on the road south of Valehaven at `(24,38)` displays its route clue once; pressing `T` there plays the talk cue and displays it again. |
+| **Pending** | Pressing `T` at the reed ford endpoints `(19,56)` (shrine island) and `(22,56)` (end of the causeway) plays the ford cue, crosses to the other side, costs 6 HP and up to 20 provisions, and consumes a turn. |
 | **Pending** | The reed ford refuses crossing at 6 HP or less and refuses if a monster occupies the destination. |
 | **Pending** | Discovery rewards persist after entering and leaving interiors and do not trigger a second time. |
 | **Pending** | Discovery and chest reward messages/sounds are noticeable without disrupting the turn loop. |
@@ -461,7 +624,7 @@ Copy the new `WYRMHOLD.GFX` (still version 6; 26 HUD glyphs now: the frame piece
 | **Passed** | Closing the field guide fully restores the viewport, panel, monsters, breath warning, and message log. |
 | **Passed** | Player, monsters, terrain, landmarks, and breath glyphs render in the correct order and orientation. |
 | **Passed** | Title screen shows `Version 0.9-dev` under the summons line without stale characters or layout crowding. |
-| **Retest** | Water and town canal texture remains calm during movement while still avoiding an obvious repeated grid. |
+| **Passed** | Water and town canal texture remains calm during movement while still avoiding an obvious repeated grid. |
 | **Passed** | Bridge, floor, door, road, and mountain-variant art still reads clearly after duplicate-pattern cleanup. |
 | **Passed** | Panel values, region names, objective text, status text, messages, and shop text fit without stale characters. |
 | **Pending** | Side panel displays the `Potions:` count cleanly as it changes. |

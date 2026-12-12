@@ -61,7 +61,13 @@ castle_use:
         LDA     #1
         STA     bosskilled
         JSR     jg_quest
+        LDA     discovery_flags
+        AND     #DISC_BARROW
+        BNE     @crowned
         DIALOG  DLG_KING, c_finale1, c_finale2
+        RTS
+@crowned:
+        DIALOG  DLG_KING, c_finale1, c_finale_crown
         RTS
 
 ;----------------------------------------------------------------
@@ -98,10 +104,6 @@ ruler_adjacent:
 ;----------------------------------------------------------------
 ; Audience chamber messages
 ;----------------------------------------------------------------
-m_castle:
-        .BYTE   "Wyrmhold Castle. Aldren holds court beyond the banners.",0
-c_approach:
-        .BYTE   "Approach the northern throne to address King Aldren.",0
 c_commission1:
         .BYTE   "King Aldren: A wyrm stirs beneath the eastern peaks.",0
 c_commission2:
@@ -120,3 +122,5 @@ c_finale1:
         .BYTE   "King Aldren: The wyrm is slain. The realm breathes freely!",0
 c_finale2:
         .BYTE   "Rise, Champion of Wyrmhold. Thy courage shall be remembered.",0
+c_finale_crown:
+        .BYTE   "The First King's crown! Rise, Champion, heir to the old throne.",0

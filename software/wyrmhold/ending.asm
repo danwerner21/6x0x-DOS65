@@ -46,6 +46,9 @@ victory:
         JSR     putc
         LDA     #' '
         JSR     putc
+        LDA     discovery_flags
+        AND     #DISC_BARROW
+        BNE     @crowned
         PRINTMSG win2
         LDA     #C_HUDVAL
         STA     CURCOLOR
@@ -53,6 +56,16 @@ victory:
         LDY     #21
         JSR     locate
         PRINTMSG win3
+        BRA     @win4
+@crowned:
+        PRINTMSG win2_crown
+        LDA     #C_HUDVAL
+        STA     CURCOLOR
+        LDX     #16
+        LDY     #21
+        JSR     locate
+        PRINTMSG win3_crown
+@win4:
         LDX     #14
         LDY     #22
         JSR     locate

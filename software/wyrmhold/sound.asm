@@ -401,10 +401,10 @@ mu_out:
         INC     A
         LDY     mu_phi,X
         JSR     psgwr
+        JSR     mu_loud         ; Y = its volume (0 with music off)
         TXA
         CLC
         ADC     #8
-        LDY     mu_snd,X
         JSR     psgwr
         LDA     mu_snd,X        ; envelope voice: retrigger it
         AND     #$10
@@ -414,6 +414,68 @@ mu_out:
         JSR     psgwr
 mu_done:
         RTS
+
+; mu_loud - Y = voice X's volume as heard: the song in SND_ALL only;
+; a jingle (treasure, quest...) in SND_FX too: it tells of an event.
+;                                                    keeps X
+mu_loud:
+        LDY     #0
+        LDA     snd_mode
+        BEQ     @on
+        CMP     #SND_FX
+        BNE     @r
+        LDA     mu_jing
+        BEQ     @r
+@on:
+        LDY     mu_snd,X
+@r:
+        RTS
+
+;----------------------------------------------------------------
+; snd_toggle - M: music and effects -> effects only -> silence ->
+; ... (snd_mode).  The driver runs on unchanged - only the volumes
+; reaching the PSG are gated (mu_loud, sx_step) - so songs keep their
+; place and jingles their length.  The notes sounding now are sent
+; again at the new loudness.                         trashes A,X,Y
+;----------------------------------------------------------------
+SND_ALL         = 0
+SND_FX          = 1
+SND_OFF         = 2
+snd_toggle:
+        LDA     snd_mode
+        INC     A
+        CMP     #SND_OFF+1
+        BCC     @set
+        LDA     #SND_ALL
+@set:
+        STA     snd_mode
+        LDX     #0
+@ch:
+        JSR     sx_owns         ; an effect's channel: its next step
+        BNE     @nx
+        LDA     mu_on,X
+        BEQ     @nx
+        JSR     mu_out          ; keeps X
+@nx:
+        INX
+        CPX     #3
+        BNE     @ch
+        LDA     snd_mode
+        CMP     #SND_OFF
+        BNE     @done
+        LDX     #2              ; silence: an effect's note too
+@z:
+        TXA
+        CLC
+        ADC     #8
+        LDY     #0
+        JSR     psgwr
+        DEX
+        BPL     @z
+@done:
+        RTS
+snd_mode:                       ; SND_* (not saved: a setting, not a game)
+        .BYTE   SND_ALL
 
 ;----------------------------------------------------------------
 ; mu_end - voice X of a jingle is done.  When all are, the region's
@@ -536,6 +598,11 @@ sx_step:
         LDA     sx_ctl
         AND     #$0F
         TAY
+        LDA     snd_mode        ; silence: the effect runs, unheard
+        CMP     #SND_OFF
+        BCC     @loud
+        LDY     #0
+@loud:
         PLA
         JSR     psgwr
 @cn:
@@ -905,9 +972,9 @@ mus_want:
         LDA     #MU_BOSS
         RTS
 
-        .assert LOC_WORLD = 0 && LOC_TOWN = 1 && LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4, error, "loc_song order"
+        .assert LOC_WORLD = 0 && LOC_TOWN = 1 && LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4 && LOC_BARROW = 5, error, "loc_song order"
 loc_song:
-        .BYTE   MU_OVERWORLD, MU_TOWN, MU_DUNGEON, MU_CASTLE, MU_SHRINE
+        .BYTE   MU_OVERWORLD, MU_TOWN, MU_DUNGEON, MU_CASTLE, MU_SHRINE, MU_DUNGEON
 mus_pg:
         .REPEAT MUS_SONGS, i
         .BYTE   .IDENT(.SPRINTF("MUS_%d_PG", i))

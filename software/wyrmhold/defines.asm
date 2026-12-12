@@ -183,7 +183,8 @@ M_THIEF         = 4
 M_TROLL         = 5
 M_BOSS          = 6
 M_WARDEN        = 7
-NUM_MTYPE       = 8
+M_BARROW_KING   = 8             ; the barrow's lord (barrow.asm)
+NUM_MTYPE       = 9
 MAXMON          = 12            ; max simultaneously active monsters
 
 ; player attack feedback flags
@@ -237,6 +238,8 @@ CASTLEW         = 32            ; castle audience chamber width
 CASTLEH         = 20            ; castle audience chamber height
 SHRINEW         = 32            ; Sunken Shrine width
 SHRINEH         = 20            ; Sunken Shrine height
+BARROWW         = 32            ; the Barrow of the First King
+BARROWH         = 20
 
 ; world/location ids (which map is active)
 LOC_WORLD       = 0
@@ -244,19 +247,20 @@ LOC_TOWN        = 1
 LOC_DUNG        = 2
 LOC_CASTLE      = 3
 LOC_SHRINE      = 4
+LOC_BARROW      = 5             ; the Barrow of the First King
 
 ; town identities and their overworld landmarks
 TOWN_EASTMERE   = 0
 TOWN_VALEHAVEN  = 1
 NUM_TOWNS       = 2
 EASTMERE_X      = 53
-EASTMERE_Y      = 7
-VALEHAVEN_X     = 28
-VALEHAVEN_Y     = 39
-CASTLE_SITE_X   = 32
-CASTLE_SITE_Y   = 13
-DRAGON_SITE_X   = 28
-DRAGON_SITE_Y   = 28
+EASTMERE_Y      = 8
+VALEHAVEN_X     = 23
+VALEHAVEN_Y     = 34
+CASTLE_SITE_X   = 31
+CASTLE_SITE_Y   = 12
+DRAGON_SITE_X   = 51
+DRAGON_SITE_Y   = 33
 
 ; overworld regions, selected by latitude
 REGION_NORTHREACH = 0          ; rows 0..20
@@ -272,16 +276,20 @@ REGION_LATE_OFS   = NUM_REGIONS*REGION_ENC_SIZE
 DISC_CACHE       = $01
 DISC_CAIRN       = $02
 DISC_WAYSTONE    = $04
-CACHE_X          = 30
+DISC_LAIR_CHEST0 = $08          ; the lair's chests, once opened (lair_chest_*)
+DISC_LAIR_CHEST1 = $10
+LAIR_CHESTS      = 2
+DISC_BARROW      = $20          ; the Barrow King slain, the First King's crown taken
+CACHE_X          = 18
 CACHE_Y          = 4
-CAIRN_X          = 31
-CAIRN_Y          = 26
-WAYSTONE_X       = 29
-WAYSTONE_Y       = 40
-SHORTCUT_A_X     = 20          ; risky reed ford, west endpoint
-SHORTCUT_A_Y     = 57
-SHORTCUT_B_X     = 32          ; risky reed ford, east endpoint
-SHORTCUT_B_Y     = 59
+CAIRN_X          = 13
+CAIRN_Y          = 25
+WAYSTONE_X       = 24
+WAYSTONE_Y       = 38
+SHORTCUT_A_X     = 19          ; risky reed ford, west (shrine island)
+SHORTCUT_A_Y     = 56
+SHORTCUT_B_X     = 22          ; risky reed ford, east (the road side)
+SHORTCUT_B_Y     = 56
 SHORTCUT_HP_COST = 6
 SHORTCUT_FOOD_COST = 20
 
@@ -295,6 +303,10 @@ REWARD_EQUIP    = 5
 REWARD_POTION   = 6
 REWARD_TABLE_SIZE = 9
 POTION_HEAL     = 20
+START_HP        = 40            ; a new hero's health
+LEVEL_HP        = 10            ; maximum health gained per level
+LEVEL_MAX       = 12            ; highest level (check_levelup's 8-bit threshold)
+REGEN_TURNS     = 4             ; turns per natural HP (fed, unpoisoned; guard x2)
 POTION_MAX      = 9
 FOOD_LOW_THRESHOLD = 25
 HP_LOW_THRESHOLD = 10
@@ -309,11 +321,16 @@ QUEST_COMPLETE  = 5             ; Aldren has acknowledged the victory
 
 ; fixed audience-chamber landmark used for interaction and rendering
 CASTLE_RULER_X  = 15
-CASTLE_RULER_Y  = 4
+CASTLE_RULER_Y  = 2
+
+; where the hero appears in a town: just north of the gate '+'
+TOWN_ENTRY_X    = 15
 
 ; overworld and interior positions for the Wyrm Key quest
-KEY_SITE_X      = 20
-KEY_SITE_Y      = 58
+KEY_SITE_X      = 17
+KEY_SITE_Y      = 56
+BARROW_KING_X   = 16            ; his tomb's paving (barrow_src)
+BARROW_KING_Y   = 16
 WARDEN_X        = 27
 WARDEN_Y        = 17
 DRAGON_X        = 27

@@ -29,6 +29,7 @@ SPR_TABLE       = VRAM_TEXT+$0200
 SPR_SHOWN       = $01
 SPR_FLIPH       = $02
 SPR_FLIPV       = $04
+SPR_DOUBLE      = $08           ; 32x32 on screen
 SPN_FX          = 0
 SPN_HERO        = 2
 SPN_MON0        = 3
@@ -177,6 +178,18 @@ sprites_update:
         STA     spr_q           ; pattern
         PLX
         JSR     bob_x           ; spr_dy = 0 or -1
+        CPY     #M_BARROW_KING  ; (Y = type still)
+        BNE     @put
+        LDA     spr_flags       ; 32x32: half a tile out each side,
+        ORA     #SPR_DOUBLE     ; a tile up, feet on his tile
+        STA     spr_flags
+        LDA     #<-8
+        STA     spr_dx
+        LDA     spr_dy
+        SEC
+        SBC     #16
+        STA     spr_dy
+@put:
         TXA
         CLC
         ADC     #SPN_MON0
@@ -184,6 +197,7 @@ sprites_update:
         LDA     spr_q
         JSR     spr_at
         STZ     spr_dy
+        STZ     spr_dx
         BRA     @monnext
 @monhide:
         TXA
@@ -822,11 +836,11 @@ face_back:
 ; Starting places, Eastmere then Valehaven, on floor or road tiles
 ; (tools/validate.py checks them against the maps).
 folk_start_x:
-        .BYTE   5, 20, 6, 13, 28, 5
-        .BYTE   8, 25, 12, 20, 6, 26
+        .BYTE   5, 21, 10, 27, 8, 22
+        .BYTE   12, 16, 25, 7, 24, 11
 folk_start_y:
-        .BYTE   1, 1, 6, 7, 12, 13
-        .BYTE   1, 4, 9, 10, 15, 15
+        .BYTE   4, 8, 10, 10, 15, 16
+        .BYTE   1, 4, 7, 13, 14, 16
 folk_start_pat:
         .BYTE   SP_FOLK_MAN, SP_FOLK_WOMAN, SP_FOLK_GUARD, SP_FOLK_MAN, SP_FOLK_WOMAN, SP_FOLK_GUARD
         .BYTE   SP_FOLK_WOMAN, SP_FOLK_MAN, SP_FOLK_MAN, SP_FOLK_GUARD, SP_FOLK_WOMAN, SP_FOLK_MAN

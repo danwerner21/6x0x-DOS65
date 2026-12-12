@@ -472,26 +472,26 @@ prmsg:
 ; terrain_mt - metatile for tile tgttile at (tgtx,tgty).  Indoors:
 ; the place's row of interior_tile_mt (style = town_id in a town,
 ; else loc).  Outdoors: the tile itself or, on half the cells
-; (position hash), its variant.
+; (checkerboard; water: alternate rows), its variant.
 ;   OUT: A = metatile.  Trashes X, tmp1.
 ;----------------------------------------------------------------
         .assert LOC_WORLD = 0, error, "terrain_mt tests loc with BEQ"
         .assert TOWN_EASTMERE = 0 && TOWN_VALEHAVEN = 1, error, "town styles are 0-1"
-        .assert LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4, error, "interior styles 2-4 are loc"
+        .assert LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4 && LOC_BARROW = 5, error, "interior styles 2-5 are loc"
         .assert INT_STYLES*17 <= 256, error, "interior_tile_mt is indexed by X"
 terrain_mt:
         LDX     tgttile
         LDA     loc
         BEQ     @outside
         CMP     #LOC_TOWN
-        BNE     @style          ; dungeon, castle, shrine: style = loc
+        BNE     @style          ; dungeon, castle, shrine, barrow: style = loc
         LDA     town_id
 @style:
         STA     tmp1            ; X = style*17 + tile
         ASL     A
         ASL     A
         ASL     A
-        ASL     A               ; style <= 4: C=0 after
+        ASL     A               ; style <= 5: C=0 after
         ADC     tmp1
         STA     tmp1
         TXA
@@ -504,8 +504,11 @@ terrain_mt:
         LDA     tile_variant,X
         BEQ     @base           ; this terrain has no variant
         PHA
-        LDA     tgtx
-        EOR     tgty
+        LDA     tgty
+        CPX     #T_WATER        ; flowing water: by row only, so each row is
+        BEQ     @rowonly        ; one art and its waves drift on across the
+        EOR     tgtx            ; tiles (a checkerboard cut them at every edge)
+@rowonly:
         AND     #$01
         BEQ     @basep          ; hash keeps the base art
         PLA

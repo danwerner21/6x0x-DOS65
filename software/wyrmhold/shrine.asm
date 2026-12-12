@@ -29,8 +29,8 @@ enter_shrine:
         LDA     queststate
         CMP     #QUEST_FIND_KEY
         BNE     @quiet
-        PRINTMSG_MSG m_shrine1
-        PRINTMSG_MSG m_shrine2
+        LDA     #SPK_SPIRIT     ; the Drowned Priestess (after the redraw)
+        STA     dlg_pend
         RTS
 @quiet:
         PRINTMSG_MSG m_shrine_empty
@@ -46,25 +46,21 @@ award_wyrm_key:
         LDA     #QUEST_HAVE_KEY
         STA     queststate
         JSR     jg_item         ; the Wyrm Key
-        PRINTMSG_MSG m_key1
-        PRINTMSG_MSG m_key2
+        LDA     #SPK_KEY        ; the Priestess hands it over
+        STA     dlg_pend
 @done:
         RTS
 
 ;----------------------------------------------------------------
-; Shrine and sealed-lair messages
+; Shrine and sealed-lair messages (the log lines are in high.asm)
 ;----------------------------------------------------------------
-m_shrine_dormant:
-        .BYTE   "Ancient runes bar this sunken place. Seek counsel at Wyrmhold Castle.",0
-m_dung_sealed:
-        .BYTE   "A dragon-marked ward seals the lair. The Wyrm Key is required.",0
-m_shrine1:
-        .BYTE   "The Sunken Shrine. Black water surrounds a silent guardian.",0
-m_shrine2:
-        .BYTE   "The Wyrm Warden surges forward with unnatural speed!",0
-m_shrine_empty:
-        .BYTE   "The Sunken Shrine lies quiet. Its ancient guardian is gone.",0
-m_key1:
-        .BYTE   "The Wyrm Warden falls. The lost Wyrm Key is thine!",0
-m_key2:
-        .BYTE   "Return the Wyrm Key to King Aldren at Wyrmhold Castle.",0
+; The Drowned Priestess's speeches (ui.asm dlg_pending): dialog lines,
+; read while the video is paged in, so below $A000 - never high.asm.
+s_spirit1:
+        .BYTE   "Drowned Priestess: Black water took my shrine; its Warden keeps the Key.",0
+s_spirit2:
+        .BYTE   "It strides twice to thy once. Let it come to thee, and guard (G) when hurt.",0
+s_key1:
+        .BYTE   "Drowned Priestess: The Warden is fallen, and the lost Wyrm Key is thine!",0
+s_key2:
+        .BYTE   "Bear it to King Aldren at Wyrmhold Castle. My waters may rest now.",0

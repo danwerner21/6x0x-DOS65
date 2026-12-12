@@ -24,6 +24,152 @@ The target should be a polished 30-45 minute adventure with:
 > **Update 2026-12:** the video card now has multicolor tile mode, sprites,
 > hardware scrolling and a custom palette, and that changes the renderer
 > question below. See `AV_OVERHAUL.md` for the proposed audio-visual plan.
+> **That overhaul is complete** (all six phases passed on hardware 2026-12-07).
+
+## Status (2026-12-07)
+
+The quest, monster, combat, town and terrain work in this plan is in, and the
+audio-visual overhaul (`AV_OVERHAUL.md`) has replaced the renderer, sound and
+screens. Items below are marked **Implemented** or **Done** where they are
+finished; the review sections are kept as the record of where the game started.
+
+**Done:**
+
+- The three-act quest: enterable castle, King Aldren's commission, the Wyrm Key,
+  the Sunken Shrine and its Wyrm Warden, the three-zone dungeon, the dragon with
+  warned breath lanes, and the return to the castle.
+- Monster behaviors (snake, orc, skeleton, thief, troll, dragon), weapon and
+  armor traits, guard/wait, potions, the chest reward table, regional encounter
+  tables, terrain effects, the cache, cairn, waystone and reed ford.
+- Two distinct towns with their own maps, shops, palettes and rumors.
+- Multicolor tile graphics with per-location glyph sets, a smooth-scrolling map,
+  animated water, day/night tint, fades and screen shake.
+- Sprites: the hero, monsters, townsfolk and the king with facing; the dragon
+  composite; slash, hit-flash, sparkle and fire-lane effects.
+- A frame-ticked sound driver: nothing busy-waits; effects as data with stereo
+  placement; music for the overworld, towns, dungeon, castle, shrine and boss;
+  jingles; a new title theme; joystick.
+- The title screen (logo, live map, dragon), dialog windows with portraits, the
+  framed shop and field guide, and illustrated victory and defeat screens.
+- `make validate` (`tools/validate.py`, 257 checks) and `HARDWARE_TESTS.md`.
+- `software/wyrmhold` is the canonical source; the old variants are in `retired/`.
+
+**Still open:** save/load; a balance pass over a full run; better maps; a sound
+on/off option; door/chest state art and composite landmarks (gates, ruins);
+baseline screenshots and the final README; full hardware playthroughs of every
+ending; and the optional content (extra dungeon floor or ruin, superboss,
+alternate ending).
+
+**Resources:** the program runs from `$0800` to `$89DB`: about 1.6 KB below the
+`$9000` target and 5.6 KB below the hard `$9FFF` ceiling. All 64 sprite patterns
+are used. The world and inside glyph sets each have 91 of 96 glyphs used, but the
+32 shared glyphs (128-159) are free since the entities became sprites. HUD glyph
+slots 27-31 are free. About 1.6 KB of video RAM is left in the music area. The
+maps take about 7.5 KB of program RAM (the 64x64 overworld is 4.2 KB; the five
+interiors are 3.3 KB).
+
+## Next Plan (agreed 2026-12-07)
+
+Work in this order. Each step ends buildable, with its checks in `validate.py`
+and `HARDWARE_TESTS.md`.
+
+1. **Save and load.** *Built 2026-12-07 (`save.asm`); passed on hardware 2026-12-12:*
+   `V` saves outdoors to `WYRMHOLD.SAV` (one record, tied to the overworld by a
+   sum of the map); the title offers `C` to continue. It fits in the current headroom (about 0.5-1 KB). Save
+   only compact state to one DOS/65 file: the hero, quest flags, chests taken,
+   location and position, with a magic number, a version and a checksum. The
+   title offers Continue when a save exists. Doing this first also makes testing
+   the later steps faster, since a tester can save before the part under test.
+2. **Map rework.** *Overworld built 2026-12-07, passed on hardware 2026-12-12;
+   interiors built and passed on hardware 2026-12-12 (link end `$8C8C`).* Decorations cost no code: indoors
+   `^` (blocks) and `&` `h` `%` (walkable) are free of their overworld effects, so each
+   place gives them its own art in `interior_tile_mt` (barrels, flowers, mosaic, trees,
+   crops, columns, bones; the castle's `~` is the throne). 11 new tiles, GFX version 7;
+   the packer spills glyphs past a full set into the shared 128-159 (29/32 used).
+   Validator checks every interior (reachability, exits, shop, throne, spawns). The maps are serviceable but plain: the overworld has long
+   straight parallel roads, blob-shaped mountains and forests, and wide empty
+   grass; the interiors are mostly rectangles, the town buildings have no
+   doorways, and the castle and shrine are largely empty floor. Redraw them
+   within the current sizes (overworld 64x64, interiors 32x20), so the step costs
+   no program RAM:
+   - Overworld: a shaped coastline with bays and a headland, a river with fords
+     and bridges, mountain ranges with passes, forests with clearings and edges,
+     roads that follow the land and join the landmarks, and each region
+     (Northreach, Wyrmhold Vale, Sunken March) visibly its own place. Landmarks
+     should be seen before they are reached.
+   - Interiors: towns with streets, squares, doorways and gardens; a castle with
+     a gate, courtyard and throne hall; a shrine and dungeon whose rooms read as
+     places, not boxes.
+   - A few decoration tiles (for example pillar, carpet, throne, doorway,
+     fountain, flowers, rubble, statue) from the 32 free shared glyphs.
+   - Code that knows coordinates (landmarks, the ford, the cache, the title view,
+     region bands, spawn points, the king's throne) moves with the maps; the
+     validator checks each landmark is where the code expects and is reachable.
+3. **Balance pass.** After the maps, because travel distances drive food,
+   encounters and gold. Tune food, gold, healing, XP, prices and monster
+   strength for a 30-45 minute first run, from timed hardware playthroughs.
+   *3a built and passed 2026-12-12 (link end `$8CC6`), from the first hardware playthroughs ("a little too hard";
+   death after about 10 minutes; the balance otherwise about right with more health
+   or faster healing): the hero had no natural healing at all. Now 1 HP per 4 turns
+   when fed and unpoisoned (a guarded turn counts double), START_HP 30 -> 40,
+   LEVEL_HP 8 -> 10, and the level capped at 12 (past 255 XP every kill levelled
+   up and maximum health could wrap).*
+   *3b built and passed 2026-12-12 (link end `$8D0B`): the lair's two chests are remembered in spare bits of
+   the saved discovery_flags (lair_chest_x/y/bit in player.asm) and emptied on
+   re-entry, so they can no longer be farmed.* Measured on the new map
+   (scratch route analysis, roads free, marsh 2): the whole quest walk (start,
+   castle, Valehaven, shrine by the ford, castle, lair, castle) is about 270 steps
+   and 90 rations (150 without the ford) against 250 at the start, so food is a
+   cushion, not a squeeze; left as is for now. Gold, prices and XP left as is
+   unless playthroughs say otherwise.
+4. **Free program RAM.** *Revised, built and passed 2026-12-12 (program end `$770A`).* The plan was
+   to keep interior maps and text in the video RAM asset store, but the card has only
+   32 KB readable and it is full (glyph sets, sprite patterns, page-2 text, music:
+   1,620 bytes free). Instead: DOS/65 starts at `$B800`, and `$A000`-`$B7FF` is plain
+   RAM whenever video is not mapped in (the game maps it only in task 1, briefly, with
+   no interrupts). `high.asm`, included last after padding the program up to `$A000`,
+   now holds the five interior map sources (3.3 KB, read only by `map_decode`) and the
+   55 message-log strings (2.3 KB, read only by `msg_print`, which copies them into
+   `msgbuf`). Program end (`tea_end`, exported to the map) drops from `$8D0B` to
+   `$770A`; `high.asm` runs to `$B601`. Assembly-time asserts keep the program below
+   `$A000` and `high.asm` below `$B800`; the validator checks that only such data is in
+   it. (A first try used a second linker segment and locked up: ca65's `.ORG` address
+   counter is shared by all segments, so every label after a switch was wrong.) Sprite-pattern swapping (beyond 64) is left until content needs it.
+5. **New content.** With that room: an optional ruin or extra dungeon floor, a
+   superboss, an alternate ending, more speakers with portraits.
+   *5a built and passed 2026-12-12: the Barrow of the First King* (`barrow.asm`): `T` on the cairn
+   goes down (no overworld change, so saves stay valid); LOC_BARROW = 5 with its own art
+   row (four recolors: no glyphs), the dungeon's song; six skeletons and the
+   Barrow King (M_BARROW_KING: the skeleton's sprite at double size, 50 HP, hits up to
+   9, wakes within 4 tiles). His crown (DISC_BARROW, saved) gives +10 maximum health and
+   100 gold and changes Aldren's last words and the victory screen: the alternate
+   ending. Sprite patterns and the inside glyph set are full, so later content should
+   keep to recolors, double-size sprites and existing patterns, or swap patterns.
+   5a's link end: `tea_end` `$7D8D`, `high_end` `$B602`.
+   *5b built and passed 2026-12-12 (tea_end `$7F41`): more speakers.* A speaker (`DLG_*`, ui.asm) is a portrait plus
+   a sprite color offset (flag bits 7-4, added to every pixel), so new faces cost no
+   VRAM: Valehaven folk (FOLK +9), the Drowned Priestess at the shrine (FOLK +14) and
+   the Barrow King (KING +13). Offsets are chosen so no pixel wraps to color 0
+   (validate.py checks against `art/sprites.txt`). Speeches raised during a turn
+   (`dlg_pend` = `SPK_*`) open after the game loop's full redraw (`dlg_pending`): the
+   Priestess on entering the shrine and when the Warden falls (with the key), the
+   Barrow King on waking and falling (with the reward). Their lines are in the TEA
+   part (read with the video paged in); the four log lines they replace left
+   `high.asm`.
+
+   Step 5 is complete with 5a and 5b: the Barrow is the optional ruin, its King the
+   superboss and the crown the alternate ending. A second optional dungeon floor was
+   dropped: the game is already hard for its player, and VRAM has no room for new art.
+
+Alongside: the sound on/off option, door/chest state art, the final README and
+screenshots, and full hardware playthroughs of every ending.
+*README rewritten 2026-12-12* for the current game (multicolor map, sprites, music,
+saves, the sound key, the Barrow, the memory layout); screenshots still to come.
+*Sound option built and passed 2026-12-12 (tea_end `$7FDD`):* `M` cycles music and effects / effects only / off
+(`snd_mode`, a setting: not saved; jingles still play in effects-only). The driver runs on unchanged; only the volumes
+that reach the PSG are gated (`mu_loud` for music, `sx_step` for effects), so songs
+keep their place and jingles their length, and switching re-sends the notes now
+sounding. Named in the log; listed in the field guide; no turn passes.
 
 The existing 80-column, 2x2 metatile engine should remain the primary renderer.
 It is already fast and gives Wyrmhold a distinct identity. The hires experiment
@@ -43,7 +189,7 @@ feedback.
 - The panel, message log, shop overlay, and map transitions form a complete UI.
 - Source modules have clear responsibilities and are straightforward to extend.
 - The current image ends around `$551C`, leaving roughly 19 KB before the
-  `$A000` video window.
+  `$A000` video window. *(2026-12: now `$89DB` after the overhaul; see Status.)*
 
 ### Why It Feels Flat
 
@@ -82,10 +228,12 @@ feedback.
 - `sfx_move` is currently used for the reed ford; ordinary exploration remains
   mostly silent.
 - Sound effects use busy waits, temporarily stopping all other activity.
+  **Done:** the frame-ticked driver (AV_OVERHAUL Phase 5) never busy-waits.
 - Only 8 permanent gameplay glyphs remain free at `$F8..$FF`; future visual
   expansion needs deliberate allocation or location-specific glyph loading.
+  **Superseded:** glyph sets are now loaded per location (see Status).
 - There are no automated static checks for map widths, tile tables, metatile
-  records, glyph collisions, or memory budget.
+  records, glyph collisions, or memory budget. **Done:** `make validate`.
 
 ## Design Principles
 
@@ -291,16 +439,19 @@ rewards rather than only travel time.
 - Reserve the strongest contrast for the player, enemies, exits, and objectives.
 - Add location-specific glyph loading when entering towns or the dungeon,
   allowing richer interior art without consuming permanent glyph slots.
+  **Implemented:** world and inside glyph sets, with per-place art.
 - Add a few composite map features made from multiple tiles: gates, ruins,
   bridges, shrines, and the dragon chamber.
 - Add restrained turn-based animation:
   - Alternate water or torch art periodically. **Partially implemented:** water
     and town canal tiles use stable variant art to avoid a grid without making
     the map feel noisy during movement.
-  - Brief attack and damage flashes.
+  - Brief attack and damage flashes. **Implemented:** slash and hit-flash
+    sprites, screen shake.
   - Door/chest state changes.
 - Improve title, victory, and defeat screens with a consistent logo, framing,
-  and short narrative text. **Partially implemented:** the victory and defeat
+  and short narrative text. **Implemented (AV_OVERHAUL Phase 6):** the sprite
+  logo on the title and victory screens, the illustrated endings. Earlier: the victory and defeat
   screens now include short narrative text, and victory includes compact
   platform credits.
 
@@ -311,6 +462,7 @@ rewards rather than only travel time.
   remaining poison count while poisoned, displays a clear `Potions:` count, and
   warns when health or provisions are low using a stronger warning color.
 - Use modal bordered panels for dialog, discoveries, and major choices.
+  **Implemented:** dialog windows with portraits; framed shop and field guide.
 - Add an in-game help panel listing controls and current objective.
   **Implemented:** `?` opens a no-turn-cost field guide overlay with a soft
   opening cue, which now includes the compact version label used by the title
@@ -335,10 +487,11 @@ rewards rather than only travel time.
 
 - Keep the existing three-channel title theme.
 - Refactor sound playback into a small cooperative sequencer shared by music and
-  effects, avoiding long busy waits.
+  effects, avoiding long busy waits. **Implemented.**
 - Add short location themes or ambient loops for overworld, town, dungeon, and
-  boss encounter.
+  boss encounter. **Implemented:** plus castle and shrine songs, and jingles.
 - Duck or temporarily simplify music while an important effect plays.
+  **Implemented:** an effect borrows only the channels it needs.
 - Give discoveries, quest progress, enemy attacks, purchases, and errors
   distinct cues. **Partially implemented:** shop purchases now reuse the reward
   cue, while unaffordable, maxed-out, and invalid shop choices reuse the blocked
@@ -367,7 +520,8 @@ atmosphere.
 - Add save/load support through DOS/65 if hardware testing shows it is reliable.
   Save only compact state: player data, quest flags, collected treasures, and
   location.
-- Add a proper ending sequence and brief credits. **Partially implemented:**
+- Add a proper ending sequence and brief credits. **Implemented (AV_OVERHAUL
+  Phase 6):** illustrated victory with fireworks and credits. Earlier:
   victory now shows the Champion acknowledgment, a closing world-state note,
   and compact 6502PC/DOS-65 credits on one screen; defeat now shows the cause
   plus a short closing note.
@@ -414,31 +568,35 @@ for new visuals:
 
 ### Must Have
 
-- Interactive castle and clear quest structure.
+- Interactive castle and clear quest structure. **Implemented.**
 - Distinct monster behaviors. **Implemented.**
 - A real dragon encounter. **Implemented.**
 - Unique towns or clearly differentiated town services. **Implemented:** the
   Eastmere outfitter and Valehaven market have distinct maps and specialties.
-- Objective display and contextual dialog.
-- Better combat and discovery feedback.
+- Objective display and contextual dialog. **Implemented.**
+- Better combat and discovery feedback. **Implemented.**
 - Static map/metatile/memory validation. **Implemented:** `make validate`.
-- Hardware-tested balance and complete ending sequence.
+- Hardware-tested balance and complete ending sequence. *(Balance passed in
+  Next Plan step 3; full playthroughs of both endings remain.)*
 
 ### Should Have
 
-- Region-based encounters and meaningful terrain effects.
-- Location-specific music or ambience.
-- Non-blocking/cooperative sound effects.
-- Data-driven rewards and a very small consumable inventory.
-- Location-specific glyph loading.
-- Save/load support.
+- Region-based encounters and meaningful terrain effects. **Implemented.**
+- Location-specific music or ambience. **Implemented.**
+- Non-blocking/cooperative sound effects. **Implemented.**
+- Data-driven rewards and a very small consumable inventory. **Implemented.**
+- Location-specific glyph loading. **Implemented.**
+- Save/load support. **Implemented** (Next Plan step 1).
 
 ### Could Have
 
-- Additional dungeon floor or optional ruin.
-- Day/night palette changes.
-- Alternate ending or optional superboss.
-- Hires presentation experiment after the main game is complete.
+- Additional dungeon floor or optional ruin. **Implemented:** the Barrow of the
+  First King (Next Plan step 5a).
+- Day/night palette changes. **Implemented:** overworld tint by turn.
+- Alternate ending or optional superboss. **Implemented:** the Barrow King and
+  the crown ending.
+- Hires presentation experiment after the main game is complete. *(Dropped:
+  the multicolor renderer replaced it.)*
 
 ## First Implementation Milestone
 
@@ -452,7 +610,8 @@ Implement **The Wyrmhold Commission** before any other large feature:
 6. Return to the castle for a reward and unlock the dungeon. **Implemented.**
 7. Add the associated sounds, messages, and visual feedback. **Implemented.**
 8. Playtest the slice on hardware and use it to set the quality bar.
-   **Implemented for the Wyrm Key quest; dragon finale playtest pending.**
+   **Implemented; the dragon finale and victory screen passed on hardware
+   2026-12-07.**
 
 This milestone touches story, world interaction, UI, combat, graphics, sound,
 and progression in a controlled scope. If it feels good, the rest of the

@@ -74,8 +74,8 @@ GFX = os.path.join(ROOT, "WYRMHOLD.GFX")
 INC = os.path.join(ROOT, "assets.inc")
 TITLE_INC = os.path.join(ROOT, "title_song.inc")
 
-GFX_VERSION = 6
-MC_FIRST = 128           # shared glyphs 128-159 (none yet)
+GFX_VERSION = 7
+MC_FIRST = 128           # shared glyphs 128-159: entities, then terrain a full set spills
 GS_FIRST = 160           # per-set glyphs 160-255
 GS_COUNT = 256 - GS_FIRST
 SETS = ["world", "inside"]
@@ -618,6 +618,15 @@ def pack_tiles(tiles, rgb, mt_max):
                     gid = shared_ids[g]
                 for si in targets:
                     if not entity:
+                        if key not in set_ids[si] and len(set_glyphs[si]) >= GS_COUNT:
+                            # the set is full: spill into the shared glyphs
+                            # (always loaded, so any set may use them)
+                            if flow:
+                                fail(f"tiles.txt: {name}: set {SETS[si]} is full; a flowing tile cannot spill")
+                            if g not in shared_ids:
+                                shared_ids[g] = MC_FIRST + len(shared)
+                                shared.append(g)
+                            set_ids[si][key] = shared_ids[g]
                         if key not in set_ids[si]:
                             set_ids[si][key] = GS_FIRST + len(set_glyphs[si])
                             set_glyphs[si].append(g)
@@ -710,7 +719,7 @@ def main():
         fail(f"tiles.txt: {len(tiles)} tiles, MT_MAX in defines.asm is {mt_max}")
     shared, set_glyphs, mt_names, mts, anims = pack_tiles(tiles, rgb, mt_max)
     if len(shared) > GS_FIRST - MC_FIRST:
-        fail(f"tiles.txt: {len(shared)} entity glyphs, only {GS_FIRST - MC_FIRST} fit")
+        fail(f"tiles.txt: {len(shared)} shared glyphs (entities and spilled terrain), only {GS_FIRST - MC_FIRST} fit")
     for name, glyphs in zip(SETS, set_glyphs):
         if len(glyphs) > GS_COUNT:
             fail(f"tiles.txt: set {name} uses {len(glyphs)} glyphs, only {GS_COUNT} fit")

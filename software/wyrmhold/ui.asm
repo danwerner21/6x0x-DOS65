@@ -130,8 +130,15 @@ msg_print:
 ;   IN: A/Y = line 1, dlg_l2 = line 2 (0 = none), dlg_who = DLG_*
 ;                                                    trashes A,X,Y
 ;----------------------------------------------------------------
-DLG_KING        = SP_PORT_KING_TL
-DLG_FOLK        = SP_PORT_FOLK_TL
+; A speaker is a portrait (low byte) and a color offset for it (high
+; byte: sprite flag bits 7-4, added to every pixel) - more faces from the
+; two portraits, no new art.  Each offset keeps every pixel of its
+; portrait off 0 (validate.py).
+DLG_KING        = SP_PORT_KING_TL               ; King Aldren
+DLG_FOLK        = SP_PORT_FOLK_TL               ; Eastmere folk
+DLG_VALE        = SP_PORT_FOLK_TL + $9000       ; Valehaven folk: white-haired
+DLG_SPIRIT      = SP_PORT_FOLK_TL + $E000       ; the Drowned Priestess: pale
+DLG_WIGHT       = SP_PORT_KING_TL + $D000       ; the Barrow King: grave-green
 DLG_X           = 8             ; portrait: two columns in from the left
 DLG_Y           = 94            ; (64x64 steps), sitting on the text rows
 DLG_TEXT        = 4             ; text column
@@ -250,6 +257,9 @@ dlg_portrait:
         JSR     cg_enter
         LDA     #$01
         STA     VRAM_TEXT+VREG_SPRHOLD
+        LDA     dlg_tint        ; the speaker's colors
+        ORA     #SPF_TTL
+        STA     ttl_fl
         LDX     #0
 @q:
         STX     ttl_q
@@ -272,7 +282,7 @@ dlg_portrait:
         ADC     dlg_who
         PHY
         PLX
-        JSR     ttl_put
+        JSR     ttl_putf        ; (title.asm; ttl_fl as set above)
         LDX     ttl_q
         INX
         CPX     #4
@@ -284,6 +294,51 @@ dlg_spr:                        ; sprites 0, 1, 3, 4 (x8: table offsets)
         .BYTE   0*8, 1*8, 3*8, 4*8
 dlg_more:
         .BYTE   "- any key -",0
+
+;----------------------------------------------------------------
+; dlg_pending - a speech raised during a turn (dlg_pend = SPK_*: a
+; place entered, a boss waking or falling) is shown here, after the
+; game loop's full_redraw, so the window opens over the map as it now
+; stands.                                            trashes A,X,Y
+;----------------------------------------------------------------
+SPK_SPIRIT      = 1             ; the shrine, the Warden still there
+SPK_KEY         = 2             ; the Warden falls
+SPK_WAKE        = 3             ; the Barrow King wakes
+SPK_CROWN       = 4             ; the Barrow King falls
+SPK_COUNT       = 4
+dlg_pending:
+        LDX     dlg_pend
+        BEQ     @none
+        STZ     dlg_pend
+        PHX
+        JSR     sfx_talk
+        PLX
+        DEX
+        LDA     spk_who,X
+        STA     dlg_who
+        LDA     spk_tint,X
+        STA     dlg_tint
+        TXA
+        ASL     A
+        TAX
+        LDA     spk_l2,X
+        STA     dlg_l2
+        LDA     spk_l2+1,X
+        STA     dlg_l2+1
+        LDY     spk_l1+1,X
+        LDA     spk_l1,X
+        JMP     dialog
+@none:
+        RTS
+spk_who:                        ; by SPK_* - 1
+        .BYTE   <DLG_SPIRIT, <DLG_SPIRIT, <DLG_WIGHT, <DLG_WIGHT
+spk_tint:
+        .BYTE   >DLG_SPIRIT, >DLG_SPIRIT, >DLG_WIGHT, >DLG_WIGHT
+spk_l1:
+        .WORD   s_spirit1, s_key1, s_wake1, s_crown1
+spk_l2:
+        .WORD   s_spirit2, s_key2, 0, s_crown2
+        .assert spk_tint - spk_who = SPK_COUNT && spk_l2 - spk_l1 = 2*SPK_COUNT, error, "a speech per SPK_*"
 
 ;----------------------------------------------------------------
 ; msg_redraw - blit both message buffers to the message rows via
@@ -1041,11 +1096,11 @@ obj5:
 help_title:
         .BYTE   "- FIELD GUIDE -",0
 help_move:
-        .BYTE   "Move: W A S D or H J K L",0
+        .BYTE   "Move: W A S D or H J K L  M:sound",0
 help_actions:
-        .BYTE   "G: guard T: use P: potion Q: quit",0
+        .BYTE   "G:guard T:use P:potion V:save Q:quit",0
 help_combat:
-        .BYTE   "Walk into enemies to attack.",0
+        .BYTE   "Bump to attack. Wounds mend; G rests.",0
 help_terrain1:
         .BYTE   "Roads save food; forests conceal.",0
 help_terrain2:
@@ -1058,5 +1113,3 @@ help_shop:
         .BYTE   "Shops show gear traits; sell supplies.",0
 help_return:
         .BYTE   "Press any key to return to map",0
-yorn_badkey:
-        .BYTE   "Press Y or N.",0

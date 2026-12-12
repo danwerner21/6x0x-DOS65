@@ -28,7 +28,12 @@ def passed(message: str) -> None:
 
 
 def source(name: str) -> str:
-    return (ROOT / name).read_text(encoding="ascii")
+    text = (ROOT / name).read_text(encoding="ascii")
+    # step 4: interior maps and message-log text moved from the other
+    # files into high.asm, so it is read as part of each of them
+    if name.endswith(".asm") and name != "high.asm" and (ROOT / "high.asm").exists():
+        text += "\n" + (ROOT / "high.asm").read_text(encoding="ascii")
+    return text
 
 
 class SafeEval(ast.NodeVisitor):
@@ -181,6 +186,7 @@ def validate_maps() -> None:
         ("dung_src", CONSTANTS["DUNGW"], CONSTANTS["DUNGH"], True),
         ("castle_src", CONSTANTS["CASTLEW"], CONSTANTS["CASTLEH"], True),
         ("shrine_src", CONSTANTS["SHRINEW"], CONSTANTS["SHRINEH"], True),
+        ("barrow_src", CONSTANTS["BARROWW"], CONSTANTS["BARROWH"], True),
     ]
     allowed = set(".&^~TOC:=#+$<Sh% ")
     for label, width, height, strict_width in specs:
@@ -228,33 +234,282 @@ def validate_maps() -> None:
             error(f"{name}: expected {expected!r} at ({x},{y}), found {decoded[x]!r}")
     passed("major landmark coordinates match authored tiles")
 
-    route_points = [(x, 8) for x in range(26, 32)] + [(35, y) for y in range(10, 15)]
-    missing_route = [
-        (x, y, rows[y][x])
-        for x, y in route_points
-        if rows[y][x] != ":"
-    ]
-    if missing_route:
-        error(f"opening road route is broken: {missing_route}")
-    else:
-        passed("opening road links start area to castle spur")
+    validate_overworld_layout(rows)
+    validate_interior_layouts(text)
 
-    shrine_route_points = (
-        [(x, 54) for x in range(27, 31)]
-        + [(x, 55) for x in range(26, 30)]
-        + [(x, 56) for x in range(23, 27)]
-        + [(x, 57) for x in range(21, 25)]
-        + [(x, 58) for x in range(21, 24)]
-    )
-    missing_route = [
-        (x, y, rows[y][x])
-        for x, y in shrine_route_points
-        if rows[y][x] != ":"
+
+def validate_interior_layouts(world: str) -> None:
+    """The interiors (Next Plan step 2): each is entered on open floor next
+    to its exit, everything walkable is reachable from there, and the
+    places the code knows (shop, throne, monster spawns) are where the map
+    puts them."""
+    from collections import deque
+    player = source("player.asm") + source("shrine.asm") + source("barrow.asm")
+    entity = source("entity.asm")
+    walk = set(".:=h&%$S")              # floor-like; '+' '<' are exits
+    h, w = CONSTANTS["TOWNH"], CONSTANTS["TOWNW"]
+
+    def entry_of(routine: str) -> tuple[int, int]:
+        m = re.search(rf"(?m)^{routine}:\s*$[\s\S]*?\bLDA\s+#(\w+(?:-\d+)?)\s+STA\s+px\s+LDA\s+#(\w+(?:-\d+)?)\s+STA\s+py", player)
+        return (evaluate(m.group(1), CONSTANTS), evaluate(m.group(2), CONSTANTS)) if m else (-1, -1)
+
+    places = [
+        ("eastmere_src", entry_of("enter_town"), "+"),
+        ("valehaven_src", entry_of("enter_town"), "+"),
+        ("castle_src", entry_of("enter_castle"), "+"),
+        ("dung_src", entry_of("enter_dungeon"), "<"),
+        ("shrine_src", entry_of("enter_shrine"), "<"),
+        ("barrow_src", entry_of("enter_barrow"), "<"),
     ]
-    if missing_route:
-        error(f"southern shrine approach route is broken: {missing_route}")
+    maps = {}
+    for label, (ex, ey), exit_ch in places:
+        rows = map_rows(world, label, h)
+        maps[label] = rows
+        if len(rows) != h or (ex, ey) == (-1, -1) or not (0 <= ex < w and 0 <= ey < h):
+            error(f"{label}: entry position not found")
+            continue
+        problems = []
+        if rows[ey][ex] not in walk:
+            problems.append(f"entry ({ex},{ey}) is {rows[ey][ex]!r}")
+        if not any(rows[ey + dy][ex + dx] == exit_ch for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            problems.append(f"no {exit_ch!r} beside the entry ({ex},{ey})")
+        seen, q = {(ex, ey)}, deque([(ex, ey)])
+        while q:
+            x, y = q.popleft()
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in seen and rows[ny][nx] in walk:
+                    seen.add((nx, ny))
+                    q.append((nx, ny))
+        lost = [(x, y) for y in range(h) for x in range(w) if rows[y][x] in walk and (x, y) not in seen]
+        if lost:
+            problems.append(f"{len(lost)} walkable tiles cannot be reached, e.g. {lost[:4]}")
+        edge = [(x, y) for y in range(h) for x in range(w)
+                if (x in (0, w - 1) or y in (0, h - 1)) and rows[y][x] != "#"]
+        if edge:
+            problems.append(f"the edge is open at {edge[:4]}")
+        if problems:
+            error(f"{label}: " + "; ".join(problems))
+        else:
+            passed(f"{label}: entered beside its exit; all {len(seen)} open tiles reachable; walled edge")
+        maps[label + "#seen"] = seen
+
+    for label in ("eastmere_src", "valehaven_src"):
+        rows = maps.get(label, [])
+        shops = [(x, y) for y, r in enumerate(rows) for x, ch in enumerate(r) if ch == "S"]
+        if len(shops) == 1 and shops[0] in maps.get(label + "#seen", ()):
+            passed(f"{label}: one shop counter, reachable")
+        else:
+            error(f"{label}: expected one reachable shop counter, found {shops}")
+    for label in ("eastmere_src", "valehaven_src", "castle_src", "shrine_src"):
+        if any("$" in r for r in maps.get(label, [])):
+            error(f"{label}: chests here would refill on every visit; keep them to the lair")
+    def table(label: str) -> list[str]:
+        return [i for line in label_block(player, label) for i in byte_items(line)]
+    lair = sorted((x, y) for y, r in enumerate(maps.get("dung_src", [])) for x, ch in enumerate(r) if ch == "$")
+    listed = sorted(zip(map(int, table("lair_chest_x")), map(int, table("lair_chest_y"))))
+    bits = table("lair_chest_bit")
+    if (lair == listed and len(bits) == len(lair) == CONSTANTS["LAIR_CHESTS"]
+            and len({CONSTANTS[b] for b in bits}) == len(bits)
+            and not {CONSTANTS[b] for b in bits} & {CONSTANTS["DISC_CACHE"], CONSTANTS["DISC_CAIRN"], CONSTANTS["DISC_WAYSTONE"]}
+            and "lair_chest_bit,X" in player and re.search(r"(?m)^enter_dungeon:[\s\S]*?\bJSR\s+settile\b[\s\S]*?\bJSR\s+spawn_dungeon_monsters\b", player)):
+        passed(f"lair chests: {len(lair)} remembered in discovery_flags (saved) and emptied on re-entry")
     else:
-        passed("southern route points toward Sunken Shrine")
+        error(f"lair chests: dung_src has {lair}, lair_chest_x/y list {listed}, bits {bits}")
+
+    rows, seen = maps.get("castle_src", []), maps.get("castle_src#seen", set())
+    rx, ry = CONSTANTS["CASTLE_RULER_X"], CONSTANTS["CASTLE_RULER_Y"]
+    thrones = [(x, y) for y, r in enumerate(rows) for x, ch in enumerate(r) if ch == "~"]
+    near = [(rx + dx, ry + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (rx + dx, ry + dy) in seen]
+    if thrones == [(rx, ry)] and near:
+        passed(f"castle: the throne ('~') is at CASTLE_RULER_X/Y and can be approached from {near}")
+    else:
+        error(f"castle: '~' draws the throne; expected only ({rx},{ry}) with an open side, found {thrones}")
+
+    spots = [("shrine_src", "Wyrm Warden", CONSTANTS["WARDEN_X"], CONSTANTS["WARDEN_Y"]),
+             ("dung_src", "dragon", CONSTANTS["DRAGON_X"], CONSTANTS["DRAGON_Y"])]
+    m = re.search(r"(?m)^spawn_dungeon_monsters:\s*$([\s\S]*?)^@done:", entity)
+    guards = re.findall(r"LDA\s+#(\d+)\s+STA\s+tgtx\s+LDA\s+#(\d+)\s+STA\s+tgty", m.group(1) if m else "")
+    spots += [("dung_src", "lair guard", int(x), int(y)) for x, y in guards]
+    barrow = source("barrow.asm")
+    bx = [int(i) for line in label_block(barrow, "barrow_guard_x") for i in byte_items(line)]
+    by = [int(i) for line in label_block(barrow, "barrow_guard_y") for i in byte_items(line)]
+    if len(bx) != CONSTANTS["BARROW_GUARDS"] if "BARROW_GUARDS" in CONSTANTS else len(bx) != len(by):
+        error("barrow: barrow_guard_x/y do not match BARROW_GUARDS")
+    spots += [("barrow_src", "barrow guard", x, y) for x, y in zip(bx, by)]
+    spots += [("barrow_src", "Barrow King", CONSTANTS["BARROW_KING_X"], CONSTANTS["BARROW_KING_Y"])]
+    taken = [(x, y) for x, y in zip(bx, by)] + [(CONSTANTS["BARROW_KING_X"], CONSTANTS["BARROW_KING_Y"])]
+    if len(set(taken)) != len(taken) or len(taken) > CONSTANTS["MAXMON"]:
+        error(f"barrow: spawns overlap or exceed MAXMON: {taken}")
+    bad = [f"{who} ({x},{y}) on {maps.get(label, [''] * h)[y][x]!r}" for label, who, x, y in spots
+           if (x, y) not in maps.get(label + "#seen", set())]
+    if len(guards) != 3:
+        error(f"dungeon: expected 3 authored guard spawns, parsed {len(guards)}")
+    elif bad:
+        error(f"interior monsters spawn off the open floor: {bad}")
+    else:
+        passed(f"interiors: the warden, the dragon and {len(guards)} guards spawn on reachable floor")
+
+
+def validate_barrow() -> None:
+    """Next Plan step 5a: the Barrow of the First King."""
+    barrow, player, combat, entity = source("barrow.asm"), source("player.asm"), source("combat.asm"), source("entity.asm")
+    sprites, castle, ending = source("sprites.asm"), source("castle.asm"), source("ending.asm")
+    wyrm, video = source("wyrmhold.asm"), source("video.asm")
+    c = CONSTANTS
+    flags = [c["DISC_CACHE"], c["DISC_CAIRN"], c["DISC_WAYSTONE"], c["DISC_LAIR_CHEST0"], c["DISC_LAIR_CHEST1"], c["DISC_BARROW"]]
+    checks = [
+        ('.INCLUDE "barrow.asm"' in wyrm, "barrow.asm is included"),
+        (re.search(r"(?m)^overworld_use:\s*$[\s\S]{0,120}?CMP\s+#CAIRN_X[\s\S]{0,60}?CMP\s+#CAIRN_Y[\s\S]{0,40}?JMP\s+enter_barrow", player),
+         "T on the cairn goes down into the barrow"),
+        ("PRINTMSG_MSG m_cairn_stair" in player, "the cairn's discovery tells of the stair"),
+        (re.search(r"(?m)^enter_barrow:\s*$[\s\S]{0,40}?JSR\s+save_overworld_monsters[\s\S]*?JSR\s+decode_barrow[\s\S]*?LDA\s+#LOC_BARROW", barrow),
+         "enter_barrow keeps the overworld's monsters and decodes the barrow"),
+        (len(set(flags)) == len(flags) and all(f & (f - 1) == 0 for f in flags) and max(flags) < 256,
+         "discovery_flags bits are distinct single bits (saved)"),
+        (re.search(r"CMP\s+#M_BARROW_KING\s+BNE\s+@\w+\s+JSR\s+award_barrow", combat), "the Barrow King's death awards the crown"),
+        (re.search(r"CMP\s+#M_BARROW_KING\s+BNE\s+@\w+\s+JSR\s+king_act", entity), "the Barrow King has his own wake-up (king_act)"),
+        (re.search(r"CPY\s+#M_BARROW_KING[\s\S]{0,200}?ORA\s+#SPR_DOUBLE[\s\S]{0,500}?JSR\s+spr_at\s+STZ\s+spr_dy\s+STZ\s+spr_dx", sprites),
+         "the Barrow King is drawn double size, and the offset is cleared after"),
+        (re.search(r"AND\s+#DISC_BARROW\s+BNE\s+@crowned[\s\S]{0,120}?@crowned:\s+DIALOG\s+DLG_KING,\s*c_finale1,\s*c_finale_crown", castle),
+         "Aldren's last words name the crown"),
+        (re.search(r"AND\s+#DISC_BARROW\s+BNE\s+@crowned[\s\S]*?PRINTMSG\s+win2_crown[\s\S]*?PRINTMSG\s+win3_crown", ending),
+         "the victory screen has the crowned ending"),
+        ("LOC_BARROW = 5" in video, "the barrow's art row is style 5"),
+    ]
+    for ok, msg in checks:
+        (passed if ok else error)(("barrow: " if ok else "barrow missing: ") + msg)
+    for lab, col in (("win2_crown", 9 + 18), ("win3_crown", 16)):
+        m = re.search(rf'(?m)^{lab}:\s*\n\s*\.BYTE\s+"([^"]*)"', wyrm)
+        if m and col + len(m.group(1)) <= 80:
+            passed(f"barrow: {lab} fits its row ({col}+{len(m.group(1))})")
+        else:
+            error(f"barrow: {lab} missing or wider than the screen")
+
+
+def validate_survival() -> None:
+    """Balance step 3a: natural healing, health per level, and the level cap
+    that keeps check_levelup's 8-bit threshold (and max health) in range."""
+    combat, player, wyrm = source("combat.asm"), source("player.asm"), source("wyrmhold.asm")
+    c = CONSTANTS
+    checks = [
+        (re.search(r"(?m)^process_status:\s*$[\s\S]*?BEQ\s+@regen[\s\S]*?^@regen:[\s\S]*?"
+                   r"LDA\s+pfood[\s\S]*?LDX\s+guard_active[\s\S]*?CMP\s+#REGEN_TURNS"
+                   r"[\s\S]*?INC\s+phealth", combat),
+         "survival: wounds mend every REGEN_TURNS turns when fed and unpoisoned; guarding counts double"),
+        ("#START_HP" in player and "#LEVEL_HP" in combat, "survival: START_HP and LEVEL_HP set health"),
+        (re.search(r"(?m)^check_levelup:\s*$[\s\S]{0,500}?CMP\s+#LEVEL_MAX\s+BCS\s+@done", combat),
+         "survival: check_levelup stops at LEVEL_MAX"),
+        (re.search(r"(?m)^did_move:[\s\S]{0,60}?^regen_ctr:", wyrm), "survival: regen_ctr lies outside the save block"),
+    ]
+    for ok, msg in checks:
+        (passed if ok else error)(msg if ok else "missing: " + msg)
+    top = c["START_HP"] + c["LEVEL_HP"] * (c["LEVEL_MAX"] - 1) + 5      # + the cairn
+    if c["LEVEL_MAX"] * 20 <= 255 and top <= 255:
+        passed(f"survival: level {c['LEVEL_MAX']} needs {c['LEVEL_MAX'] * 20} XP (8-bit); max health tops out at {top}")
+    else:
+        error(f"survival: LEVEL_MAX {c['LEVEL_MAX']} overflows the 8-bit threshold or max health ({top})")
+
+
+def validate_overworld_layout(rows: list[str]) -> None:
+    """The overworld as a place to play (improvements.md Next Plan step 2):
+    everything walkable can be reached, the roads join the places that
+    matter, the reed ford is a real shortcut, the edge is solid, and the
+    title view frames the castle."""
+    from collections import deque
+
+    width, height = CONSTANTS["OWW"], CONSTANTS["OWH"]
+    grid = [row[:width].ljust(width, ".") for row in rows]
+    walk = set(".&:=h%TOC")
+
+    def at(x: int, y: int) -> str:
+        return grid[y][x] if 0 <= x < width and 0 <= y < height else "~"
+
+    def bfs(src, ok):
+        dist = {src: 0}
+        queue = deque([src])
+        while queue:
+            x, y = queue.popleft()
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if (nx, ny) in dist or at(nx, ny) not in ok:
+                    continue
+                dist[(nx, ny)] = dist[(x, y)] + 1
+                if at(nx, ny) not in "TOC":     # stepping on an entrance enters it
+                    queue.append((nx, ny))
+        return dist
+
+    player = source("player.asm")
+    title = source("title.asm")
+    m = re.search(r"(?m)^PLAYER_START_X\s*=\s*(\d+)[\s\S]*?^PLAYER_START_Y\s*=\s*(\d+)", player)
+    if not m:
+        error("overworld: PLAYER_START_X/Y not found in player.asm")
+        return
+    start = (int(m.group(1)), int(m.group(2)))
+    if at(*start) == ":":
+        passed(f"overworld: the hero starts on a road at {start}")
+    else:
+        error(f"overworld: the start {start} is {at(*start)!r}, not a road")
+
+    edge = [(x, y) for x in range(width) for y in (0, height - 1)] + \
+           [(x, y) for y in range(height) for x in (0, width - 1)]
+    bad_edge = sorted({(x, y) for x, y in edge if at(x, y) not in "~^"})
+    if bad_edge:
+        error(f"overworld: the map edge must be water or mountain: {bad_edge[:8]}")
+    else:
+        passed("overworld: the edge is water and mountain")
+
+    dist = bfs(start, walk)
+    sealed = [(x, y) for y in range(height) for x in range(width)
+              if at(x, y) in walk and (x, y) not in dist]
+    if sealed:
+        error(f"overworld: {len(sealed)} walkable tiles can't be reached from the start "
+              f"(monsters spawn there), e.g. {sealed[:6]}")
+    else:
+        passed("overworld: every walkable tile can be reached from the start")
+
+    places = {
+        "Wyrmhold Castle": ("CASTLE_SITE_X", "CASTLE_SITE_Y"),
+        "Eastmere": ("EASTMERE_X", "EASTMERE_Y"),
+        "Valehaven": ("VALEHAVEN_X", "VALEHAVEN_Y"),
+        "the waystone": ("WAYSTONE_X", "WAYSTONE_Y"),
+        "the reed ford (road side)": ("SHORTCUT_B_X", "SHORTCUT_B_Y"),
+    }
+    roads = bfs(start, set(":="))
+    road_tiles = set(roads)
+
+    def near_road(x: int, y: int, reach: int) -> bool:
+        return any((x + dx, y + dy) in road_tiles
+                   for dx in range(-reach, reach + 1) for dy in range(-reach, reach + 1)
+                   if abs(dx) + abs(dy) <= reach)
+
+    for name, (xn, yn) in places.items():
+        x, y = CONSTANTS[xn], CONSTANTS[yn]
+        reach = 0 if name == "the waystone" else (2 if "ford" in name else 1)
+        if (x, y) in road_tiles or near_road(x, y, reach):
+            passed(f"overworld: the road from the start reaches {name}")
+        else:
+            error(f"overworld: no road from the start reaches {name} at ({x},{y})")
+    for name, (xn, yn) in {"the dragon's lair": ("DRAGON_SITE_X", "DRAGON_SITE_Y"),
+                           "the Sunken Shrine": ("KEY_SITE_X", "KEY_SITE_Y")}.items():
+        if (CONSTANTS[xn], CONSTANTS[yn]) in dist:
+            passed(f"overworld: {name} can be reached on foot")
+        else:
+            error(f"overworld: {name} can't be reached on foot")
+
+    a = (CONSTANTS["SHORTCUT_A_X"], CONSTANTS["SHORTCUT_A_Y"])
+    b = (CONSTANTS["SHORTCUT_B_X"], CONSTANTS["SHORTCUT_B_Y"])
+    across = abs(a[0] - b[0]) + abs(a[1] - b[1])
+    around = bfs(a, walk).get(b)
+    if across <= 4 and around is not None and around >= 20:
+        passed(f"overworld: the reed ford spans {across} tiles and saves a {around}-step walk")
+    else:
+        error(f"overworld: the reed ford must be short (spans {across}) and save a long walk (around: {around})")
+
+    m = re.search(r"(?m)^TTL_PX\s*=\s*(\d+)[\s\S]*?^TTL_PY\s*=\s*(\d+)", title)
+    if m and (int(m.group(1)), int(m.group(2)) - 1) == (CONSTANTS["CASTLE_SITE_X"], CONSTANTS["CASTLE_SITE_Y"]):
+        passed("overworld: the title view has the castle just below the logo")
+    else:
+        error("overworld: TTL_PX/TTL_PY must sit one tile south of the castle")
 
 
 def validate_overworld_shortcut() -> None:
@@ -402,7 +657,7 @@ def validate_gameplay_tables() -> None:
             ui,
         )
         and re.search(r"(?m)^draw_panel:[\s\S]{0,200}?\bJSR\s+hud_blank_row\b", ui)
-        and "P: potion" in ui
+        and re.search(r"P: ?potion", ui)
     ):
         passed("potion count appears cleanly in HUD and help")
     else:
@@ -1042,8 +1297,8 @@ def validate_interior_art() -> None:
     styles = int(m.group(1)) if m else 0
     n = CONSTANTS["NUM_TILES"]
     items = [item for line in label_block(world, "interior_tile_mt") for item in byte_items(line)]
-    if styles != 5 or len(items) != styles * n:
-        error(f"interior_tile_mt: expected 5 styles x {n} entries, found {len(items)} (INT_STYLES {styles})")
+    if styles != 6 or len(items) != styles * n:
+        error(f"interior_tile_mt: expected 6 styles x {n} entries, found {len(items)} (INT_STYLES {styles})")
         return
     passed(f"interior_tile_mt: {styles} styles x {n} entries")
     wrong = sorted({i for i in items if sets.get(i) != "inside"})
@@ -1132,7 +1387,7 @@ def validate_sprite_step2(pats: dict[str, int]) -> None:
         error(f"townsfolk: start tables need {2 * fmax} entries each")
         return
     bad = []
-    entry = (14, CONSTANTS["TOWNH"] - 3)
+    entry = (CONSTANTS["TOWN_ENTRY_X"], CONSTANTS["TOWNH"] - 3)
     for t, label in enumerate(("eastmere_src", "valehaven_src")):
         rows = map_rows(world, label, CONSTANTS["TOWNH"])
         spots = [(int(xs[t * fmax + i]), int(ys[t * fmax + i])) for i in range(fmax)]
@@ -1211,6 +1466,19 @@ def validate_water_animation() -> None:
         passed("calm water: water variant does not animate every turn")
     else:
         error("calm water: water variant still uses turn phase")
+
+    # flowing water: every tile of a row the same art, or the drifting waves
+    # are cut at each tile edge (a checkerboard put WATER2 beside every WATER)
+    if re.search(r"(?m)^@outside:[\s\S]{0,160}?\bLDA\s+tgty\s*\n\s*CPX\s+#T_WATER\b[^\n]*\n\s*BEQ\s+@rowonly\b[^\n]*\n"
+                 r"\s*EOR\s+tgtx\b[^\n]*\n@rowonly:\s*\n\s*AND\s+#\$01\b", video):
+        passed("flowing water: the water variant goes by row, so waves cross tile edges")
+    else:
+        error("flowing water: terrain_mt must pick water's variant by row only")
+    preview = (ROOT / "tools" / "map_preview.py").read_text(encoding="ascii")
+    if 'y if name == "WATER" else x ^ y' in preview:
+        passed("flowing water: map_preview.py draws the same water rows")
+    else:
+        error("flowing water: map_preview.py does not match terrain_mt's water rows")
 
 
 def validate_assets() -> None:
@@ -1347,7 +1615,7 @@ def validate_scroll() -> None:
                            "entity.asm", "combat.asm", "world.asm", "ui.asm")
                if re.search(r"\bJSR\s+decode_world\b", source(f))]
     if (callers == ["wyrmhold.asm"] and len(re.findall(r"\bJSR\s+decode_world\b", main)) == 1
-            and re.search(r"\bJSR\s+decode_world\b[\s\S]{0,120}?\bJSR\s+title_screen\b", main)):
+            and re.search(r"\bJSR\s+decode_world\b[\s\S]{0,300}?\bJSR\s+title_screen\b", main)):
         passed("overworld: decoded once, at start-up before the title (a second in-place decode would corrupt it)")
     else:
         error(f"overworld: decode_world must be called once, at start-up before the title (callers: {callers})")
@@ -1506,10 +1774,10 @@ def validate_music() -> None:
         passed("music: every jingle has its jg_ entry point")
     m = re.search(r"(?m)^loc_song:\s*\n\s*\.BYTE\s+(.+)", sound)
     if m and [x.strip() for x in m.group(1).split(";")[0].split(",")] == \
-            ["MU_OVERWORLD", "MU_TOWN", "MU_DUNGEON", "MU_CASTLE", "MU_SHRINE"]:
+            ["MU_OVERWORLD", "MU_TOWN", "MU_DUNGEON", "MU_CASTLE", "MU_SHRINE", "MU_DUNGEON"]:
         passed("music: each place has its song (loc_song in LOC_* order)")
     else:
-        error("music: loc_song is not MU_OVERWORLD, MU_TOWN, MU_DUNGEON, MU_CASTLE, MU_SHRINE")
+        error("music: loc_song is not MU_OVERWORLD, MU_TOWN, MU_DUNGEON, MU_CASTLE, MU_SHRINE, MU_DUNGEON")
     used = "".join(source(f) for f in ("player.asm", "combat.asm", "castle.asm", "shrine.asm", "town.asm", "wyrmhold.asm", "ending.asm"))
     checks = [
         (scroll, r"(?m)^render_view:[\s\S]{0,500}?\bJSR\s+mus_region\b", "render_view picks the region's song"),
@@ -1547,8 +1815,8 @@ def validate_title_scene() -> None:
     else:
         error("title: art/sprites.txt needs LOGO_W .. LOGO_D in that order")
     checks = [
-        (main, r"\bJSR\s+gfx_load\b[\s\S]{0,300}?\bJSR\s+title_screen\b", "the art loads before the title"),
-        (main, r"\bJSR\s+spr_init\b[\s\S]{0,200}?\bJSR\s+title_screen\b", "sprites are on for the title"),
+        (main, r"\bJSR\s+gfx_load\b[\s\S]{0,500}?\bJSR\s+title_screen\b", "the art loads before the title"),
+        (main, r"\bJSR\s+spr_init\b[\s\S]{0,400}?\bJSR\s+title_screen\b", "sprites are on for the title"),
         (main, r"(?m)^title_screen:\s*\n\s*JSR\s+ttl_scene\b", "the title draws its scene first"),
         (main, r"(?m)^title_screen:[\s\S]{0,400}?\bJSR\s+pal_look\b", "the title fades in"),
         (main, r"\bJSR\s+rng_mix_timing\b[\s\S]{0,200}?\bSTA\s+mus_cur\b[\s\S]{0,80}?\bJSR\s+spr_init\b"
@@ -1583,10 +1851,10 @@ def validate_dialog() -> None:
         else:
             error(f"dialog: art/sprites.txt needs sprite32 PORT_{who}")
     lines = re.findall(r"\bDIALOG\s+DLG_KING,\s*(\w+),\s*(\w+)", castle)
-    if len(lines) == 5:
-        passed("dialog: all five of King Aldren's speeches are dialog windows")
+    if len(lines) == 6:
+        passed("dialog: all six of King Aldren's speeches (two finales) are dialog windows")
     else:
-        error(f"dialog: expected 5 DIALOG DLG_KING in castle.asm, found {len(lines)}")
+        error(f"dialog: expected 6 DIALOG DLG_KING in castle.asm, found {len(lines)}")
     if re.search(r"\bPRINTMSG_MSG\s+c_(commission|reminder|unlock|open|finale)", castle):
         error("dialog: a king's speech is still a plain message")
     else:
@@ -1607,7 +1875,7 @@ def validate_dialog() -> None:
     else:
         passed(f"dialog: {len(names) + len(rumors)} dialog lines fit the box")
     checks = [
-        (town, r"(?m)^town_talk:[\s\S]*?\bLDA\s+#DLG_FOLK\b[\s\S]*?\bJMP\s+dialog\b", "townsfolk talk in a window"),
+        (town, r"(?m)^town_talk:[\s\S]*?\bLDA\s+#<DLG_FOLK\b[\s\S]*?\bJMP\s+dialog\b", "townsfolk talk in a window"),
         (ui, r"(?m)^dialog:[\s\S]*?\bJSR\s+drainkeys\b\s*(;.*)?\n\s*JSR\s+getkey_block\b", "the window waits for a fresh key"),
         (ui, r"(?m)^dialog:[\s\S]*?\bJSR\s+sprites_update\b[\s\S]{0,60}?\bJSR\s+draw_panel\b[\s\S]{0,40}?\bJMP\s+msg_redraw\b",
          "closing brings back the sprites, the HUD and the log"),
@@ -1618,6 +1886,155 @@ def validate_dialog() -> None:
             passed(f"dialog: {what}")
         else:
             error(f"dialog: missing - {what}")
+
+
+def sprite32_pixels(name: str) -> set[int]:
+    """The palette indices one sprite32 picture in art/sprites.txt uses."""
+    lines = (ROOT / "art" / "sprites.txt").read_text(encoding="ascii").splitlines()
+    for i, line in enumerate(lines):
+        if re.match(rf"sprite32\s+{name}\s*$", line):
+            return {int(c, 16) for row in lines[i + 1:i + 33] for c in row.strip() if c != "."}
+    return set()
+
+
+def validate_speakers() -> None:
+    """Next Plan step 5b: more speakers from the two portraits (sprite color offsets)."""
+    ui = (ROOT / "ui.asm").read_text(encoding="ascii")
+    main = (ROOT / "wyrmhold.asm").read_text(encoding="ascii")
+    town = (ROOT / "town.asm").read_text(encoding="ascii")
+    macro = (ROOT / "macro.asm").read_text(encoding="ascii")
+    high = (ROOT / "high.asm").read_text(encoding="ascii")
+    every = {n: (ROOT / n).read_text(encoding="ascii") for n in
+             ("ui.asm", "town.asm", "shrine.asm", "barrow.asm", "castle.asm")}
+    # each speaker: a portrait, and an offset that never turns a pixel into 0
+    speakers = re.findall(r"(?m)^(DLG_\w+)\s*=\s*SP_PORT_(KING|FOLK)_TL\b(?:\s*\+\s*\$([0-9A-Fa-f])000)?", ui)
+    if len(speakers) < 5:
+        error(f"speakers: expected at least 5 DLG_* speakers in ui.asm, found {len(speakers)}")
+    for name, port, off in speakers:
+        off = int(off or "0", 16)
+        pixels = sprite32_pixels(f"PORT_{port}")
+        bad = sorted(c for c in pixels if (c + off) & 15 == 0)
+        if not pixels:
+            error(f"speakers: {name}: no sprite32 PORT_{port} in art/sprites.txt")
+        elif bad:
+            error(f"speakers: {name}: offset {off} turns color(s) {bad} into 0 (transparent?)")
+        else:
+            passed(f"speakers: {name} (PORT_{port} +{off}) keeps every pixel off color 0")
+    # the window draws in the speaker's colors
+    checks = [
+        (ui, r"(?m)^dlg_portrait:[\s\S]*?\bLDA\s+dlg_tint\b\s*(;.*)?\n\s*ORA\s+#SPF_TTL\b\s*\n\s*STA\s+ttl_fl\b[\s\S]*?\bJSR\s+ttl_putf\b",
+         "the portrait is drawn with the speaker's color offset"),
+        (macro, r"\.MACRO\s+DIALOG[\s\S]*?LDA\s+#<\(who\)[\s\S]*?STA\s+dlg_who[\s\S]*?LDA\s+#>\(who\)[\s\S]*?STA\s+dlg_tint",
+         "DIALOG sets both the portrait and its colors"),
+        (town, r"(?m)^town_talk:[\s\S]*?\bLDA\s+town_tint,Y\b\s*(;.*)?\n\s*STA\s+dlg_tint\b", "each town's folk have their own colors"),
+        (town, r"(?m)^town_tint:.*\n\s*\.BYTE\s+>DLG_FOLK,\s*>DLG_VALE\b", "Eastmere and Valehaven folk tints"),
+        (main, r"\bJSR\s+full_redraw\b\s*(;.*)?\n\s*JSR\s+dlg_pending\b[\s\S]*?@use_redraw:\s*\n\s*JSR\s+full_redraw\b\s*(;.*)?\n\s*JSR\s+dlg_pending\b",
+         "both turn ends show a pending speech after the redraw"),
+        (main, r"(?m)^dlg_tint:.*\n\s*\.BYTE\s+0\b[\s\S]*?^dlg_pend:.*\n\s*\.BYTE\s+0\b", "dlg_tint and dlg_pend exist"),
+        (ui, r"(?m)^dlg_pending:\s*\n\s*LDX\s+dlg_pend\b\s*\n\s*BEQ\s+@none\b\s*\n\s*STZ\s+dlg_pend\b", "a pending speech plays once"),
+    ]
+    for text, pattern, what in checks:
+        if re.search(pattern, text):
+            passed(f"speakers: {what}")
+        else:
+            error(f"speakers: missing - {what}")
+    if main.find("dlg_pend:") > main.find("did_move:") > 0:
+        passed("speakers: dlg_tint/dlg_pend sit after did_move (not saved)")
+    else:
+        error("speakers: dlg_pend must sit after did_move, outside the save block")
+    # the speech table: one row per SPK_*, every line present, fits the box, below $A000
+    count = re.search(r"(?m)^SPK_COUNT\s*=\s*(\d+)", ui)
+    ids = re.findall(r"(?m)^(SPK_\w+)\s*=\s*(\d+)", ui)
+    ids = [(n, int(v)) for n, v in ids if n != "SPK_COUNT"]
+    rows = {}
+    for tab in ("spk_who", "spk_tint", "spk_l1", "spk_l2"):
+        m = re.search(rf"(?m)^{tab}:.*\n\s*\.(?:BYTE|WORD)\s+([^;\n]+)", ui)
+        rows[tab] = [x.strip() for x in m.group(1).split(",")] if m else []
+    n = int(count.group(1)) if count else -1
+    if sorted(v for _, v in ids) == list(range(1, n + 1)) and all(len(r) == n for r in rows.values()):
+        passed(f"speakers: {n} speeches, one table row each")
+    else:
+        error(f"speakers: SPK_* ids {ids} / tables {rows} do not match SPK_COUNT {n}")
+    for who, tint in zip(rows["spk_who"], rows["spk_tint"]):
+        if who[1:] != tint[1:] or not who.startswith("<") or not tint.startswith(">"):
+            error(f"speakers: spk_who {who} and spk_tint {tint} name different speakers")
+    strings = {}
+    for text in every.values():
+        strings.update(re.findall(r'(?m)^(\w+):\s*\n\s*\.BYTE\s+"([^"]*)",0', text))
+    long = []
+    for lab in rows["spk_l1"] + rows["spk_l2"]:
+        if lab == "0":
+            continue
+        text = strings.get(lab)
+        k = (text or "").find(": ")
+        words = text[k + 2:] if text and 0 <= k < 24 else text
+        if text is None or re.search(rf"(?m)^{lab}:", high) or len(words) > 75:
+            long.append(lab)
+    if long:
+        error(f"speakers: speech lines missing, too long (75) or in high.asm: {long}")
+    else:
+        passed("speakers: every speech line is below $A000 and fits the box")
+    for name, value in ids:
+        users = [f for f, t in every.items() if re.search(rf"\bLDA\s+#{name}\b[^\n]*\n\s*STA\s+dlg_pend\b", t)]
+        if users:
+            passed(f"speakers: {name} is raised ({', '.join(users)})")
+        else:
+            error(f"speakers: nothing raises {name}")
+
+
+def validate_sound_option() -> None:
+    """Alongside items: M cycles music+effects / effects only / off."""
+    snd = (ROOT / "sound.asm").read_text(encoding="ascii")
+    main = source("wyrmhold.asm")
+    ui = (ROOT / "ui.asm").read_text(encoding="ascii")
+    checks = [
+        (snd, r"(?m)^mu_out:[\s\S]*?\bJSR\s+mu_loud\b[^\n]*\n\s*TXA\s*\n\s*CLC\s*\n\s*ADC\s+#8\s*\n\s*JSR\s+psgwr\b",
+         "music volumes pass through mu_loud"),
+        (snd, r"(?m)^mu_loud:\s*\n\s*LDY\s+#0\s*\n\s*LDA\s+snd_mode\s*\n\s*BEQ\s+@on\s*\n\s*CMP\s+#SND_FX\s*\n\s*BNE\s+@r\s*\n\s*LDA\s+mu_jing\s*\n\s*BEQ\s+@r\s*\n@on:\s*\n\s*LDY\s+mu_snd,X",
+         "mu_loud: the song in SND_ALL, jingles in SND_FX too"),
+        (snd, r"\bAND\s+#\$0F\s*\n\s*TAY\s*\n\s*LDA\s+snd_mode\b[^\n]*\n\s*CMP\s+#SND_OFF\s*\n\s*BCC\s+@loud\s*\n\s*LDY\s+#0\s*\n@loud:\s*\n\s*PLA\s*\n\s*JSR\s+psgwr",
+         "effect volumes are silenced in SND_OFF"),
+        (snd, r"(?m)^SND_ALL\s*=\s*0\s*\n\s*SND_FX\s*=\s*1\s*\n\s*SND_OFF\s*=\s*2\b", "three sound modes"),
+        (snd, r"(?m)^snd_toggle:[\s\S]*?\bJSR\s+mu_out\b[\s\S]*?CMP\s+#SND_OFF[\s\S]*?\bJSR\s+psgwr\b[\s\S]*?RTS",
+         "switching re-sends the sounding notes and quiets an effect"),
+        (main, r"CMP\s+#'m'\s*\n\s*BNE\s+:\+\s*\n\s*JMP\s+@sound\b[\s\S]*?CMP\s+#'M'\s*\n\s*BNE\s+:\+\s*\n\s*JMP\s+@sound\b",
+         "M and m change the sound"),
+        (main, r"@sound:\s*\n\s*JSR\s+snd_toggle\b[\s\S]*?m_snd_all[\s\S]*?m_snd_fx[\s\S]*?m_snd_off\s*\n\s*JMP\s+@loop",
+         "each mode is named in the log; no turn passes"),
+        (ui, r'(?m)^help_move:\s*\n\s*\.BYTE\s+"[^"]*M:sound', "the field guide lists M:sound"),
+    ]
+    for text, pattern, what in checks:
+        if re.search(pattern, text):
+            passed(f"sound option: {what}")
+        else:
+            error(f"sound option: missing - {what}")
+    # every volume write in the driver is gated or a zero
+    for m in re.finditer(r"ADC\s+#8\s*\n((?:\s*\S[^\n]*\n){1,4}?)\s*JSR\s+psgwr", snd):
+        body = m.group(1)
+        if not re.search(r"LDY\s+#0\b|JSR\s+mu_loud|PHA", body):
+            error(f"sound option: an ungated PSG volume write: {body.strip()!r}")
+    if main.find("snd_mode") >= 0 and not re.search(r"(?m)^snd_mode:", main[main.find("px:"):main.find("did_move:")]):
+        passed("sound option: snd_mode is not part of the save block")
+    else:
+        error("sound option: snd_mode must stay out of the save block")
+
+
+def validate_makefile() -> None:
+    """SRCS lists every source file: the build's dependencies and `make pretty`."""
+    mk = (ROOT / "Makefile").read_text(encoding="ascii")
+    m = re.search(r"(?m)^SRCS\s*=\s*(.+?)\s*$", mk)
+    listed = set(m.group(1).split()) if m else set()
+    present = {p.name for p in ROOT.glob("*.asm")}
+    included = set(re.findall(r'(?m)^\s*\.INCLUDE\s+"(\w+\.asm)"', source("wyrmhold.asm"))) | {"wyrmhold.asm"}
+    if listed and listed == present and included <= listed:
+        passed(f"Makefile: SRCS names all {len(listed)} source files")
+    else:
+        error(f"Makefile: SRCS {sorted(listed ^ present)} differ from the .asm files here"
+              f"{'; not listed: ' + str(sorted(included - listed)) if included - listed else ''}")
+    if re.search(r"(?m)^wyrmhold\.out:\s*\$\(SRCS\)", mk) and re.search(r"(?m)^\tfor f in \$\(SRCS\);", mk):
+        passed("Makefile: the build and `make pretty` both use SRCS")
+    else:
+        error("Makefile: wyrmhold.out and pretty must both use $(SRCS)")
 
 
 def validate_screens() -> None:
@@ -1675,6 +2092,42 @@ def validate_screens() -> None:
         passed("screens: the old text-mode endings are gone")
 
 
+def validate_save() -> None:
+    """Next Plan step 1: one saved journey, outdoors only."""
+    main = source("wyrmhold.asm")
+    save = source("save.asm")
+    title = source("title.asm")
+    ui = source("ui.asm")
+    checks = [
+        (main, r'(?m)^\s*\.INCLUDE\s+"save\.asm"', "save.asm is assembled"),
+        (main, r"\bJSR\s+decode_world\b[^\n]*\n\s*JSR\s+world_sum\b[^\n]*\n\s*JSR\s+save_read\b[^\n]*\n\s*JSR\s+title_screen\b[^\n]*\n\s*JSR\s+start_game\b",
+         "start-up: decode, sum the world, read the save, title, then continue or begin"),
+        (main, r"(?m)^px:[\s\S]*?^attack_flags:\s*\n\s*\.BYTE\s+0\s*\n^did_move:", "the state block px .. attack_flags ends at did_move"),
+        (main, r"CMP\s+#'v'\s*\n\s*BNE\s+:\+\s*\n\s*JMP\s+@save\b[\s\S]{0,80}CMP\s+#'V'\s*\n\s*BNE\s+:\+\s*\n\s*JMP\s+@save\b", "V saves, either case"),
+        (main, r"@save:\s*\n\s*JSR\s+save_game\b[^\n]*\n\s*JMP\s+@loop\b", "saving takes no turn"),
+        (save, r"(?m)^SAVE_LEN\s*=\s*did_move\s*-\s*px\b", "SAVE_LEN covers the state block"),
+        (save, r"(?m)^save_game:\s*\n\s*LDA\s+loc\s*\n\s*CMP\s+#LOC_WORLD\b", "saving is outdoors only"),
+        (save, r"(?m)^save_read:[\s\S]*?CMP\s+ow_sum\b[\s\S]*?CMP\s+ow_sum\+1\b[\s\S]*?JSR\s+sv_check\b", "a save from another map or a damaged one is refused"),
+        (save, r"(?m)^save_write:[\s\S]*?PEM_DELETE[\s\S]*?PEM_MAKE[\s\S]*?PEM_WRITESEQ[\s\S]*?PEM_CLOSE", "save_write deletes, makes, writes, closes"),
+        (save, r"(?m)^PEM_DELETE\s*=\s*19\b[\s\S]*?^PEM_WRITESEQ\s*=\s*21\b[\s\S]*?^PEM_MAKE\s*=\s*22\b", "PEM numbers match pem215.asm"),
+        (save, r"(?m)^start_game:[\s\S]*?JSR\s+save_apply\b[\s\S]*?JSR\s+spawn_overworld_monsters\b[\s\S]*?JMP\s+new_game\b", "continue applies the save and spawns monsters"),
+        (title, r"LDA\s+sv_ok\s*\n\s*BEQ\s+@new[\s\S]*?PRINTMSG\s+ttl_cont\b", "the title offers Continue when a save exists"),
+        (ui, r'(?m)^help_actions:\s*\n\s*\.BYTE\s+"[^"]*V: ?save[^"]*",0', "the field guide lists V: save"),
+        (main, r'(?m)^ttl_keys2:\s*\n\s*\.BYTE\s+"[^"]*V: save[^"]*",0', "the title lists V: save"),
+    ]
+    for text, pattern, what in checks:
+        if re.search(pattern, text):
+            passed(f"save: {what}")
+        else:
+            error(f"save: missing - {what}")
+    m = re.search(r'(?m)^ttl_cont:\s*\n\s*\.BYTE\s+"([^"]*)",0', main)
+    x = re.search(r"LDX\s+#(\d+)[^\n]*\n\s*LDY\s+#21\s*\n\s*JSR\s+locate\s*\n\s*PRINTMSG\s+ttl_cont", title)
+    if m and x and int(x.group(1)) + len(m.group(1)) <= 64:
+        passed("save: the Continue prompt ends before the version label")
+    else:
+        error("save: ttl_cont overlaps the version label at column 64")
+
+
 def validate_link_map() -> None:
     path = ROOT / "wyrmhold.map"
     if not path.exists():
@@ -1685,11 +2138,62 @@ def validate_link_map() -> None:
     if not match:
         error("wyrmhold.map: cannot find TEA segment end address")
         return
-    end = int(match.group(1), 16)
+    top = int(match.group(1), 16)
+    low = re.search(r"\btea_end\s+([0-9A-F]{6})", text)
+    hend = re.search(r"\bhigh_end\s+([0-9A-F]{6})", text)
+    if not low or not hend:
+        # a map from before step 4: TEA's end is the program's end
+        if top >= 0x9000:
+            error(f"linked TEA end ${top:04X} exceeds target below $9000")
+        else:
+            passed(f"linked TEA end ${top:04X} is below $9000 (map predates high.asm)")
+        return
+    end, hi = int(low.group(1), 16), int(hend.group(1), 16)
     if end >= 0x9000:
-        error(f"linked TEA end ${end:04X} exceeds target below $9000")
+        error(f"program end (tea_end) ${end:04X} exceeds target below $9000")
     else:
-        passed(f"linked TEA end ${end:04X} is below $9000")
+        passed(f"program end (tea_end) ${end:04X} is below $9000")
+    if hi <= 0xB800 and top + 1 == hi:
+        passed(f"high.asm data $A000-${hi - 1:04X}, below DOS/65 at $B800")
+    else:
+        error(f"high.asm ends at ${hi:04X} (TEA to ${top:04X}); it must stay below $B800")
+
+
+def validate_high_segment() -> None:
+    """Next Plan step 4: high.asm is assembled at $A000-$B7FF, plain RAM
+    only while task 0 is active, so it may hold only data the game reads
+    then: the interior map sources (map_decode, on entering a place) and
+    text used solely through PRINTMSG_MSG (msg_print copies it into msgbuf)."""
+    files = {p.name: p.read_text(encoding="utf-8") for p in ROOT.glob("*.asm")}
+    alltext = "\n".join(files.values())
+    high = files.get("high.asm", "")
+    wyrm = files.get("wyrmhold.asm", "")
+    maps = {"eastmere_src", "valehaven_src", "dung_src", "castle_src", "shrine_src"}
+    if re.search(r'(?m)^tea_end:\s*$[\s\S]*?\.assert\s+tea_end\s*<=\s*\$A000,\s*error[\s\S]*?'
+                 r'\.RES\s+\$A000\s*-\s*tea_end[\s\S]*?\.INCLUDE\s+"high\.asm"\s*\n\s*high_end:[\s\S]*?'
+                 r'\.assert\s+high_end\s*<=\s*\$B800,\s*error[\s\S]*?\.END\s*$', wyrm):
+        passed("high.asm: included last, padded to $A000, guarded below $B800")
+    else:
+        error("high.asm: wyrmhold.asm must end with the $A000 pad, the include and both guards")
+    if "SEGMENT \"HIGH\"" in alltext or re.search(r"(?m)^\s*HIGH:", (ROOT / "dos65.cfg").read_text(encoding="ascii")):
+        error("high.asm: no HIGH segment (ca65's .ORG counter is shared by all segments)")
+    bad = [f"{code}" for code in re.findall(r"(?m)^[ 	]+([A-Za-z.]\w*)", high) if code.upper() != ".BYTE"]
+    labels = re.findall(r"(?m)^(\w+):", high)
+    for lab in labels:
+        refs = [l.strip() for l in alltext.splitlines()
+                if re.search(rf"\b{lab}\b", l) and not re.match(rf"\s*{lab}:", l)
+                and not l.strip().startswith(";")]
+        if lab in maps:
+            ok = refs and all(re.match(rf"SETW16\s+srcp,\s*{lab}\b", r) for r in refs)
+        else:
+            ok = refs and all(re.match(rf"PRINTMSG_MSG\s+{lab}\b", r) for r in refs)
+        if not ok:
+            bad.append(f"{lab} is used as {refs[:2]}")
+    if (re.search(r"(?m)^msg_print:\s*$[\s\S]{0,400}?\bLDA\s+\(strp\),Y\s+BEQ\s+@padb\s+STA\s+msgbuf1,Y", source("ui.asm"))
+            and not bad and maps <= set(labels)):
+        passed(f"high.asm: {len(labels)} labels, all interior maps (decoded) or message-log text (copied to msgbuf)")
+    else:
+        error(f"high.asm: data read while drawing must stay below $A000: {bad[:6]}")
 
 
 def main() -> int:
@@ -1697,6 +2201,8 @@ def main() -> int:
     validate_overworld_shortcut()
     validate_tile_tables()
     validate_gameplay_tables()
+    validate_survival()
+    validate_barrow()
     validate_rng_entropy()
     validate_title_screen()
     validate_quit_prompt()
@@ -1715,7 +2221,12 @@ def main() -> int:
     validate_music()
     validate_title_scene()
     validate_dialog()
+    validate_speakers()
+    validate_sound_option()
+    validate_makefile()
     validate_screens()
+    validate_save()
+    validate_high_segment()
     validate_assets()
     validate_link_map()
 

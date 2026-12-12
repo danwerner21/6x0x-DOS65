@@ -65,10 +65,12 @@
         .ENDMACRO
 
 ; DIALOG who, line1, line2 - a speaker's window (ui.asm dialog): the
-; portrait DLG_KING / DLG_FOLK, one or two lines (line2 = 0: none).
+; speaker DLG_* (portrait + colors), one or two lines (line2 = 0: none).
         .MACRO  DIALOG  who, line1, line2
-        LDA     #who
+        LDA     #<(who)         ; the portrait
         STA     dlg_who
+        LDA     #>(who)         ; its color offset
+        STA     dlg_tint
         LDA     #<(line2)
         STA     dlg_l2
         LDA     #>(line2)
