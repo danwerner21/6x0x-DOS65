@@ -1,0 +1,18 @@
+# Bit Sweeper custom palette: index RRGGBB (the card rounds to 8 levels).
+# Sprites: 0 is transparent.  Text rows use these too.
+0  000000   black
+1  002A16   circuit board
+2  A85418   copper trace
+3  F0A050   copper highlight
+4  D8F0C8   data bit
+5  1C2430   dark (grille, pupils, pad holes)
+6  FF3030   virus: red
+7  70FF20   virus: lime
+8  A868FF   virus: violet
+9  FF9000   virus: orange
+A  3048FF   quarantined virus
+B  98A0B0   robot body
+C  FFFFFF   white
+D  20C8A0   robot head
+E  80F0FF   robot eyes, surge capacitor
+F  FFE040   yellow

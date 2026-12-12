@@ -1,0 +1,13 @@
+# Swarmfall: the hive, 32 cells x 8 rows (a cell is 8x8 steps, two tiles).
+# It hangs from the top of the screen and is shot away from below.
+#   .  nothing          o  comb (one hit; grows back)
+#   =  armour (two hits) H  hull (cannot be broken)
+#   C  the core: a shot that reaches it destroys the hive
+..HHHHHHHHHHHHHHHHHHHHHHHHHHHH..
+.HHoooooooooHHCCCCHHoooooooooHH.
+HooooooHoooooHHCCHHoooooHooooooH
+HooooooooooooooooooooooooooooooH
+..=oooooooooooooooooooooooooo=..
+....=ooHooooooooooooooooHoo=....
+......=oooooooooooooooooo=......
+........================........

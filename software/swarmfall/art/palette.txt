@@ -1,0 +1,26 @@
+# Swarmfall custom palette: index RRGGBB (the card rounds to 8 levels).
+# Sprites: 0 is transparent.  Entries 1-3 are the stars; they twinkle
+# through the T ramp below, so sprites should not use them.
+0  000000   space
+1  404860   star (twinkles)
+2  9098B0   star (twinkles)
+3  F0F0FF   star (twinkles)
+4  FFFFFF   white: explosion core, cockpit, shot tip
+5  FFE040   yellow: explosion, shot, hornet stripes
+6  FF8C00   orange: explosion edge, engine flame
+7  E02020   red: eyes, stinger core
+8  701010   ember (explosion fade)
+9  40E040   mite green
+A  1E7A30   mite dark green
+B  40D0FF   ship cyan
+C  2848C0   ship blue
+D  A050FF   hornet violet
+E  FF60C0   hornet pink
+F  A0A0B0   metal grey
+# twinkle ramp: entries 1-3 step through this list (staggered)
+T  303850
+T  586080
+T  98A0C0
+T  F0F0FF
+T  C0B8A0
+T  706858

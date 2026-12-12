@@ -1,0 +1,7 @@
+# Bit Sweeper boards, in play order.  Levels 1-2 use the first, 3-4 the
+# second and so on; after the last the list starts again.
+# maze file    trace RRGGBB  highlight RRGGBB   (palette entries 2 and 3)
+maze.txt       A85418        F0A050             copper
+maze2.txt      687898        D0D8F0             silver
+maze3.txt      A07800        F8D850             gold
+maze4.txt      187C68        60E0C0             teal
