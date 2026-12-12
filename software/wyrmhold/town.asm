@@ -131,9 +131,19 @@ town_talk:
         LDA     town_tint,Y
         STA     dlg_tint
         STZ     dlg_l2+1        ; one line
+        LDA     talk_alt        ; two voices a stage: they take turns
+        EOR     #1
+        STA     talk_alt
+        BNE     @first
+        LDA     town_rumors2,X
+        PHA
+        LDY     town_rumors2+1,X
+        BRA     @say
+@first:
         LDA     town_rumors,X
         PHA
         LDY     town_rumors+1,X
+@say:
         PHY
         JSR     sfx_talk
         PLY
@@ -600,6 +610,37 @@ vr4:
         .BYTE   "Valehaven market: the realm waits for the king's final word.",0
 vr5:
         .BYTE   "Valehaven remembers the day the dragon fell.",0
+; the second voice of each stage (town_talk alternates; talk_alt)
+town_rumors2:
+        .WORD   er0b, er1b, er2b, er3b, er4b, er5b
+        .WORD   vr0b, vr1b, vr2b, vr3b, vr4b, vr5b
+        .assert * - town_rumors2 = 24, error, "the second rumor table: 2 towns x 6 stages"
+talk_alt:                       ; which voice spoke last (not saved)
+        .BYTE   0
+er0b:
+        .BYTE   "Eastmere fisher: the king's road runs west from here to Wyrmhold Castle.",0
+er1b:
+        .BYTE   "Eastmere smith: the Wyrm Warden is swift. Guard (G) when it closes on thee.",0
+er2b:
+        .BYTE   "Eastmere armsman: buy potions before the lair. The dragon's fire burns deep.",0
+er3b:
+        .BYTE   "Eastmere scout: the dragon's breath runs in a line. Step aside from it!",0
+er4b:
+        .BYTE   "Eastmere sailors already sing of the dragon's fall. Go to the king!",0
+er5b:
+        .BYTE   "Eastmere toasts thee, Champion. The sea lanes are safe again.",0
+vr0b:
+        .BYTE   "Valehaven miller: King Aldren calls for a champion. Speak with him first.",0
+vr1b:
+        .BYTE   "Valehaven fisher: a reed ford crosses to the shrine island, at a price.",0
+vr2b:
+        .BYTE   "Valehaven healer: potions cure venom as well as wounds. Carry a few.",0
+vr3b:
+        .BYTE   "Valehaven elder: beneath the western cairn, a crowned dead king waits.",0
+vr4b:
+        .BYTE   "Valehaven children play at slaying dragons. Aldren awaits thee.",0
+vr5b:
+        .BYTE   "Valehaven's gates stand open to thee forever, Champion.",0
 
 shop_greetings:
         .WORD   t_east_greet, t_vale_greet

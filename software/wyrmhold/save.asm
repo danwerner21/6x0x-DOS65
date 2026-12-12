@@ -232,8 +232,8 @@ sv_dma:
         JMP     PEM
 
 ;----------------------------------------------------------------
-; start_game - after the title: C continues a good save, any other
-; key begins a new quest.
+; start_game - after the title: C continues a good save, E begins a
+; gentle quest, any other key a new quest.
 ;----------------------------------------------------------------
 start_game:
         LDA     sv_ok
@@ -251,6 +251,17 @@ start_game:
         PRINTMSG_MSG m_resumed
         JMP     full_redraw
 @new:
+        LDA     keych           ; E: a gentle quest (DISC_GENTLE, kept in
+        ORA     #$20            ; discovery_flags, so a save keeps it)
+        CMP     #'e'
+        BNE     @normal
+        JSR     new_game
+        LDA     discovery_flags
+        ORA     #DISC_GENTLE
+        STA     discovery_flags
+        PRINTMSG_MSG m_gentle
+        RTS
+@normal:
         JMP     new_game
 
 sv_magic:

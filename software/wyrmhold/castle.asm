@@ -25,8 +25,7 @@ castle_use:
 @open:
 ; QUEST_DUNG_OPEN while the dragon still lives
         JSR     sfx_talk
-        DIALOG  DLG_KING, c_open, 0
-        RTS
+        JMP     castle_open
 @commission:
         LDA     #QUEST_FIND_KEY
         STA     queststate
@@ -35,8 +34,7 @@ castle_use:
         RTS
 @reminder:
         JSR     sfx_talk
-        DIALOG  DLG_KING, c_reminder1, c_reminder2
-        RTS
+        JMP     castle_remind
 @unlock:
         LDA     #QUEST_DUNG_OPEN
         STA     queststate
@@ -68,6 +66,30 @@ castle_use:
         RTS
 @crowned:
         DIALOG  DLG_KING, c_finale1, c_finale_crown
+        RTS
+
+;----------------------------------------------------------------
+; castle_remind / castle_open - Aldren's words while the key is sought
+; and while the lair stands open; he greets the First King's crown
+; (DISC_BARROW) when the hero has it.
+;----------------------------------------------------------------
+castle_remind:
+        LDA     discovery_flags
+        AND     #DISC_BARROW
+        BNE     @crowned
+        DIALOG  DLG_KING, c_reminder1, c_reminder2
+        RTS
+@crowned:
+        DIALOG  DLG_KING, c_crowned1, c_crowned_key
+        RTS
+castle_open:
+        LDA     discovery_flags
+        AND     #DISC_BARROW
+        BNE     @crowned
+        DIALOG  DLG_KING, c_open, 0
+        RTS
+@crowned:
+        DIALOG  DLG_KING, c_open, c_open_crown
         RTS
 
 ;----------------------------------------------------------------
@@ -112,6 +134,12 @@ c_reminder1:
         .BYTE   "King Aldren: Seek the Sunken Shrine in the southern marshes.",0
 c_reminder2:
         .BYTE   "Search the realm, then return to me with the key.",0
+c_crowned1:
+        .BYTE   "King Aldren: The First King's crown, out of the barrow! Thou art bold.",0
+c_crowned_key:
+        .BYTE   "Yet the Wyrm Key lies lost in the Sunken Shrine, in the southern marsh.",0
+c_open_crown:
+        .BYTE   "Wear the First King's crown into the lair, and let the dragon see it.",0
 c_unlock1:
         .BYTE   "King Aldren raises the Wyrm Key. The ancient ward breaks!",0
 c_unlock2:

@@ -38,6 +38,8 @@ m_save_fail:
         .BYTE   "The save failed. Is the disk full or protected?",0
 m_resumed:
         .BYTE   "Thy journey resumes. Press ? for help.",0
+m_gentle:
+        .BYTE   "A gentle quest: foes strike softer, wounds mend faster, gold comes freer.",0
 
 ;==============================================================================
 ; from world.asm

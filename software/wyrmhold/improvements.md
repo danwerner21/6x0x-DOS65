@@ -163,13 +163,25 @@ and `HARDWARE_TESTS.md`.
 
 Alongside: the sound on/off option, door/chest state art, the final README and
 screenshots, and full hardware playthroughs of every ending.
-*README rewritten 2026-12-12* for the current game (multicolor map, sprites, music,
+*README rewritten 2026-12-12* as a player guide (rules, gear, monsters, shops, places, quest,
+tips) and project documentation (hardware use, memory, program flow, assets, save format,
+conventions, how to add things), with an overworld image in `docs/` (map_preview.py). First
+version covered the current game (multicolor map, sprites, music,
 saves, the sound key, the Barrow, the memory layout); screenshots still to come.
 *Sound option built and passed 2026-12-12 (tea_end `$7FDD`):* `M` cycles music and effects / effects only / off
 (`snd_mode`, a setting: not saved; jingles still play in effects-only). The driver runs on unchanged; only the volumes
 that reach the PSG are gated (`mu_loud` for music, `sx_step` for effects), so songs
 keep their place and jingles their length, and switching re-sends the notes now
 sounding. Named in the log; listed in the field guide; no turn passes.
+*Water seams fixed and passed 2026-12-12 (tea_end `$7FE1`):* water's variant goes by
+row, not checkerboard, so the drifting waves cross tile edges.
+*Extras built 2026-12-12 (tea_end `$8595`)* (after the player found the game hard): (1) a **gentle quest**,
+`E` on the title: half damage from monsters and dragon fire, twice the mending and the
+gold; kept in the save as `DISC_GENTLE` (bit 7 of `discovery_flags`). (2) **Quest notes**
+in the field guide: "Found: ..." from the discovery flags (and the key while carried),
+plus "Gentle quest". (3) **More talk**: a second voice per town per quest stage
+(`town_rumors2`, alternating), and Aldren greets the First King's crown while the key is
+sought and while the lair stands open.
 
 The existing 80-column, 2x2 metatile engine should remain the primary renderer.
 It is already fast and gives Wyrmhold a distinct identity. The hires experiment

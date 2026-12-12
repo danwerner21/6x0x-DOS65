@@ -537,6 +537,22 @@ in a row of water has the same picture, and the rows alternate. Build: `make`
 | **Passed** | Wait on the overworld beside the sea and a river: the waves drift right smoothly across tile edges, with no jump, seam or popping. Rows of tiles are offset by half a tile, so the sea shows no square grid. |
 | **Passed** | Town canals and harbor, dungeon and shrine water drift as before. |
 
+## Extras: gentle quest, quest notes, more talk
+
+Build: `make` (no new files; `WYRMHOLD.GFX` unchanged). Saves still load (the gentle mark is
+the spare top bit of `discovery_flags`, already in the save).
+
+| Status | Test |
+|--------|------|
+| **Passed** | `make` builds (after fixing a wrong `.assert` in town.asm). `tea_end` = `$8595`. |
+| **Pending** | Title, no save: "Any key: begin thy quest     E: a gentler quest", clear of the version. With a save: "C: continue   E: a gentler quest   other keys: begin anew". The bottom line now ends "M: sound  ?: help  Q: quit". |
+| **Pending** | `E`: a new quest, and the log adds "A gentle quest: foes strike softer, wounds mend faster, gold comes freer." Any other key (not C): a normal quest with no such line. |
+| **Pending** | Gentle: monster hits are about half (a 1 stays 1); dragon fire 3-6; health returns about one point every 2 turns walking, faster guarding; monster gold drops are larger. Normal quests unchanged. |
+| **Pending** | Gentle: save (`V`), quit, continue (`C`): still gentle (field guide bottom left: "Gentle quest"). A normal quest's guide has no such mark. |
+| **Pending** | Field guide (`?`): the shop tip now sits under the terrain lines; under the objective, "Found: nothing yet" at first, then e.g. "Found: Cache, Cairn, Waystone, Key, Crown" as each is found (Key only while carried). Everything inside the frame. |
+| **Pending** | Town talk (`T` away from counters): the first talk gives the old line; the next gives a second voice for the same stage (e.g. Eastmere: "Eastmere fisher: the king's road runs west..."); they alternate. Valehaven likewise, in its own colors. |
+| **Pending** | Aldren with the First King's crown, before the key: "The First King's crown, out of the barrow! Thou art bold." / "Yet the Wyrm Key lies lost in the Sunken Shrine...". With the lair open: "The way is open..." / "Wear the First King's crown into the lair, and let the dragon see it." Without the crown: as before. |
+
 ## Quest And Locations
 
 | Status | Test |

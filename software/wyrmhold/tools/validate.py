@@ -1207,27 +1207,34 @@ def validate_town_dialog() -> None:
     if (
         re.search(
             r"(?m)^@reminder:\s*$[\s\S]{0,80}?"
-            r"\bJSR\s+sfx_talk\b[\s\S]{0,80}?"
-            r"\bDIALOG\s+DLG_KING,\s*c_reminder1\b",
+            r"\bJSR\s+sfx_talk\b\s*\n\s*JMP\s+castle_remind\b",
             castle,
         )
         and re.search(
             r"; QUEST_DUNG_OPEN while the dragon still lives[\s\S]{0,80}?"
-            r"\bJSR\s+sfx_talk\b[\s\S]{0,80}?"
-            r"\bDIALOG\s+DLG_KING,\s*c_open\b",
+            r"\bJSR\s+sfx_talk\b\s*\n\s*JMP\s+castle_open\b",
             castle,
         )
+        and re.search(r"(?m)^castle_remind:[\s\S]{0,200}?\bDIALOG\s+DLG_KING,\s*c_reminder1\b[\s\S]{0,60}?"
+                      r"\bDIALOG\s+DLG_KING,\s*c_crowned1,\s*c_crowned_key\b", castle)
+        and re.search(r"(?m)^castle_open:[\s\S]{0,200}?\bDIALOG\s+DLG_KING,\s*c_open,\s*0\b[\s\S]{0,60}?"
+                      r"\bDIALOG\s+DLG_KING,\s*c_open,\s*c_open_crown\b", castle)
     ):
         passed("castle informational dialog plays talk feedback")
     else:
         error("castle informational dialog lacks talk feedback")
 
-    count = sum(len(word_items(line)) for line in label_block(town, "town_rumors"))
-    expected = 12
-    if count != expected:
-        error(f"town_rumors: expected {expected} pointers, found {count}")
+    for table in ("town_rumors", "town_rumors2"):
+        count = sum(len(word_items(line)) for line in label_block(town, table))
+        expected = 12
+        if count != expected:
+            error(f"{table}: expected {expected} pointers, found {count}")
+        else:
+            passed(f"{table}: {count} quest-state pointers")
+    if re.search(r"LDA\s+talk_alt\b[^\n]*\n\s*EOR\s+#1\s*\n\s*STA\s+talk_alt\s*\n\s*BNE\s+@first\s*\n\s*LDA\s+town_rumors2,X", town):
+        passed("town_rumors: the two voices of a stage take turns")
     else:
-        passed(f"town_rumors: {count} quest-state pointers")
+        error("town_rumors: town_talk does not alternate the two rumor tables")
 
     strings = re.findall(
         r'(?m)^[ev]r[0-9]+:\s*\r?\n\s*\.BYTE\s+"([^"]*)",0',
@@ -1851,10 +1858,10 @@ def validate_dialog() -> None:
         else:
             error(f"dialog: art/sprites.txt needs sprite32 PORT_{who}")
     lines = re.findall(r"\bDIALOG\s+DLG_KING,\s*(\w+),\s*(\w+)", castle)
-    if len(lines) == 6:
-        passed("dialog: all six of King Aldren's speeches (two finales) are dialog windows")
+    if len(lines) == 8:
+        passed("dialog: all eight of King Aldren's speeches (two finales, two crowned) are dialog windows")
     else:
-        error(f"dialog: expected 6 DIALOG DLG_KING in castle.asm, found {len(lines)}")
+        error(f"dialog: expected 8 DIALOG DLG_KING in castle.asm, found {len(lines)}")
     if re.search(r"\bPRINTMSG_MSG\s+c_(commission|reminder|unlock|open|finale)", castle):
         error("dialog: a king's speech is still a plain message")
     else:
@@ -1862,7 +1869,7 @@ def validate_dialog() -> None:
     # every dialog line fits the box: words from column 4, at most 75 characters
     strings = dict(re.findall(r'(?m)^(\w+):\s*\n\s*\.BYTE\s+"([^"]*)",0', castle + town))
     names = [n for pair in lines for n in pair if n != "0"]
-    rumors = [n for line in label_block(town, "town_rumors") for n in word_items(line)]
+    rumors = [n for t in ("town_rumors", "town_rumors2") for line in label_block(town, t) for n in word_items(line)]
     long = []
     for n in names + rumors:
         text = strings.get(n, "")
@@ -2017,6 +2024,89 @@ def validate_sound_option() -> None:
         passed("sound option: snd_mode is not part of the save block")
     else:
         error("sound option: snd_mode must stay out of the save block")
+
+
+def validate_gentle() -> None:
+    """Gentle quest (title E): softer blows, faster mending, more gold."""
+    defines = (ROOT / "defines.asm").read_text(encoding="ascii")
+    combat = (ROOT / "combat.asm").read_text(encoding="ascii")
+    save = (ROOT / "save.asm").read_text(encoding="ascii")
+    title = (ROOT / "title.asm").read_text(encoding="ascii")
+    main = (ROOT / "wyrmhold.asm").read_text(encoding="ascii")
+    bits = {n: int(v, 16) for n, v in re.findall(r"(?m)^(DISC_\w+)\s*=\s*\$([0-9A-Fa-f]+)", defines)}
+    gentle = bits.get("DISC_GENTLE")
+    others = [v for n, v in bits.items() if n != "DISC_GENTLE"]
+    if gentle == 0x80 and all(v & 0x80 == 0 for v in others):
+        passed("gentle: DISC_GENTLE is bit 7 of discovery_flags, used by nothing else")
+    else:
+        error(f"gentle: DISC_GENTLE must be $80 and unshared, flags {bits}")
+    checks = [
+        (combat, r"(?m)^easy_half:\s*\n\s*BIT\s+discovery_flags\s*\n\s*BPL\s+@r\s*\n\s*LSR\s+A\s*\n\s*ADC\s+#0\b",
+         "easy_half halves a blow, rounding up"),
+        (combat, r"(?m)^monster_attacks_player:[\s\S]*?@apply:\s*\n\s*JSR\s+easy_half\b[^\n]*\n\s*STA\s+tmp0",
+         "monsters' blows pass through easy_half"),
+        (combat, r"(?m)^dragon_fire_player:[\s\S]*?ADC\s+#5\b[^\n]*\n\s*JSR\s+easy_half\b[^\n]*\n\s*STA\s+tmp0",
+         "dragon fire passes through easy_half"),
+        (combat, r"(?m)^@regen:[\s\S]*?BIT\s+discovery_flags\b[^\n]*\n\s*BPL\s+:\+\s*\n\s*INC\s+A\s*\n:\s*\n\s*CMP\s+#REGEN_TURNS",
+         "wounds mend twice as fast"),
+        (combat, r"JSR\s+rng_mod\b[^\n]*\n\s*BIT\s+discovery_flags\b[^\n]*\n\s*BPL\s+@gonce\s*\n\s*JSR\s+gold_add\s*\n@gonce:\s*\n\s*JSR\s+gold_add",
+         "monsters drop twice the gold"),
+        (combat, r"(?m)^gold_add:\s*\n\s*PHA\s*\n\s*CLC\s*\n\s*ADC\s+pgold\s*\n\s*STA\s+pgold\s*\n\s*BCC\s+@r\s*\n\s*INC\s+pgold\+1\s*\n@r:\s*\n\s*PLA",
+         "gold_add carries into the high byte and keeps A"),
+        (save, r"@new:\s*\n\s*LDA\s+keych\b[^\n]*\n\s*ORA\s+#\$20\b[^\n]*\n\s*CMP\s+#'e'\s*\n\s*BNE\s+@normal\s*\n\s*JSR\s+new_game\s*\n"
+               r"\s*LDA\s+discovery_flags\s*\n\s*ORA\s+#DISC_GENTLE\s*\n\s*STA\s+discovery_flags\s*\n\s*PRINTMSG_MSG\s+m_gentle",
+         "E on the title starts a gentle quest (after new_game clears the flags)"),
+    ]
+    for text, pattern, what in checks:
+        if re.search(pattern, text):
+            passed(f"gentle: {what}")
+        else:
+            error(f"gentle: missing - {what}")
+    # the title's prompt lines stay clear of the version at column 64
+    for lab, pat in (("ttl_prompt", r"LDX\s+#(\d+)[^\n]*\n\s*LDY\s+#21\s*\n\s*JSR\s+locate\s*\n\s*LDA\s+#C_PANEL"),
+                     ("ttl_cont", r"LDX\s+#(\d+)[^\n]*\n\s*LDY\s+#21\s*\n\s*JSR\s+locate\s*\n\s*PRINTMSG\s+ttl_cont")):
+        s = re.search(rf'(?m)^{lab}:\s*\n\s*\.BYTE\s+"([^"]*)",0', main)
+        x = re.search(pat, title)
+        if s and x and "E:" in s.group(1) and int(x.group(1)) + len(s.group(1)) <= 63:
+            passed(f"gentle: {lab} offers E and ends by column {int(x.group(1)) + len(s.group(1))}")
+        else:
+            error(f"gentle: {lab} must offer E and end before the version (column 64)")
+    k = re.search(r'(?m)^ttl_keys2:\s*\n\s*\.BYTE\s+"([^"]*)",0', main)
+    x = re.search(r"LDX\s+#(\d+)[^\n]*\n\s*LDY\s+#23\s*\n\s*JSR\s+locate\s*\n\s*PRINTMSG\s+ttl_keys2", title)
+    if k and x and int(x.group(1)) + len(k.group(1)) <= 79:
+        passed("gentle: the title's key line fits (never column 79 of the bottom row)")
+    else:
+        error("gentle: ttl_keys2 runs into column 79 of the bottom row")
+
+
+def validate_quest_notes() -> None:
+    """Field guide quest notes: "Found: ..." and the gentle-quest mark."""
+    ui = (ROOT / "ui.asm").read_text(encoding="ascii")
+    s = dict(re.findall(r'(?m)^(\w+):\s*\n\s*\.BYTE\s+"([^"]*)",0', ui))
+    names = re.search(r"(?m)^hn_lo:\s*\n\s*\.BYTE\s+([^\n;]+)", ui)
+    names = [n.strip().lstrip("<") for n in names.group(1).split(",")] if names else []
+    if names and all(n in s for n in names):
+        longest = len(s["help_found"]) + sum(len(s[n]) for n in names) + len(s["help_comma"]) * (len(names) - 1)
+        x0, x1 = (int(re.search(rf"(?m)^{k}\s*=\s*(\d+)", ui).group(1)) for k in ("HELP_X0", "HELP_X1"))
+        room = (x1 - 2) - (x0 + 3)      # the text column to two inside the right edge
+        if longest <= room:
+            passed(f"quest notes: the fullest Found line ({longest}) fits the field guide ({room})")
+        else:
+            error(f"quest notes: the fullest Found line is {longest} letters, the guide has {room}")
+    else:
+        error("quest notes: hn_lo names missing")
+    checks = [
+        (r"PRINTMSG\s+help_objective[\s\S]{0,160}?JSR\s+prmsg\s*\n\s*JSR\s+help_found_line\b", "the guide shows the notes under the objective"),
+        (r"(?m)^help_found_line:[\s\S]*?LDY\s+#HELP_Y0\+15\b", "the notes take row +15 (the shop tip moved to +12)"),
+        (r"PRINTMSG\s+help_status\s*\n\s*LDX\s+#HELP_TX\s*\n\s*LDY\s+#HELP_Y0\+12\s*\n\s*JSR\s+locate\s*\n\s*PRINTMSG\s+help_shop", "the shop tip sits in the terrain section"),
+        (r"(?m)^@key:\s*\n\s*LDA\s+queststate\b[^\n]*\n\s*CMP\s+#QUEST_HAVE_KEY\b", "the key is noted while carried"),
+        (r"PRINTMSG\s+ttl_version\s*\n\s*BIT\s+discovery_flags\b[\s\S]{0,240}?PRINTMSG\s+help_gentle", "a gentle quest is marked in the guide"),
+    ]
+    for pattern, what in checks:
+        if re.search(pattern, ui):
+            passed(f"quest notes: {what}")
+        else:
+            error(f"quest notes: missing - {what}")
 
 
 def validate_makefile() -> None:
@@ -2224,6 +2314,8 @@ def main() -> int:
     validate_speakers()
     validate_sound_option()
     validate_makefile()
+    validate_gentle()
+    validate_quest_notes()
     validate_screens()
     validate_save()
     validate_high_segment()

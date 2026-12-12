@@ -216,14 +216,14 @@ ttl_text:
         LDA     #COLOR(P_GOLD, P_INK)
         STA     CURCOLOR
         PRINTMSG ttl_by
-        LDX     #24
+        LDX     #8              ; (47 letters, clear of the version)
         LDY     #21
         JSR     locate
         LDA     #C_PANEL
         STA     CURCOLOR
         LDA     sv_ok
         BEQ     @new
-        LDX     #9              ; (46 letters, clear of the version)
+        LDX     #4              ; (57 letters, clear of the version)
         LDY     #21
         JSR     locate
         PRINTMSG ttl_cont
@@ -239,7 +239,7 @@ ttl_text:
         LDY     #22
         JSR     locate
         PRINTMSG ttl_keys1
-        LDX     #13
+        LDX     #9
         LDY     #23
         JSR     locate
         PRINTMSG ttl_keys2

@@ -280,6 +280,8 @@ DISC_LAIR_CHEST0 = $08          ; the lair's chests, once opened (lair_chest_*)
 DISC_LAIR_CHEST1 = $10
 LAIR_CHESTS      = 2
 DISC_BARROW      = $20          ; the Barrow King slain, the First King's crown taken
+DISC_GENTLE      = $80          ; a gentle quest (title E): bit 7, so BIT tests it
+                                ; (combat.asm easy_half; set once, at the start)
 CACHE_X          = 18
 CACHE_Y          = 4
 CAIRN_X          = 13

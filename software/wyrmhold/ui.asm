@@ -914,6 +914,10 @@ help_draw:
         JSR     locate
         PRINTMSG help_status
         LDX     #HELP_TX
+        LDY     #HELP_Y0+12
+        JSR     locate
+        PRINTMSG help_shop
+        LDX     #HELP_TX
         LDY     #HELP_Y0+14
         JSR     locate
         PRINTMSG help_objective
@@ -922,10 +926,7 @@ help_draw:
         LDA     strp
         LDY     strp+1
         JSR     prmsg
-        LDX     #HELP_TX
-        LDY     #HELP_Y0+15
-        JSR     locate
-        PRINTMSG help_shop
+        JSR     help_found_line
 
         LDA     #C_SHOPST
         STA     CURCOLOR
@@ -939,7 +940,80 @@ help_draw:
         LDY     #HELP_Y1-1
         JSR     locate
         PRINTMSG ttl_version
+        BIT     discovery_flags ; DISC_GENTLE (bit 7)
+        BPL     @hard
+        LDX     #HELP_TX
+        LDY     #HELP_Y1-1
+        JSR     locate
+        PRINTMSG help_gentle
+@hard:
         RTS
+
+;----------------------------------------------------------------
+; help_found_line - the field guide's quest notes: "Found: " and what
+; the journey has turned up (discovery_flags; the Wyrm Key while it
+; is carried), in the order a journey meets them.  At most 41 letters.
+;----------------------------------------------------------------
+HN_COUNT        = 5
+help_found_line:
+        LDX     #HELP_TX
+        LDY     #HELP_Y0+15
+        JSR     locate
+        PRINTMSG help_found
+        STZ     hn_n
+        STZ     hn_i
+@it:
+        LDX     hn_i
+        LDA     hn_mask,X
+        BEQ     @key
+        AND     discovery_flags
+        BEQ     @next
+        BRA     @have
+@key:
+        LDA     queststate      ; the key: only while it is carried
+        CMP     #QUEST_HAVE_KEY
+        BNE     @next
+@have:
+        LDA     hn_n
+        BEQ     @first
+        PRINTMSG help_comma
+@first:
+        INC     hn_n
+        LDX     hn_i
+        LDA     hn_lo,X
+        LDY     hn_hi,X
+        JSR     prmsg
+@next:
+        INC     hn_i
+        LDA     hn_i
+        CMP     #HN_COUNT
+        BNE     @it
+        LDA     hn_n
+        BNE     @done
+        PRINTMSG help_none
+@done:
+        RTS
+hn_mask:                        ; 0: the Wyrm Key (queststate)
+        .BYTE   DISC_CACHE, DISC_CAIRN, DISC_WAYSTONE, 0, DISC_BARROW
+hn_lo:
+        .BYTE   <hn_cache, <hn_cairn, <hn_stone, <hn_key, <hn_crown
+hn_hi:
+        .BYTE   >hn_cache, >hn_cairn, >hn_stone, >hn_key, >hn_crown
+        .assert hn_lo - hn_mask = HN_COUNT && hn_hi - hn_lo = HN_COUNT, error, "a name per note"
+hn_n:                           ; notes printed so far
+        .BYTE   0
+hn_i:
+        .BYTE   0
+hn_cache:
+        .BYTE   "Cache",0
+hn_cairn:
+        .BYTE   "Cairn",0
+hn_stone:
+        .BYTE   "Waystone",0
+hn_key:
+        .BYTE   "Key",0
+hn_crown:
+        .BYTE   "Crown",0
 
 ;----------------------------------------------------------------
 ; yorn - wait for a Y/N keypress.  Returns Z=1 if Yes (A='Y').
@@ -1111,5 +1185,13 @@ help_objective:
         .BYTE   "Objective: ",0
 help_shop:
         .BYTE   "Shops show gear traits; sell supplies.",0
+help_found:
+        .BYTE   "Found: ",0
+help_comma:
+        .BYTE   ", ",0
+help_none:
+        .BYTE   "nothing yet",0
+help_gentle:
+        .BYTE   "Gentle quest",0
 help_return:
         .BYTE   "Press any key to return to map",0

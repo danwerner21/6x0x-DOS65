@@ -424,13 +424,13 @@ ttl_by:
 ttl_version:
         .BYTE   "Version 0.9-dev",0
 ttl_prompt:
-        .BYTE   "Press any key to begin thy quest",0
+        .BYTE   "Any key: begin thy quest     E: a gentler quest",0
 ttl_cont:
-        .BYTE   "C: continue thy quest   other keys: begin anew",0
+        .BYTE   "C: continue   E: a gentler quest   other keys: begin anew",0
 ttl_keys1:
         .BYTE   "Move: W A S D (or H J K L)   G: guard   T: use/shop",0
 ttl_keys2:
-        .BYTE   "Bump to fight.  P: potion  V: save  ?: help  Q: quit",0
+        .BYTE   "Bump to fight.  P: potion  V: save  M: sound  ?: help  Q: quit",0
 
 
 win1:

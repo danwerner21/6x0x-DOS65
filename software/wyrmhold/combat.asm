@@ -240,12 +240,11 @@ monster_dies:
         LDA     mtype_gold,Y
         BEQ     @nogold
         JSR     rng_mod         ; 0..gold-1
-        CLC
-        ADC     pgold
-        STA     pgold
-        LDA     pgold+1
-        ADC     #0
-        STA     pgold+1
+        BIT     discovery_flags ; a gentle quest: twice the gold
+        BPL     @gonce
+        JSR     gold_add
+@gonce:
+        JSR     gold_add
 @nogold:
 ; message "The Orc dies!"
         JSR     mb_reset
@@ -345,6 +344,31 @@ check_levelup:
         RTS
 
 ;----------------------------------------------------------------
+; easy_half - A = a blow's damage: halved, rounded up (so at least 1),
+; on a gentle quest (DISC_GENTLE, bit 7: BIT reads it).  Keeps X,Y.
+;----------------------------------------------------------------
+        .assert DISC_GENTLE = $80, error, "easy_half tests DISC_GENTLE with BIT/BPL"
+easy_half:
+        BIT     discovery_flags
+        BPL     @r
+        LSR     A
+        ADC     #0              ; the bit shifted out rounds up
+@r:
+        RTS
+
+; gold_add - pgold += A.                              keeps A,X,Y
+gold_add:
+        PHA
+        CLC
+        ADC     pgold
+        STA     pgold
+        BCC     @r
+        INC     pgold+1
+@r:
+        PLA
+        RTS
+
+;----------------------------------------------------------------
 ; monster_attacks_player - monster in slot monidx strikes.
 ;   Damage = 1..mtype_atk, reduced by armor.  Apply to phealth.
 ;----------------------------------------------------------------
@@ -379,6 +403,7 @@ monster_attacks_player:
         BNE     @apply
         LDA     #1
 @apply:
+        JSR     easy_half       ; a gentle quest: half (at least 1)
         STA     tmp0
 ; subtract from phealth (floor at 0)
         SEC
@@ -525,6 +550,10 @@ process_status:
         BEQ     :+
         INC     A
 :
+        BIT     discovery_flags ; a gentle quest mends twice as fast
+        BPL     :+
+        INC     A
+:
         CMP     #REGEN_TURNS
         BCC     @keep
         INC     phealth
@@ -542,6 +571,7 @@ dragon_fire_player:
         JSR     rng_d           ; 1..7
         CLC
         ADC     #5              ; 6..12 damage
+        JSR     easy_half       ; (3..6 on a gentle quest)
         STA     tmp0
         SEC
         LDA     phealth
