@@ -134,7 +134,7 @@ change it; any other key keeps it.
 The settings take effect at the next power-on or reset. If the NVRAM has
 never been set (or the battery has been removed), the BIOS writes the
 defaults at start-up. The NVRAM layout is in the
-[main README](../README.md#ds1302-nvram-memory-map).
+[6x0x README](../6x0x_firmware/README.md#ds1302-nvram-memory-map).
 
 ---
 
