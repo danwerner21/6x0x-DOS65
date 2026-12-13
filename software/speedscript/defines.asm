@@ -13,7 +13,11 @@ BVIDEOMODE      = $064C         ; CURRENT VIDEO MODE (MEMORY MAPPED) 00=40 COL, 
 
 
 ; DO_FARCALL dispatch vector
+        .IFDEF  DUODYNE02
+DO_FARCALL      = $0200         ;Duodyne 6502 board: no vector at $FFF0
+        .ELSE
 DO_FARCALL      = $FFF0
+        .ENDIF
 farfunct        = $32           ;zero-page: FARCALL function number
 
 ; MMU / video paging (6502PC hardware)

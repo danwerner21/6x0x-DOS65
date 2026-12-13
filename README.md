@@ -23,6 +23,8 @@ Please note that this version of DOS/65 uses the ROMWBW track/sector mapping and
 1. Add RTC support for NHYODYNE
 1. Add ROM support for NHYODYNE
 1. ADD IEC SUPPORT
+1. SpeedScript (SPSCANSI) build for the Duodyne 65816 board
+1. Test SpeedScript (SPSCANSI) on the 6x0x: needs a 65C02; check whether the Propeller console handles enough VT100
 
 
 1. IO ASSIGNMENT?
@@ -90,7 +92,7 @@ The utilities are:
 * ZORK1.Z3
 * ZIPTEST.Z3
 * SPSC.COM (FOR 6502PC WITH MEMORY MAPPED VIDEO)
-* SPSCANSI.COM (SPEEDSCRIPT FOR 6502PC WITH SERIAL ANSI/VT100 CONSOLE)
+* SPSCANSI.COM (SPEEDSCRIPT FOR A SERIAL ANSI/VT100 CONSOLE: 6502PC, 6x0x, NHYODYNE, DUODYNE 6502 BOARD; NEEDS A 65C02)
 * DBASICMP.COM (FOR 6502PC WITH MEMORY MAPPED VIDEO)
 * PASCAL.COM, PRUN.COM (PASCAL/65 COMPILER AND P-CODE RUNTIME)
 * WYRMHOLD.COM, WYRMHOLD.GFX (FOR 6502PC WITH ISA VIDEO AND SOUND CARDS)
@@ -118,7 +120,7 @@ The `software` folder also holds a word processor, a Pascal compiler and a set o
 | Program | Folder | Description |
 |---|---|---|
 | SPSC | [software/speedscript](software/speedscript) | SpeedScript, the small word processor first published in COMPUTE!, ported from the Commodore 64 version to the 6502PC with the memory-mapped video card (80 columns). |
-| SPSCANSI | [software/speedscript](software/speedscript) | The same SpeedScript built for a serial ANSI/VT100 terminal as the console. |
+| SPSCANSI | [software/speedscript](software/speedscript) | The same SpeedScript built for a serial ANSI/VT100 terminal as the console. It also runs on the 6x0x, the Nhyodyne and the Duodyne 6502 board (with a 65C02); see its README. |
 
 ### Pascal/65
 

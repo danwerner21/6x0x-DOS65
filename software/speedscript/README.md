@@ -68,3 +68,27 @@ VT100/ANSI terminal through the BIOS console functions.
   `Ctrl+Q` are editor commands.
 * The command line is white on blue in overwrite mode and black on cyan
   in insert mode (reverse / bold reverse on monochrome terminals).
+
+### Other systems
+
+The ANSI version uses only the BIOS console functions and DOS/65 file
+calls, so it is not tied to the 6502PC. `make` also copies it to:
+
+| System | File | Notes |
+|---|---|---|
+| 6x0x | `bin/6x0x/spscansi.com`, `spscansi.s19` | |
+| Nhyodyne | `bin/nhyodyne/spscansi.co6` | |
+| Duodyne 6502 board | `bin/duodyne02/spscansi.co6`, and on `hd512_duodyne.img` | A separate build (`spscduo.com`, `-D DUODYNE02`), because this board's `DO_FARCALL` is at `$0200` rather than `$FFF0` |
+
+On every system it needs:
+
+* a **65C02** (or 65816): it is assembled with `.PSC02` and uses 65C02
+  instructions, so it will not run on an original NMOS 6502;
+* a console that is an **80x24 VT100/ANSI terminal**, normally the serial
+  port. Whether the 6x0x's Propeller console handles enough VT100 has
+  not been tried.
+
+On the Nhyodyne and Duodyne, DOS/65 programs have the type `.CO6`, which
+is why those copies are named `spscansi.co6`. These versions have only
+been tested on the 6502PC so far. There is no version for the Duodyne
+65816 board yet.
