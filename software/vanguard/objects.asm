@@ -516,7 +516,7 @@ bolt_step:
         JSR     near
         BCS     @r
         STZ     o_type,X
-        LDA     #BOLT_DAMAGE
+        LDA     bolt_dmg        ; (grows with the shift)
         JMP     player_damage
 @gone:
         STZ     o_type,X

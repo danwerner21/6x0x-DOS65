@@ -66,7 +66,8 @@ Power (E) shifts energy. **Shields** refill them twice as fast, but the beam
 costs more and fires slower. **Weapons** make every beam hit count double
 and fire faster, but the shields hardly refill.
 
-Energy recharges by itself and feeds the shields. Hits drain the shields
+Energy recharges slowly by itself and feeds the shields, which start to
+recharge only three seconds after the last hit. Hits drain the shields
 first; once they are down, the hull takes damage. When the hull fails, the
 ship is lost. Clearing every raider in a sector earns a bonus of 500.
 
@@ -91,10 +92,10 @@ they jump in to fight.
 At the depot, stop beside it (speed 0 or 1) to dock. The shields, energy and
 hull refill, and the torpedoes reload.
 
-A patrol shift lasts four minutes (TIME, top right). When it ends, every
+A patrol shift lasts three minutes (TIME, top right). When it ends, every
 outpost still standing earns 500, the outposts are rebuilt, and a new shift
-starts with more raiders, who fire sooner. Wedges and Shades grow commoner
-with each shift. If the last outpost falls, the frontier is lost and the game
+starts with more raiders, who fire sooner and hit harder. Wedges and Shades
+grow commoner with each shift. If the last outpost falls, the frontier is lost and the game
 ends, as it does when your last ship is lost.
 
 ## Building
@@ -127,4 +128,4 @@ disk image. The art lives in `art/`. `tools/shapes.py` makes
 3. The frontier: a 4 × 4 map of sectors, jumps, outposts to defend, a depot
    to dock at for repairs, a patrol shift to survive (done)
 4. Title, music, demo, high scores (done)
-5. Balance (shield refill halved; being tested)
+5. Balance (slower energy, shield recharge delay, harder shifts; being tested)

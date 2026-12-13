@@ -151,7 +151,32 @@ frame (was every 2nd). Weapons power and docking are unchanged.
 
 | Status | Test |
 |---|---|
-| Not tried | `make` builds with no errors. |
-| Not tried | Balanced power: after a few hits, the SHIELDS gauge creeps back up about half as fast as before. Fights feel more dangerous, but still fair. |
+| Passed | `make` builds with no errors. |
+| Failed | Balanced power: after a few hits, the SHIELDS gauge creeps back up about half as fast as before. Fights feel more dangerous, but still fair. |
 | Not tried | Power to the shields (E): refills visibly faster than balanced, about as fast as balanced used to be. |
 | Not tried | Docking at the depot still refills the shields quickly. |
+
+Result: shields still refilled to full between raider shots, and energy
+refilled between beam shots even when firing fast, so there was no reason
+to save shots or avoid hits. The game is fun but too easy. Changed in
+step 5b.
+
+## Step 5b: energy, shield delay, harder shifts (built 2026-12-12)
+
+- Energy recharges +1 every other frame (was every frame): empty to full
+  in about 17 s.
+- The shields do not recharge for 3 s after any hit. Then they refill at
+  the step 5 rate: +1 every 8th frame, or every 4th with power to the
+  shields.
+- Each shift is harder: raiders fire every 44, 38, 32, 26, then 20 frames,
+  plus a random wait (was 55, 50, 45...), and a bolt does 10 damage in
+  shift 1, then 2 more each shift up to 20.
+- Shifts are 3 minutes (was 4), so the difficulty rises sooner.
+
+| Status | Test |
+|---|---|
+| Not tried | `make` builds with no errors. |
+| Not tried | Under steady fire the shields fall and stay down, and only creep back once the hits stop for a few seconds. Turning away or using power to the shields now matters. |
+| Not tried | Firing the beam as fast as it goes drains ENERGY visibly within a fight, and it takes many seconds to come back. Wasted shots cost something. |
+| Not tried | TIME starts at 3:00. Shift 2 and later feel clearly harder: raiders fire more often and bolts hit harder. |
+| Not tried | Docking at the depot still refills shields, energy, hull and torpedoes quickly. |

@@ -156,6 +156,8 @@ hiscore:        .RES    3
 ; the raiders
 n_darts:        .RES    1
 fire_wait:      .RES    1
+bolt_dmg:       .RES    1       ; a bolt's damage this shift
+sh_wait:        .RES    1       ; frames before the shields recharge
 d_brg:          .RES    1
 d_dist:         .RES    1
 d_want:         .RES    1

@@ -139,6 +139,7 @@ ship_reset:
         STZ     turn_t
         STZ     turn_last
         STZ     beam_fire
+        STZ     sh_wait
         LDX     #NOBJ-1
 @b:
         LDA     o_type,X
@@ -264,11 +265,19 @@ player_step:
         LDA     o_h+PL
         JSR     set_vel
         JSR     move
-        LDA     energy          ; energy: +1 a frame
+        LDA     frame_ctr       ; energy: +1 every other frame
+        LSR     A
+        BCS     @sh
+        LDA     energy
         CMP     #ENERGY_FULL
         BCS     @sh
         INC     energy
 @sh:
+        LDA     sh_wait         ; no shield recharge for a while after a hit
+        BEQ     @sr
+        DEC     sh_wait
+        RTS
+@sr:
         LDY     p_mode          ; shields: +1 for 2 energy, every 8th frame
         LDA     frame_ctr       ; (power to the shields: every 4th;
         AND     pm_mask,Y       ; to the weapons: hardly ever)
@@ -377,6 +386,8 @@ player_damage:
         STA     dmg
         LDA     p_dead
         BNE     @r
+        LDA     #SHIELD_DELAY
+        STA     sh_wait
         LDA     #6
         STA     hit_t
         SEC

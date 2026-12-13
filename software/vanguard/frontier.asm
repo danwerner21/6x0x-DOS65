@@ -51,7 +51,8 @@ frontier_start:
         JMP     enter_sector
 
 ; shift_setup - the outposts rebuilt, more raiders on the far side (rows
-; 1-2), the clock set, the raiders' fire rate for this shift
+; 1-2), the clock set, the raiders' fire rate and bolt damage for this
+; shift
 shift_setup:
         LDX     #NPOSTS-1
 @p:
@@ -90,20 +91,28 @@ shift_setup:
         STA     shift_secs
         LDA     #FPS
         STA     sec_t
-        LDA     shift           ; fire_wait = 60 - 5 x shift, 20 at least
-        CMP     #8
+        LDA     shift           ; fire_wait = 50 - 6 x shift, 20 at least
+        CMP     #5              ; (44, 38, 32, 26, 20)
         BCC     @f
-        LDA     #8
+        LDA     #5
 @f:
         STA     tmp0
         ASL     A
-        ASL     A
         ADC     tmp0
+        ASL     A
         STA     tmp0
         SEC
-        LDA     #60
+        LDA     #50
         SBC     tmp0
         STA     fire_wait
+        LDA     shift           ; a bolt's damage: 8 + 2 x shift, 20 at
+        CMP     #6              ; most (10, 12, ... 20)
+        BCC     @d
+        LDA     #6
+@d:
+        ASL     A
+        ADC     #8
+        STA     bolt_dmg
         RTS
 
 ;----------------------------------------------------------------
