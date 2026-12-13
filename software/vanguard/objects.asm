@@ -237,7 +237,7 @@ t_flags:  .BYTE   0, TF_RAIDER|TF_BEAM|TF_TORP, TF_BEAM, 0, 0
 t_speed:  .BYTE   0,    4,    0,    0,    0,    3,    5,    0,    0,    0,    0
 t_fast:   .BYTE   0,    5,    0,    0,    0,    4,    6,    0,    0,    0,    0
 t_turn:   .BYTE   0,    2,    0,    0,    0,    1,    3,    0,    0,    0,    0
-t_hp:     .BYTE   0,    2,    1,    0,    0,    4,    1,    1,    3,    0,    0
+t_hp:     .BYTE   0,    3,    1,    0,    0,    5,    1,    1,    3,    0,    0     ; beam hits (a torpedo always kills)
 t_score:  .BYTE   0,    $01,  0,    0,    0,    $03,  $05,  $01,  0,    0,    0     ; hundreds, BCD
 blip_col: .BYTE   0,    $09,  $05,  $0B,  $06,  $09,  $09,  $06,  $0C,  $0F,  $0B
 t_pat:    .BYTE   0, SP_DART16, SP_BOLT1, SP_TORP1, SP_BURST1, SP_WEDGE16, SP_SHADE16, SP_MINE1, SP_ROCK16

@@ -175,8 +175,36 @@ step 5b.
 
 | Status | Test |
 |---|---|
-| Not tried | `make` builds with no errors. |
-| Not tried | Under steady fire the shields fall and stay down, and only creep back once the hits stop for a few seconds. Turning away or using power to the shields now matters. |
+| Passed | `make` builds with no errors. |
+| Failed | Under steady fire the shields fall and stay down, and only creep back once the hits stop for a few seconds. Turning away or using power to the shields now matters. |
 | Not tried | Firing the beam as fast as it goes drains ENERGY visibly within a fight, and it takes many seconds to come back. Wasted shots cost something. |
 | Not tried | TIME starts at 3:00. Shift 2 and later feel clearly harder: raiders fire more often and bolts hit harder. |
 | Not tried | Docking at the depot still refills shields, energy, hull and torpedoes quickly. |
+
+Result: still far too easy. Sitting still under attack from two raiders
+took almost 30 s to die, and raiders were easy to kill. Measured from the
+code: each raider fires once or twice per attack run, then takes seconds
+to come round, so it averages about 10 damage every 4 s. The hull took
+only half the damage the shields let through, so the Vanguard could take
+about 128 damage. The beam reached 400 units against the raiders' 200, so
+they could be shot before they were in range. Changed in step 5c.
+
+## Step 5c: deadlier raiders (built 2026-12-12)
+
+- The hull takes all the damage the shields do not stop (was half). The
+  Vanguard can take about 96 damage, not 128.
+- Raiders fire much more often on an attack run: every 28, 24, 20, 16,
+  then 12 frames by shift, plus 0-15 (was 44 down to 20).
+- The beam reaches 260 units (was 400), a little past the raiders' 200,
+  and must be within 7 steps of the crosshair (was 9).
+- A Talon takes 3 beam hits (was 2), a Wedge 5 (was 4). A torpedo still
+  kills anything.
+- Aim: sitting still against two Talons in shift 1, death in about 15 s.
+
+| Status | Test |
+|---|---|
+| Not tried | `make` builds with no errors. |
+| Not tried | Sit still against two raiders in shift 1: note how long until the ship is lost (aim about 15 s). |
+| Not tried | Fighting back: Talons need three hits, so the crosshair must stay on them. The beam no longer hits raiders far beyond their own firing range. |
+| Not tried | A fight is winnable but costs shields and energy. Docking, power to the shields and breaking away are worth using. |
+| Not tried | Demo: the autopilot still fights convincingly, and sometimes loses. |

@@ -91,18 +91,16 @@ shift_setup:
         STA     shift_secs
         LDA     #FPS
         STA     sec_t
-        LDA     shift           ; fire_wait = 50 - 6 x shift, 20 at least
-        CMP     #5              ; (44, 38, 32, 26, 20)
+        LDA     shift           ; fire_wait = 32 - 4 x shift, 12 at least
+        CMP     #5              ; (28, 24, 20, 16, 12; + 0-15 each shot)
         BCC     @f
         LDA     #5
 @f:
-        STA     tmp0
         ASL     A
-        ADC     tmp0
         ASL     A
         STA     tmp0
         SEC
-        LDA     #50
+        LDA     #32
         SBC     tmp0
         STA     fire_wait
         LDA     shift           ; a bolt's damage: 8 + 2 x shift, 20 at

@@ -52,9 +52,9 @@ joystick, up and down pick a letter and fire moves on. The table is saved in
 
 What you meet:
 
-- **Talon**: the common raider, with claw wings and a red eye. Two beam hits destroy it.
+- **Talon**: the common raider, with claw wings and a red eye. Three beam hits destroy it.
 - **Wedge**: a heavy arrowhead with orange drives. It is slow
-  and takes four beam hits, but fires two bolts at once.
+  and takes five beam hits, but fires two bolts at once.
 - **Shade**: fast and fragile. It is cloaked, with no blip on
   the scanner and only a dim outline ahead, until it closes in to fire.
 - **Mines** (in empty sectors): they sit still and blink on the scanner, and go
@@ -128,4 +128,4 @@ disk image. The art lives in `art/`. `tools/shapes.py` makes
 3. The frontier: a 4 × 4 map of sectors, jumps, outposts to defend, a depot
    to dock at for repairs, a patrol shift to survive (done)
 4. Title, music, demo, high scores (done)
-5. Balance (slower energy, shield recharge delay, harder shifts; being tested)
+5. Balance (slower energy, shield recharge delay, deadlier raiders, harder shifts; being tested)

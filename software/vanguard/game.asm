@@ -381,7 +381,7 @@ fire_torp:
         RTS
 
 ; player_damage - A hits the Vanguard: the shields take it while they
-; last, then the hull (half as much).  Keeps X.
+; last, then the hull.  Keeps X.
 player_damage:
         STA     dmg
         LDA     p_dead
@@ -399,8 +399,6 @@ player_damage:
         JMP     sfx_play
 @through:
         EOR     #$FF            ; what the shields did not stop
-        INC     A
-        LSR     A
         INC     A
         STA     dmg
         STZ     shields
