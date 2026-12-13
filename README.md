@@ -11,15 +11,13 @@ Please note that this version of DOS/65 uses the ROMWBW track/sector mapping and
 
 
 ## todo:
-1. add images of backplane in an atx case
 1. add 6x0x backplane repo to wiki
 1. MD support FOR 6X0X
 1. RAMDISK support FOR 6502PC
-
 1. Make format system independent
 1. re-test entire system for all targets
 1. build image files for all targets
-1. Add disk images for all systems and Clean up docs
+1. Add disk images for all systems and 
 1. Add RTC support for NHYODYNE
 1. Add ROM support for NHYODYNE
 1. ADD IEC SUPPORT
