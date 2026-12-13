@@ -347,7 +347,7 @@ check_levelup:
 ; easy_half - A = a blow's damage: halved, rounded up (so at least 1),
 ; on a gentle quest (DISC_GENTLE, bit 7: BIT reads it).  Keeps X,Y.
 ;----------------------------------------------------------------
-        .assert DISC_GENTLE = $80, error, "easy_half tests DISC_GENTLE with BIT/BPL"
+        .ASSERT DISC_GENTLE = $80, error, "easy_half tests DISC_GENTLE with BIT/BPL"
 easy_half:
         BIT     discovery_flags
         BPL     @r

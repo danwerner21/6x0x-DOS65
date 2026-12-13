@@ -802,7 +802,7 @@ leave_interior:
         JSR     sfx_door
         LDA     #BREATH_NONE
         STA     boss_breath_dir
-        LDA     #LOC_WORLD          ; owmap is kept (decoded once)
+        LDA     #LOC_WORLD      ; owmap is kept (decoded once)
         STA     loc
         LDA     owretx
         STA     px

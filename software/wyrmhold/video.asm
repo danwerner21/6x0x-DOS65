@@ -243,7 +243,7 @@ page2_show:
         LDA     #$02
         STA     VRAM_TEXT+VREG_MULTI
         STA     VRAM_TEXT+VREG_MIXED
-        STA     VRAM_TEXT+VREG_PAGE     ; 2 = page 2
+        STA     VRAM_TEXT+VREG_PAGE; 2 = page 2
         LDA     #$01
         STA     VRAM_TEXT+VREG_TEXT
         JMP     cg_exit
@@ -252,7 +252,7 @@ page2_hide:
         STA     pg2
         JSR     cg_enter
         LDA     #$01
-        STA     VRAM_TEXT+VREG_PAGE     ; 1 = page 1
+        STA     VRAM_TEXT+VREG_PAGE; 1 = page 1
         JMP     map_mode_on
 
 ;----------------------------------------------------------------
@@ -427,7 +427,7 @@ putc:
         LDA     row80+1,X
         ADC     #>VRAM_TEXT
         STA     @t+2
-        ADC     #>(VRAM_COLOR-VRAM_TEXT)        ; C=0: no overflow
+        ADC     #>(VRAM_COLOR-VRAM_TEXT); C=0: no overflow
         STA     @c+2
         JSR     vid_enter2
         TSX
@@ -444,29 +444,29 @@ putc:
         PLA
         RTS
 
-row80:                          ; row * 80 for each screen row
+row80:  ; row * 80 for each screen row
         .REPEAT SCRH, I
-        .WORD   I*SCRW
-        .ENDREP
+            .WORD   I*SCRW
+            .ENDREP
 
 ;----------------------------------------------------------------
 ; prmsg - print a 0-terminated string via firmware chrout.
 ;   IN: A=lo, Y=hi of string address.  Uses CURCOLOR for color.
 ;----------------------------------------------------------------
 prmsg:
-        STA     strp
-        STY     strp+1
-        LDY     #0
+            STA     strp
+            STY     strp+1
+            LDY     #0
 @pl:
-        LDA     (strp),Y
-        BEQ     @done
-        PHY
-        JSR     putc
-        PLY
-        INY
-        BNE     @pl
+            LDA     (strp),Y
+            BEQ     @done
+            PHY
+            JSR     putc
+            PLY
+            INY
+            BNE     @pl
 @done:
-        RTS
+            RTS
 
 ;----------------------------------------------------------------
 ; terrain_mt - metatile for tile tgttile at (tgtx,tgty).  Indoors:
@@ -475,81 +475,81 @@ prmsg:
 ; (checkerboard; water: alternate rows), its variant.
 ;   OUT: A = metatile.  Trashes X, tmp1.
 ;----------------------------------------------------------------
-        .assert LOC_WORLD = 0, error, "terrain_mt tests loc with BEQ"
-        .assert TOWN_EASTMERE = 0 && TOWN_VALEHAVEN = 1, error, "town styles are 0-1"
-        .assert LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4 && LOC_BARROW = 5, error, "interior styles 2-5 are loc"
-        .assert INT_STYLES*17 <= 256, error, "interior_tile_mt is indexed by X"
+            .ASSERT LOC_WORLD = 0, error, "terrain_mt tests loc with BEQ"
+            .ASSERT TOWN_EASTMERE = 0 && TOWN_VALEHAVEN = 1, error, "town styles are 0-1"
+            .ASSERT LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4 && LOC_BARROW = 5, error, "interior styles 2-5 are loc"
+            .ASSERT INT_STYLES*17 <= 256, error, "interior_tile_mt is indexed by X"
 terrain_mt:
-        LDX     tgttile
-        LDA     loc
-        BEQ     @outside
-        CMP     #LOC_TOWN
-        BNE     @style          ; dungeon, castle, shrine, barrow: style = loc
-        LDA     town_id
+            LDX     tgttile
+            LDA     loc
+            BEQ     @outside
+            CMP     #LOC_TOWN
+            BNE     @style          ; dungeon, castle, shrine, barrow: style = loc
+            LDA     town_id
 @style:
-        STA     tmp1            ; X = style*17 + tile
-        ASL     A
-        ASL     A
-        ASL     A
-        ASL     A               ; style <= 5: C=0 after
-        ADC     tmp1
-        STA     tmp1
-        TXA
-        CLC
-        ADC     tmp1
-        TAX
-        LDA     interior_tile_mt,X
-        RTS
+            STA     tmp1            ; X = style*17 + tile
+            ASL     A
+            ASL     A
+            ASL     A
+            ASL     A               ; style <= 5: C=0 after
+            ADC     tmp1
+            STA     tmp1
+            TXA
+            CLC
+            ADC     tmp1
+            TAX
+            LDA     interior_tile_mt,X
+            RTS
 @outside:
-        LDA     tile_variant,X
-        BEQ     @base           ; this terrain has no variant
-        PHA
-        LDA     tgty
-        CPX     #T_WATER        ; flowing water: by row only, so each row is
-        BEQ     @rowonly        ; one art and its waves drift on across the
-        EOR     tgtx            ; tiles (a checkerboard cut them at every edge)
+            LDA     tile_variant,X
+            BEQ     @base           ; this terrain has no variant
+            PHA
+            LDA     tgty
+            CPX     #T_WATER        ; flowing water: by row only, so each row is
+            BEQ     @rowonly        ; one art and its waves drift on across the
+            EOR     tgtx            ; tiles (a checkerboard cut them at every edge)
 @rowonly:
-        AND     #$01
-        BEQ     @basep          ; hash keeps the base art
-        PLA
-        RTS
+            AND     #$01
+            BEQ     @basep          ; hash keeps the base art
+            PLA
+            RTS
 @basep:
-        PLA
+            PLA
 @base:
-        TXA                     ; terrain code = its metatile
-        RTS
+            TXA                     ; terrain code = its metatile
+            RTS
 
 ;----------------------------------------------------------------
 ; blit_mt - draw terrain metatile X with its top-left cell at column
 ; Y of the row set up by rowbase (the second row is Y+80).
 ;   MUST be called inside vid_enter/vid_exit.  Trashes A,Y.
 ;----------------------------------------------------------------
-        .MACRO  MTCELL k
-        LDA     mt_data+(k)*MT_MAX,X
-        STA     (vptr),Y
-        LDA     mt_data+(8+k)*MT_MAX,X
-        STA     (cptr),Y
-        LDA     mt_data+(16+k)*MT_MAX,X
-        STA     (c2ptr),Y
-        .ENDMACRO
+            .MACRO  MTCELL k
+            LDA     mt_data+(k)*MT_MAX,X
+            STA     (vptr),Y
+            LDA     mt_data+(8+k)*MT_MAX,X
+            STA     (cptr),Y
+            LDA     mt_data+(16+k)*MT_MAX,X
+            STA     (c2ptr),Y
+            .ENDMACRO
 
 blit_mt:
-        MTCELL  0
-        INY
-        MTCELL  1
-        INY
-        MTCELL  2
-        INY
-        MTCELL  3
-        TYA
-        CLC
-        ADC     #SCRW-3
-        TAY
-        MTCELL  4
-        INY
-        MTCELL  5
-        INY
-        MTCELL  6
-        INY
-        MTCELL  7
-        RTS
+            MTCELL  0
+            INY
+            MTCELL  1
+            INY
+            MTCELL  2
+            INY
+            MTCELL  3
+            TYA
+            CLC
+            ADC     #SCRW-3
+            TAY
+            MTCELL  4
+            INY
+            MTCELL  5
+            INY
+            MTCELL  6
+            INY
+            MTCELL  7
+            RTS

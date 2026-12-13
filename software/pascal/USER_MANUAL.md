@@ -949,4 +949,4 @@ The file is padded to 128-byte sector boundaries (DOS/65 requirement). The runti
 
 ---
 
-*Pascal/65 is inspired by the UCSD p-System. See PLAN.md for implementation notes and the full opcode reference.*
+*Pascal/65 is inspired by the UCSD p-System. See [docs/history/PLAN.md](docs/history/PLAN.md) for implementation notes and the full opcode reference.*

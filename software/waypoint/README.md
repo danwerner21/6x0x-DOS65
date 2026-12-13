@@ -80,7 +80,7 @@ on. You have 3 landers.
 
 On the build machine, run `make` in this folder. It uses ca65, ld65, srec_cat
 and cpmcp, the same chain as Swarmfall, and copies `WAYPOINT.COM` into
-`bin/6502PC/DOS65_6502PC.IMG`.
+`bin/6502PC/DOS65_6502PC.IMG`. It also copies `WAYPOINT.COM` to `bin/6502PC`. `make pretty` reformats the source with pretty6502.
 
 | File | Contents |
 |---|---|

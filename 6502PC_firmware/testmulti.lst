@@ -1055,7 +1055,7 @@ Current file: testmulti.asm
 001330  2  F0 1F                BEQ     KBD_DEC5C       ; NOPE, MOVE ON
 001332  2               
 001332  2               ; PERFORM EXTENDED KEY MAPPING
-001332  2  A2 00                LDX     #$00             ; GET SCANCODE
+001332  2  A2 00                LDX     #$00            ; GET SCANCODE
 001334  2               KBD_DEC5A:
 001334  2  BD 79 16             LDA     KBD_MAPEXT,X    ; GET FIRST BYTE OF PAIR FROM EXT MAP TABLE
 001337  2  E8                   INX
@@ -1445,9 +1445,9 @@ Current file: testmulti.asm
 0016C7  2               
 0016C7  2               
 0016C7  2               KBD_BUFFERPTR:
-0016C7  2  00                   .BYTE $00
+0016C7  2  00                   .BYTE   $00
 0016C8  2               KBD_BUFFER:
-0016C8  2  00 00 00 00          .BYTE $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+0016C8  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 0016CC  2  00 00 00 00  
 0016D0  2  00 00 00 00  
 0016DA  2               

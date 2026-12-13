@@ -1156,20 +1156,23 @@ Current file: bitsweep.asm
 000ECE  2  00 50 A0 F0          .REPEAT 24, I
 000ED2  2  40 90 E0 30  
 000ED6  2  80 D0 20 70  
-000EE6  2                       .BYTE   <(I*80)
-000EE6  2                       .ENDREP
+000EE6  2                           .BYTE   <(I*80)
+000EE6  2                           .ENDREP
 000EE6  2               row80_hi:
-000EE6  2  00 00 00 00          .REPEAT 24, I
+000EE6  2  00 00 00 00              .REPEAT 24, I
 000EEA  2  01 01 01 02  
 000EEE  2  02 02 03 03  
-000EFE  2                       .BYTE   >(I*80)
-000EFE  2                       .ENDREP
+000EFE  2                               .BYTE   >(I*80)
+000EFE  2                               .ENDREP
 000EFE  2               
-000EFE  2  53 43 4F 52  s_score:        .BYTE   "SCORE",0
+000EFE  2               s_score:
+000EFE  2  53 43 4F 52                  .BYTE   "SCORE",0
 000F02  2  45 00        
-000F04  2  48 49 47 48  s_high:         .BYTE   "HIGH",0
+000F04  2               s_high:
+000F04  2  48 49 47 48                  .BYTE   "HIGH",0
 000F08  2  00           
-000F09  2  4C 45 56 45  s_level:        .BYTE   "LEVEL",0
+000F09  2               s_level:
+000F09  2  4C 45 56 45                  .BYTE   "LEVEL",0
 000F0D  2  4C 00        
 000F0F  2               
 000F0F  1                       .INCLUDE "sound.asm"
@@ -1348,28 +1351,36 @@ Current file: bitsweep.asm
 00102A  2  60                   RTS
 00102B  2               
 00102B  2               ;                 BIT1  BIT2  POWER EAT   DIE   LIFE  CLEAR TICK  BONUS
-00102B  2  AA E6 A4 BC  sx_p0lo:  .BYTE   <170, <230, <420, <700, <140, <110, <300, <90,  <260
+00102B  2               sx_p0lo:
+00102B  2  AA E6 A4 BC          .BYTE   <170, <230, <420, <700, <140, <110, <300, <90,  <260
 00102F  2  8C 6E 2C 5A  
 001033  2  04           
-001034  2  00 00 01 02  sx_p0hi:  .BYTE   >170, >230, >420, >700, >140, >110, >300, >90,  >260
+001034  2               sx_p0hi:
+001034  2  00 00 01 02          .BYTE   >170, >230, >420, >700, >140, >110, >300, >90,  >260
 001038  2  00 00 01 00  
 00103C  2  01           
-00103D  2  14 EC F2 D8  sx_dlo:   .BYTE   <20,  <-20, <-14, <-40, <9,   <0,   <-8,  <0,   <-18
+00103D  2               sx_dlo:
+00103D  2  14 EC F2 D8          .BYTE   <20,  <-20, <-14, <-40, <9,   <0,   <-8,  <0,   <-18
 001041  2  09 00 F8 00  
 001045  2  EE           
-001046  2  00 FF FF FF  sx_dhi:   .BYTE   >20,  >-20, >-14, >-40, >9,   >0,   >-8,  >0,   >-18
+001046  2               sx_dhi:
+001046  2  00 FF FF FF          .BYTE   >20,  >-20, >-14, >-40, >9,   >0,   >-8,  >0,   >-18
 00104A  2  00 00 FF 00  
 00104E  2  FF           
-00104F  2  04 04 18 10  sx_len:   .BYTE   4,    4,    24,   16,   56,   48,   30,   2,    10
+00104F  2               sx_len:
+00104F  2  04 04 18 10          .BYTE   4,    4,    24,   16,   56,   48,   30,   2,    10
 001053  2  38 30 1E 02  
 001057  2  0A           
-001058  2  0B 0B 0C 0D  sx_vol:   .BYTE   11,   11,   12,   13,   13,   12,   12,   9,    12
+001058  2               sx_vol:
+001058  2  0B 0B 0C 0D          .BYTE   11,   11,   12,   13,   13,   12,   12,   9,    12
 00105C  2  0D 0C 0C 09  
 001060  2  0C           
-001061  2  01 01 01 02  sx_reps:  .BYTE   1,    1,    1,    2,    2,    1,    2,    1,    3
+001061  2               sx_reps:
+001061  2  01 01 01 02          .BYTE   1,    1,    1,    2,    2,    1,    2,    1,    3
 001065  2  02 01 02 01  
 001069  2  03           
-00106A  2  00 00 00 00  sx_flags: .BYTE   0,    0,    0,    0,    0,    1,    0,    0,    0
+00106A  2               sx_flags:
+00106A  2  00 00 00 00          .BYTE   0,    0,    0,    0,    0,    1,    0,    0,    0
 00106E  2  00 01 00 00  
 001072  2  00           
 001073  2               
@@ -1432,15 +1443,19 @@ Current file: bitsweep.asm
 0010D6  2               HUM_RUSH1       = 3             ; HUM_RUSH1-1+rush, so keep them in order
 0010D6  2               HUM_RUSH2       = 4
 0010D6  2               
-0010D6  2  96 00 2C 01  hum_lo:   .WORD   150, 300, 70,  135, 120
+0010D6  2               hum_lo:
+0010D6  2  96 00 2C 01          .WORD   150, 300, 70,  135, 120
 0010DA  2  46 00 87 00  
 0010DE  2  78 00        
-0010E0  2  D2 00 54 01  hum_hi:   .WORD   210, 340, 100, 195, 180
+0010E0  2               hum_hi:
+0010E0  2  D2 00 54 01          .WORD   210, 340, 100, 195, 180
 0010E4  2  64 00 C3 00  
 0010E8  2  B4 00        
-0010EA  2  03 08 06 05  hum_step: .BYTE   3,   8,   6,   5,   8
+0010EA  2               hum_step:
+0010EA  2  03 08 06 05          .BYTE   3,   8,   6,   5,   8
 0010EE  2  08           
-0010EF  2  05 06 06 05  hum_vol:  .BYTE   5,   6,   6,   5,   6
+0010EF  2               hum_vol:
+0010EF  2  05 06 06 05          .BYTE   5,   6,   6,   5,   6
 0010F3  2  06           
 0010F4  2               
 0010F4  2               hum_tick:
@@ -1562,13 +1577,20 @@ Current file: bitsweep.asm
 0011E1  2  60                   RTS
 0011E2  2               
 0011E2  2               ;                 START          TITLE          CLEAR          OVER
-0011E2  2  F2 5E B2 CA  song_b_lo:  .BYTE <jingle_bass,  <title_bass,   <clear_bass,   <over_bass
-0011E6  2  12 13 13 13  song_b_hi:  .BYTE >jingle_bass,  >title_bass,   >clear_bass,   >over_bass
-0011EA  2  CF 07 A1 BD  song_t_lo:  .BYTE <jingle_tune,  <title_tune,   <clear_tune,   <over_tune
-0011EE  2  12 13 13 13  song_t_hi:  .BYTE >jingle_tune,  >title_tune,   >clear_tune,   >over_tune
-0011F2  2  00 01 00 00  song_loop:  .BYTE 0,             1,             0,             0
-0011F6  2  0D 0B 0D 0C  song_top:   .BYTE 13,            11,            13,            12
-0011FA  2  07 05 07 06  song_floor: .BYTE 7,             5,             7,             6
+0011E2  2               song_b_lo:
+0011E2  2  F2 5E B2 CA          .BYTE   <jingle_bass,  <title_bass,   <clear_bass,   <over_bass
+0011E6  2               song_b_hi:
+0011E6  2  12 13 13 13          .BYTE   >jingle_bass,  >title_bass,   >clear_bass,   >over_bass
+0011EA  2               song_t_lo:
+0011EA  2  CF 07 A1 BD          .BYTE   <jingle_tune,  <title_tune,   <clear_tune,   <over_tune
+0011EE  2               song_t_hi:
+0011EE  2  12 13 13 13          .BYTE   >jingle_tune,  >title_tune,   >clear_tune,   >over_tune
+0011F2  2               song_loop:
+0011F2  2  00 01 00 00          .BYTE   0,             1,             0,             0
+0011F6  2               song_top:
+0011F6  2  0D 0B 0D 0C          .BYTE   13,            11,            13,            12
+0011FA  2               song_floor:
+0011FA  2  07 05 07 06          .BYTE   7,             5,             7,             6
 0011FE  2               
 0011FE  2               mus_tick:
 0011FE  2  AD 33 47             LDA     mus_on
@@ -1677,7 +1699,8 @@ Current file: bitsweep.asm
 0012CC  2               @done:
 0012CC  2  60                   RTS
 0012CD  2               
-0012CD  2  00 02        mv_ptrofs:      .BYTE   0, 2
+0012CD  2               mv_ptrofs:
+0012CD  2  00 02                .BYTE   0, 2
 0012CF  2               
 0012CF  2               ; MIDI note -> data value
 0012CF  2                       .DEFINE N(m) (m-35)
@@ -1703,8 +1726,8 @@ Current file: bitsweep.asm
 001306  2  FF                   .BYTE   $FF
 001307  2               
 001307  2               ; "Clock Cycle": the title loop, A minor, 8 bars, an eighth = 7 frames
-001307  2               TE = 7
-001307  2               TQ = 14
+001307  2               TE              = 7
+001307  2               TQ              = 14
 001307  2               title_tune:
 001307  2  22 0E 25 0E          .BYTE   N(69),TQ, N(72),TQ, N(76),TE, N(74),TE, N(72),TE, N(71),TE
 00130B  2  29 07 27 07  
@@ -1800,12 +1823,18 @@ Current file: bitsweep.asm
 0013ED  2               ;______________________________________________________________________________
 0013ED  2               
 0013ED  2               ; direction tables (0 up, 1 left, 2 down, 3 right)
-0013ED  2  00 FF 00 01  ddx:    .BYTE   0, $FF, 0, 1
-0013F1  2  FF 00 01 00  ddy:    .BYTE   $FF, 0, 1, 0
-0013F5  2  00 FE 00 02  dd2x:   .BYTE   0, $FE, 0, 2
-0013F9  2  FE 00 02 00  dd2y:   .BYTE   $FE, 0, 2, 0
-0013FD  2  00 FD 00 03  dd3x:   .BYTE   0, $FD, 0, 3
-001401  2  FD 00 03 00  dd3y:   .BYTE   $FD, 0, 3, 0
+0013ED  2               ddx:
+0013ED  2  00 FF 00 01          .BYTE   0, $FF, 0, 1
+0013F1  2               ddy:
+0013F1  2  FF 00 01 00          .BYTE   $FF, 0, 1, 0
+0013F5  2               dd2x:
+0013F5  2  00 FE 00 02          .BYTE   0, $FE, 0, 2
+0013F9  2               dd2y:
+0013F9  2  FE 00 02 00          .BYTE   $FE, 0, 2, 0
+0013FD  2               dd3x:
+0013FD  2  00 FD 00 03          .BYTE   0, $FD, 0, 3
+001401  2               dd3y:
+001401  2  FD 00 03 00          .BYTE   $FD, 0, 3, 0
 001405  2               
 001405  2               ;----------------------------------------------------------------
 001405  2               ; Grid helpers (all keep X)
@@ -2122,7 +2151,8 @@ Current file: bitsweep.asm
 001633  2               @r:
 001633  2  60                   RTS
 001634  2               
-001634  2  19 1A 11 12  bonus_pops:     .BYTE   SP_PTS100, SP_PTS300, SP_PTS500, SP_PTS1000, SP_PTS2000
+001634  2               bonus_pops:
+001634  2  19 1A 11 12          .BYTE   SP_PTS100, SP_PTS300, SP_PTS500, SP_PTS1000, SP_PTS2000
 001638  2  13           
 001639  2               
 001639  2               ;----------------------------------------------------------------
@@ -2265,7 +2295,8 @@ Current file: bitsweep.asm
 001719  2  79 1D 17             ADC     rush_add,Y
 00171C  2  60                   RTS
 00171D  2               
-00171D  2  00 03 06     rush_add:       .BYTE   0, 3, 6         ; 1/64 px per frame, by rush
+00171D  2               rush_add:
+00171D  2  00 03 06             .BYTE   0, 3, 6         ; 1/64 px per frame, by rush
 001720  2               
 001720  2               virus_step:
 001720  2  A6 2B                LDX     act
@@ -2606,8 +2637,10 @@ Current file: bitsweep.asm
 00194B  2  85 25                STA     ty
 00194D  2  60                   RTS
 00194E  2               
-00194E  2  25 02 25 02  corner_x:       .BYTE   37, 2, 37, 2
-001952  2  FD FD 15 15  corner_y:       .BYTE   <-3, <-3, 21, 21
+00194E  2               corner_x:
+00194E  2  25 02 25 02          .BYTE   37, 2, 37, 2
+001952  2               corner_y:
+001952  2  FD FD 15 15          .BYTE   <-3, <-3, 21, 21
 001956  2               
 001956  2               ;----------------------------------------------------------------
 001956  2               ; Collisions: same cell as the robot.  Out: A = 1 if the robot is lost.
@@ -2689,7 +2722,8 @@ Current file: bitsweep.asm
 0019EE  2  9E B5 46             STZ     vhide,X
 0019F1  2  60                   RTS
 0019F2  2               
-0019F2  2  10 11 12 13  pop_pats:       .BYTE   SP_PTS250, SP_PTS500, SP_PTS1000, SP_PTS2000
+0019F2  2               pop_pats:
+0019F2  2  10 11 12 13          .BYTE   SP_PTS250, SP_PTS500, SP_PTS1000, SP_PTS2000
 0019F6  2               
 0019F6  2               ;----------------------------------------------------------------
 0019F6  2               ; Per-frame bookkeeping: robot cell for targeting, look of every actor
@@ -2818,10 +2852,14 @@ Current file: bitsweep.asm
 001AD6  2  60                   RTS
 001AD7  2               
 001AD7  2               ;                 up           left         down         right
-001AD7  2  02 04 00 04  robot_base:     .BYTE   SP_ROBOT_U1, SP_ROBOT_R1, SP_ROBOT_D1, SP_ROBOT_R1
-001ADB  2  01 03 01 01  robot_flip:     .BYTE   SPF_SHOWN, SPF_SHOWN|SPF_FLIPH, SPF_SHOWN, SPF_SHOWN
-001ADF  2  09 08 0A 08  face_pat:       .BYTE   SP_FACE_U, SP_FACE_R, SP_FACE_D, SP_FACE_R
-001AE3  2  01 03 01 01  face_flip:      .BYTE   SPF_SHOWN, SPF_SHOWN|SPF_FLIPH, SPF_SHOWN, SPF_SHOWN
+001AD7  2               robot_base:
+001AD7  2  02 04 00 04          .BYTE   SP_ROBOT_U1, SP_ROBOT_R1, SP_ROBOT_D1, SP_ROBOT_R1
+001ADB  2               robot_flip:
+001ADB  2  01 03 01 01          .BYTE   SPF_SHOWN, SPF_SHOWN|SPF_FLIPH, SPF_SHOWN, SPF_SHOWN
+001ADF  2               face_pat:
+001ADF  2  09 08 0A 08          .BYTE   SP_FACE_U, SP_FACE_R, SP_FACE_D, SP_FACE_R
+001AE3  2               face_flip:
+001AE3  2  01 03 01 01          .BYTE   SPF_SHOWN, SPF_SHOWN|SPF_FLIPH, SPF_SHOWN, SPF_SHOWN
 001AE7  2               
 001AE7  2               ;----------------------------------------------------------------
 001AE7  2               ; rand - xorshift16 (7,9,8).  A = random byte.  Keeps X, Y.
@@ -2844,14 +2882,14 @@ Current file: bitsweep.asm
 001AFB  2  00 01 04 09          .REPEAT 128, I
 001AFF  2  10 19 24 31  
 001B03  2  40 51 64 79  
-001B7B  2                       .BYTE   <(I*I)
-001B7B  2                       .ENDREP
+001B7B  2                           .BYTE   <(I*I)
+001B7B  2                           .ENDREP
 001B7B  2               sq_hi:
-001B7B  2  00 00 00 00          .REPEAT 128, I
+001B7B  2  00 00 00 00              .REPEAT 128, I
 001B7F  2  00 00 00 00  
 001B83  2  00 00 00 00  
-001BFB  2                       .BYTE   >(I*I)
-001BFB  2                       .ENDREP
+001BFB  2                               .BYTE   >(I*I)
+001BFB  2                               .ENDREP
 001BFB  2               
 001BFB  1                       .INCLUDE "game.asm"
 001BFB  2               ;______________________________________________________________________________
@@ -2971,7 +3009,8 @@ Current file: bitsweep.asm
 001CE9  2  8D 1A 47             STA     hud_dirty
 001CEC  2  60                   RTS
 001CED  2               
-001CED  2  0C 0D 0E 0F  die_pats:       .BYTE   SP_DIE1, SP_DIE2, SP_DIE3, SP_DIE4
+001CED  2               die_pats:
+001CED  2  0C 0D 0E 0F          .BYTE   SP_DIE1, SP_DIE2, SP_DIE3, SP_DIE4
 001CF1  2               
 001CF1  2               game_over:
 001CF1  2  20 E1 13             JSR     snd_stop
@@ -3153,15 +3192,20 @@ Current file: bitsweep.asm
 001E7C  2  4C 15 1A             JMP     actors_look
 001E7F  2               
 001E7F  2               ;                 virus 0   1      2       3      robot
-001E7F  2  9C 88 9C B0  st_xlo:   .BYTE   <BAY_X, <136,  <BAY_X, <176,  <ROBOT_X
+001E7F  2               st_xlo:
+001E7F  2  9C 88 9C B0          .BYTE   <BAY_X, <136,  <BAY_X, <176,  <ROBOT_X
 001E83  2  9C           
-001E84  2  00 00 00 00  st_xhi:   .BYTE   >BAY_X, >136,  >BAY_X, >176,  >ROBOT_X
+001E84  2               st_xhi:
+001E84  2  00 00 00 00          .BYTE   >BAY_X, >136,  >BAY_X, >176,  >ROBOT_X
 001E88  2  00           
-001E89  2  38 48 48 48  st_y:     .BYTE   DOOR_Y, BAY_Y, BAY_Y,  BAY_Y, ROBOT_Y
+001E89  2               st_y:
+001E89  2  38 48 48 48          .BYTE   DOOR_Y, BAY_Y, BAY_Y,  BAY_Y, ROBOT_Y
 001E8D  2  68           
-001E8E  2  01 00 02 00  st_dir:   .BYTE   DIR_LEFT, DIR_UP, DIR_DOWN, DIR_UP, DIR_LEFT
+001E8E  2               st_dir:
+001E8E  2  01 00 02 00          .BYTE   DIR_LEFT, DIR_UP, DIR_DOWN, DIR_UP, DIR_LEFT
 001E92  2  01           
-001E93  2  02 00 00 00  st_state: .BYTE   VS_ACTIVE, VS_BAY, VS_BAY, VS_BAY
+001E93  2               st_state:
+001E93  2  02 00 00 00          .BYTE   VS_ACTIVE, VS_BAY, VS_BAY, VS_BAY
 001E97  2               
 001E97  2               ; load_mode - mode_left / mode_inf from the schedule entry mode_idx
 001E97  2               load_mode:
@@ -3181,34 +3225,46 @@ Current file: bitsweep.asm
 001EB2  2  60                   RTS
 001EB3  2               
 001EB3  2               ; scatter / chase seconds, alternating, scatter first; 0 = for ever
-001EB3  2  06 12 06 12  mode_tab1:      .BYTE   6, 18, 6, 18, 4, 24, 4, 0
+001EB3  2               mode_tab1:
+001EB3  2  06 12 06 12          .BYTE   6, 18, 6, 18, 4, 24, 4, 0
 001EB7  2  04 18 04 00  
-001EBB  2  05 14 05 14  mode_tab2:      .BYTE   5, 20, 5, 20, 3, 30, 1, 0
+001EBB  2               mode_tab2:
+001EBB  2  05 14 05 14          .BYTE   5, 20, 5, 20, 3, 30, 1, 0
 001EBF  2  03 1E 01 00  
 001EC3  2               
 001EC3  2               ;----------------------------------------------------------------
 001EC3  2               ; Level tables (index lvl 0-7; later levels repeat the last)
 001EC3  2               ;----------------------------------------------------------------
-001EC3  2  40 46 46 48  lv_rspd:        .BYTE   64, 70, 70, 72, 76, 76, 78, 80
+001EC3  2               lv_rspd:
+001EC3  2  40 46 46 48          .BYTE   64, 70, 70, 72, 76, 76, 78, 80
 001EC7  2  4C 4C 4E 50  
-001ECB  2  48 4C 4C 4E  lv_rspd_fr:     .BYTE   72, 76, 76, 78, 80, 80, 82, 82
+001ECB  2               lv_rspd_fr:
+001ECB  2  48 4C 4C 4E          .BYTE   72, 76, 76, 78, 80, 80, 82, 82
 001ECF  2  50 50 52 52  
-001ED3  2  3A 40 42 44  lv_vspd:        .BYTE   58, 64, 66, 68, 72, 74, 76, 78
+001ED3  2               lv_vspd:
+001ED3  2  3A 40 42 44          .BYTE   58, 64, 66, 68, 72, 74, 76, 78
 001ED7  2  48 4A 4C 4E  
-001EDB  2  24 28 28 2A  lv_vspd_fr:     .BYTE   36, 40, 40, 42, 44, 44, 46, 46
+001EDB  2               lv_vspd_fr:
+001EDB  2  24 28 28 2A          .BYTE   36, 40, 40, 42, 44, 44, 46, 46
 001EDF  2  2C 2C 2E 2E  
-001EE3  2  1E 20 20 22  lv_vspd_tun:    .BYTE   30, 32, 32, 34, 36, 36, 38, 40
+001EE3  2               lv_vspd_tun:
+001EE3  2  1E 20 20 22          .BYTE   30, 32, 32, 34, 36, 36, 38, 40
 001EE7  2  24 24 26 28  
-001EEB  2  06 05 04 04  lv_fright:      .BYTE   6,  5,  4,  4,  3,  2,  2,  1
+001EEB  2               lv_fright:
+001EEB  2  06 05 04 04          .BYTE   6,  5,  4,  4,  3,  2,  2,  1
 001EEF  2  03 02 02 01  
-001EF3  2  0F 0A 08 05  lv_rel1:        .BYTE   15, 10, 8,  5,  5,  4,  4,  3
+001EF3  2               lv_rel1:
+001EF3  2  0F 0A 08 05          .BYTE   15, 10, 8,  5,  5,  4,  4,  3
 001EF7  2  05 04 04 03  
-001EFB  2  3C 2D 23 19  lv_rel2:        .BYTE   60, 45, 35, 25, 25, 20, 20, 15
+001EFB  2               lv_rel2:
+001EFB  2  3C 2D 23 19          .BYTE   60, 45, 35, 25, 25, 20, 20, 15
 001EFF  2  19 14 14 0F  
-001F03  2  69 50 3C 2D  lv_rel3:        .BYTE   105,80, 60, 45, 45, 35, 35, 25
+001F03  2               lv_rel3:
+001F03  2  69 50 3C 2D          .BYTE   105,80, 60, 45, 45, 35, 35, 25
 001F07  2  2D 23 23 19  
 001F0B  2               ; bonus item: 0 resistor, 1 diode, 2 chip, 3 memory stick, 4 gold CPU
-001F0B  2  00 01 02 02  lv_item:        .BYTE   0,  1,  2,  2,  3,  3,  4,  4
+001F0B  2               lv_item:
+001F0B  2  00 01 02 02          .BYTE   0,  1,  2,  2,  3,  3,  4,  4
 001F0F  2  03 03 04 04  
 001F13  2               
 001F13  2               ;----------------------------------------------------------------
@@ -3533,7 +3589,7 @@ Current file: bitsweep.asm
 002154  2  77 61 73 64  
 002158  2  20 0D 50 70          .BYTE   ' ', $0D, 'P', 'p', $1B
 00215C  2  1B           
-00215D  2               KEYS_N = * - keys_code
+00215D  2               KEYS_N          = * - keys_code
 00215D  2               keys_act:
 00215D  2  00 01 02 03          .BYTE   DIR_UP, DIR_LEFT, DIR_DOWN, DIR_RIGHT
 002161  2  00 01 02 03          .BYTE   DIR_UP, DIR_LEFT, DIR_DOWN, DIR_RIGHT
@@ -3657,18 +3713,23 @@ Current file: bitsweep.asm
 002226  2               ;----------------------------------------------------------------
 002226  2               ; Strings
 002226  2               ;----------------------------------------------------------------
-002226  2  50 52 45 53  s_press:        .BYTE   "PRESS SPACE OR FIRE TO START",0
+002226  2               s_press:
+002226  2  50 52 45 53          .BYTE   "PRESS SPACE OR FIRE TO START",0
 00222A  2  53 20 53 50  
 00222E  2  41 43 45 20  
-002243  2  41 52 52 4F  s_help:         .BYTE   "ARROWS, WASD OR JOYSTICK TO STEER     P PAUSE     ESC QUIT",0
+002243  2               s_help:
+002243  2  41 52 52 4F          .BYTE   "ARROWS, WASD OR JOYSTICK TO STEER     P PAUSE     ESC QUIT",0
 002247  2  57 53 2C 20  
 00224B  2  57 41 53 44  
-00227E  2  52 45 41 44  s_ready:        .BYTE   "READY!",0
+00227E  2               s_ready:
+00227E  2  52 45 41 44          .BYTE   "READY!",0
 002282  2  59 21 00     
-002285  2  47 41 4D 45  s_over:         .BYTE   "GAME  OVER",0
+002285  2               s_over:
+002285  2  47 41 4D 45          .BYTE   "GAME  OVER",0
 002289  2  20 20 4F 56  
 00228D  2  45 52 00     
-002290  2  50 41 55 53  s_paused:       .BYTE   "PAUSED - PRESS P TO GO ON",0
+002290  2               s_paused:
+002290  2  50 41 55 53          .BYTE   "PAUSED - PRESS P TO GO ON",0
 002294  2  45 44 20 2D  
 002298  2  20 50 52 45  
 0022AA  2               
@@ -3860,31 +3921,42 @@ Current file: bitsweep.asm
 002416  2  60                   RTS
 002417  2               
 002417  2               ;                 virus 0   1     2     3     robot
-002417  2  60 98 D0 08  cast_xlo:       .BYTE   <(12*8), <(19*8), <(26*8), <(33*8), <(5*8)
+002417  2               cast_xlo:
+002417  2  60 98 D0 08          .BYTE   <(12*8), <(19*8), <(26*8), <(33*8), <(5*8)
 00241B  2  28           
-00241C  2  00 00 00 01  cast_xhi:       .BYTE   >(12*8), >(19*8), >(26*8), >(33*8), >(5*8)
+00241C  2               cast_xhi:
+00241C  2  00 00 00 01          .BYTE   >(12*8), >(19*8), >(26*8), >(33*8), >(5*8)
 002420  2  00           
 002421  2               ; name, text color and column (centred under the sprite: col 2*cell+1-len/2)
 002421  2               ;                 cast 0-3 = viruses, 4 = robot
-002421  2  06 07 08 09  cast_col:       .BYTE   $06, $07, $08, $09, $0D
+002421  2               cast_col:
+002421  2  06 07 08 09          .BYTE   $06, $07, $08, $09, $0D
 002425  2  0D           
-002426  2  16 23 32 40  cast_tx:        .BYTE   22, 35, 50, 64, 10
+002426  2               cast_tx:
+002426  2  16 23 32 40          .BYTE   22, 35, 50, 64, 10
 00242A  2  0A           
-00242B  2  35 3C 45 4C  cast_name_lo:   .BYTE   <s_n0, <s_n1, <s_n2, <s_n3, <s_n4
+00242B  2               cast_name_lo:
+00242B  2  35 3C 45 4C          .BYTE   <s_n0, <s_n1, <s_n2, <s_n3, <s_n4
 00242F  2  54           
-002430  2  24 24 24 24  cast_name_hi:   .BYTE   >s_n0, >s_n1, >s_n2, >s_n3, >s_n4
+002430  2               cast_name_hi:
+002430  2  24 24 24 24          .BYTE   >s_n0, >s_n1, >s_n2, >s_n3, >s_n4
 002434  2  24           
 002435  2               
-002435  2  48 55 4E 54  s_n0:           .BYTE   "HUNTER",0
+002435  2               s_n0:
+002435  2  48 55 4E 54          .BYTE   "HUNTER",0
 002439  2  45 52 00     
-00243C  2  41 4D 42 55  s_n1:           .BYTE   "AMBUSHER",0
+00243C  2               s_n1:
+00243C  2  41 4D 42 55          .BYTE   "AMBUSHER",0
 002440  2  53 48 45 52  
 002444  2  00           
-002445  2  50 49 4E 43  s_n2:           .BYTE   "PINCER",0
+002445  2               s_n2:
+002445  2  50 49 4E 43          .BYTE   "PINCER",0
 002449  2  45 52 00     
-00244C  2  44 52 49 46  s_n3:           .BYTE   "DRIFTER",0
+00244C  2               s_n3:
+00244C  2  44 52 49 46          .BYTE   "DRIFTER",0
 002450  2  54 45 52 00  
-002454  2  59 4F 55 00  s_n4:           .BYTE   "YOU",0
+002454  2               s_n4:
+002454  2  59 4F 55 00          .BYTE   "YOU",0
 002458  2               
 002458  2               ;----------------------------------------------------------------
 002458  2               ; title_wait - A frames of title idling (robot walks on the spot,
@@ -4013,14 +4085,14 @@ Current file: bitsweep.asm
 002519  2  00 28 50 78          .REPEAT MAZE_H, I
 00251D  2  A0 C8 F0 18  
 002521  2  40 68 90 B8  
-00252C  2                       .BYTE   <(I*MAZE_W)
-00252C  2                       .ENDREP
+00252C  2                           .BYTE   <(I*MAZE_W)
+00252C  2                           .ENDREP
 00252C  2               row40_hi:
-00252C  2  00 00 00 00          .REPEAT MAZE_H, I
+00252C  2  00 00 00 00              .REPEAT MAZE_H, I
 002530  2  00 00 00 01  
 002534  2  01 01 01 01  
-00253F  2                       .BYTE   >(I*MAZE_W)
-00253F  2                       .ENDREP
+00253F  2                               .BYTE   >(I*MAZE_W)
+00253F  2                               .ENDREP
 00253F  2               
 00253F  2               ;----------------------------------------------------------------
 00253F  2               ; run_demo - the robot plays level 1 on its own until it is caught,
@@ -4028,76 +4100,76 @@ Current file: bitsweep.asm
 00253F  2               ; A = TW_START if the player pressed start, else TW_TIMEOUT.
 00253F  2               ;----------------------------------------------------------------
 00253F  2               run_demo:
-00253F  2  20 E1 13             JSR     snd_stop        ; the demo is silent
-002542  2  A9 01                LDA     #1
-002544  2  8D 44 47             STA     demo_mode
-002547  2  9C 42 47             STZ     glow_on
-00254A  2  A9 02                LDA     #2
-00254C  2  8D 1C 47             STA     pal_flash
-00254F  2  9C DE 46             STZ     lvl
-002552  2  9C E0 46             STZ     board
-002555  2  AD DC 46             LDA     lives
-002558  2  48                   PHA
-002559  2  20 75 0C             JSR     txt_on
-00255C  2  A0 15                LDY     #21
-00255E  2  20 A4 0C             JSR     clear_row
-002561  2  20 75 08             JSR     vid_off
-002564  2  20 AD 1D             JSR     maze_reset
-002567  2  20 EF 1D             JSR     reset_actors
-00256A  2  9C D5 46             STZ     hide_all
-00256D  2  9C D4 46             STZ     hide_robot
-002570  2  A9 BD                LDA     #<s_demo
-002572  2  A0 26                LDY     #>s_demo
-002574  2  A2 16                LDX     #22
-002576  2  20 40 0E             JSR     message
-002579  2  A9 DC 8D 45          SETW16  demo_t, DEMO_FRAMES
+00253F  2  20 E1 13                     JSR     snd_stop        ; the demo is silent
+002542  2  A9 01                        LDA     #1
+002544  2  8D 44 47                     STA     demo_mode
+002547  2  9C 42 47                     STZ     glow_on
+00254A  2  A9 02                        LDA     #2
+00254C  2  8D 1C 47                     STA     pal_flash
+00254F  2  9C DE 46                     STZ     lvl
+002552  2  9C E0 46                     STZ     board
+002555  2  AD DC 46                     LDA     lives
+002558  2  48                           PHA
+002559  2  20 75 0C                     JSR     txt_on
+00255C  2  A0 15                        LDY     #21
+00255E  2  20 A4 0C                     JSR     clear_row
+002561  2  20 75 08                     JSR     vid_off
+002564  2  20 AD 1D                     JSR     maze_reset
+002567  2  20 EF 1D                     JSR     reset_actors
+00256A  2  9C D5 46                     STZ     hide_all
+00256D  2  9C D4 46                     STZ     hide_robot
+002570  2  A9 BD                        LDA     #<s_demo
+002572  2  A0 26                        LDY     #>s_demo
+002574  2  A2 16                        LDX     #22
+002576  2  20 40 0E                     JSR     message
+002579  2  A9 DC 8D 45                  SETW16  demo_t, DEMO_FRAMES
 00257D  2  47 A9 05 8D  
 002581  2  46 47        
 002583  2               @loop:
-002583  2  20 CA 20             JSR     read_input
-002586  2  AD FC 46             LDA     k_start
-002589  2  D0 43                BNE     @start
-00258B  2  AD FE 46             LDA     k_quit
-00258E  2  D0 3A                BNE     @end
-002590  2  20 E7 25             JSR     demo_steer
-002593  2  20 C5 14             JSR     robot_update
-002596  2  20 BA 15             JSR     bonus_check
-002599  2  20 F6 19             JSR     targets_prep
-00259C  2  20 92 16             JSR     viruses_update
-00259F  2  20 56 19             JSR     check_hits
-0025A2  2  D0 23                BNE     @lost
-0025A4  2  AD E2 46             LDA     bits_left
-0025A7  2  0D E3 46             ORA     bits_left+1
-0025AA  2  F0 1E                BEQ     @end
-0025AC  2  20 13 1F             JSR     game_timers
-0025AF  2  20 6E 21             JSR     frame_end
-0025B2  2  AD 45 47             LDA     demo_t
-0025B5  2  D0 03                BNE     @d
-0025B7  2  CE 46 47             DEC     demo_t+1
+002583  2  20 CA 20                     JSR     read_input
+002586  2  AD FC 46                     LDA     k_start
+002589  2  D0 43                        BNE     @start
+00258B  2  AD FE 46                     LDA     k_quit
+00258E  2  D0 3A                        BNE     @end
+002590  2  20 E7 25                     JSR     demo_steer
+002593  2  20 C5 14                     JSR     robot_update
+002596  2  20 BA 15                     JSR     bonus_check
+002599  2  20 F6 19                     JSR     targets_prep
+00259C  2  20 92 16                     JSR     viruses_update
+00259F  2  20 56 19                     JSR     check_hits
+0025A2  2  D0 23                        BNE     @lost
+0025A4  2  AD E2 46                     LDA     bits_left
+0025A7  2  0D E3 46                     ORA     bits_left+1
+0025AA  2  F0 1E                        BEQ     @end
+0025AC  2  20 13 1F                     JSR     game_timers
+0025AF  2  20 6E 21                     JSR     frame_end
+0025B2  2  AD 45 47                     LDA     demo_t
+0025B5  2  D0 03                        BNE     @d
+0025B7  2  CE 46 47                     DEC     demo_t+1
 0025BA  2               @d:
-0025BA  2  CE 45 47             DEC     demo_t
-0025BD  2  AD 45 47             LDA     demo_t
-0025C0  2  0D 46 47             ORA     demo_t+1
-0025C3  2  D0 BE                BNE     @loop
-0025C5  2  80 03                BRA     @end
+0025BA  2  CE 45 47                     DEC     demo_t
+0025BD  2  AD 45 47                     LDA     demo_t
+0025C0  2  0D 46 47                     ORA     demo_t+1
+0025C3  2  D0 BE                        BNE     @loop
+0025C5  2  80 03                        BRA     @end
 0025C7  2               @lost:
-0025C7  2  20 A8 1C             JSR     lose_life       ; the short-circuit, without the sound
+0025C7  2  20 A8 1C                     JSR     lose_life       ; the short-circuit, without the sound
 0025CA  2               @end:
-0025CA  2  A9 00                LDA     #TW_TIMEOUT
-0025CC  2  80 02                BRA     @out
+0025CA  2  A9 00                        LDA     #TW_TIMEOUT
+0025CC  2  80 02                        BRA     @out
 0025CE  2               @start:
-0025CE  2  A9 01                LDA     #TW_START
+0025CE  2  A9 01                        LDA     #TW_START
 0025D0  2               @out:
-0025D0  2  85 1F                STA     tmp3
-0025D2  2  68                   PLA
-0025D3  2  8D DC 46             STA     lives
-0025D6  2  9C 44 47             STZ     demo_mode
-0025D9  2  9C 2E 47             STZ     hum_on
-0025DC  2  A9 01                LDA     #1
-0025DE  2  8D 1A 47             STA     hud_dirty
-0025E1  2  20 5D 0E             JSR     clear_message
-0025E4  2  A5 1F                LDA     tmp3
-0025E6  2  60                   RTS
+0025D0  2  85 1F                        STA     tmp3
+0025D2  2  68                           PLA
+0025D3  2  8D DC 46                     STA     lives
+0025D6  2  9C 44 47                     STZ     demo_mode
+0025D9  2  9C 2E 47                     STZ     hum_on
+0025DC  2  A9 01                        LDA     #1
+0025DE  2  8D 1A 47                     STA     hud_dirty
+0025E1  2  20 5D 0E                     JSR     clear_message
+0025E4  2  A5 1F                        LDA     tmp3
+0025E6  2  60                           RTS
 0025E7  2               
 0025E7  2               ;----------------------------------------------------------------
 0025E7  2               ; demo_steer - at each cell the robot picks the open way (not back)
@@ -4106,124 +4178,125 @@ Current file: bitsweep.asm
 0025E7  2               ; there is no other way.
 0025E7  2               ;----------------------------------------------------------------
 0025E7  2               demo_steer:
-0025E7  2  A2 04                LDX     #ACT_ROBOT
-0025E9  2  20 05 14             JSR     is_aligned
-0025EC  2  F0 01                BEQ     @go
-0025EE  2  60                   RTS
+0025E7  2  A2 04                        LDX     #ACT_ROBOT
+0025E9  2  20 05 14                     JSR     is_aligned
+0025EC  2  F0 01                        BEQ     @go
+0025EE  2  60                           RTS
 0025EF  2               @go:
-0025EF  2  A2 03                LDX     #NVIRUS-1
+0025EF  2  A2 03                        LDX     #NVIRUS-1
 0025F1  2               @vc:
-0025F1  2  20 23 14             JSR     near_cell
-0025F4  2  A5 20                LDA     cx
-0025F6  2  9D 47 47             STA     dvx,X
-0025F9  2  A5 21                LDA     cy
-0025FB  2  9D 4B 47             STA     dvy,X
-0025FE  2  CA                   DEX
-0025FF  2  10 F0                BPL     @vc
-002601  2  A2 04                LDX     #ACT_ROBOT
-002603  2  20 0E 14             JSR     act_cell
-002606  2  A9 80                LDA     #$80
-002608  2  8D 4F 47             STA     ds_best         ; -128: anything beats it
-00260B  2  A9 FF                LDA     #$FF
-00260D  2  8D 51 47             STA     ds_dir
-002610  2  64 1E                STZ     tmp2
+0025F1  2  20 23 14                     JSR     near_cell
+0025F4  2  A5 20                        LDA     cx
+0025F6  2  9D 47 47                     STA     dvx,X
+0025F9  2  A5 21                        LDA     cy
+0025FB  2  9D 4B 47                     STA     dvy,X
+0025FE  2  CA                           DEX
+0025FF  2  10 F0                        BPL     @vc
+002601  2  A2 04                        LDX     #ACT_ROBOT
+002603  2  20 0E 14                     JSR     act_cell
+002606  2  A9 80                        LDA     #$80
+002608  2  8D 4F 47                     STA     ds_best         ; -128: anything beats it
+00260B  2  A9 FF                        LDA     #$FF
+00260D  2  8D 51 47                     STA     ds_dir
+002610  2  64 1E                        STZ     tmp2
 002612  2               @d:
-002612  2  AD 9F 46             LDA     adir+ACT_ROBOT
-002615  2  49 02                EOR     #2
-002617  2  C5 1E                CMP     tmp2
-002619  2  F0 43                BEQ     @nx             ; not straight back
-00261B  2  A5 1E                LDA     tmp2
-00261D  2  20 5A 14             JSR     next_cell
-002620  2  C9 04                CMP     #C_OPEN_END
-002622  2  B0 3A                BCS     @nx
-002624  2  85 1F                STA     tmp3
-002626  2  20 E7 1A             JSR     rand
-002629  2  29 03                AND     #3
-00262B  2  8D 50 47             STA     ds_sc
-00262E  2  A5 1F                LDA     tmp3
-002630  2  C9 01                CMP     #C_BIT
-002632  2  F0 04                BEQ     @bit
-002634  2  C9 02                CMP     #C_POWER
-002636  2  D0 09                BNE     @vir
+002612  2  AD 9F 46                     LDA     adir+ACT_ROBOT
+002615  2  49 02                        EOR     #2
+002617  2  C5 1E                        CMP     tmp2
+002619  2  F0 43                        BEQ     @nx             ; not straight back
+00261B  2  A5 1E                        LDA     tmp2
+00261D  2  20 5A 14                     JSR     next_cell
+002620  2  C9 04                        CMP     #C_OPEN_END
+002622  2  B0 3A                        BCS     @nx
+002624  2  85 1F                        STA     tmp3
+002626  2  20 E7 1A                     JSR     rand
+002629  2  29 03                        AND     #3
+00262B  2  8D 50 47                     STA     ds_sc
+00262E  2  A5 1F                        LDA     tmp3
+002630  2  C9 01                        CMP     #C_BIT
+002632  2  F0 04                        BEQ     @bit
+002634  2  C9 02                        CMP     #C_POWER
+002636  2  D0 09                        BNE     @vir
 002638  2               @bit:
-002638  2  AD 50 47             LDA     ds_sc
-00263B  2  18                   CLC
-00263C  2  69 08                ADC     #8
-00263E  2  8D 50 47             STA     ds_sc
+002638  2  AD 50 47                     LDA     ds_sc
+00263B  2  18                           CLC
+00263C  2  69 08                        ADC     #8
+00263E  2  8D 50 47                     STA     ds_sc
 002641  2               @vir:
-002641  2  20 74 26             JSR     ds_viruses
+002641  2  20 74 26                     JSR     ds_viruses
 002644  2               ; signed: is ds_sc > ds_best?
-002644  2  AD 50 47             LDA     ds_sc
-002647  2  38                   SEC
-002648  2  ED 4F 47             SBC     ds_best
-00264B  2  F0 11                BEQ     @nx
-00264D  2  50 02                BVC     @nov
-00264F  2  49 80                EOR     #$80
+002644  2  AD 50 47                     LDA     ds_sc
+002647  2  38                           SEC
+002648  2  ED 4F 47                     SBC     ds_best
+00264B  2  F0 11                        BEQ     @nx
+00264D  2  50 02                        BVC     @nov
+00264F  2  49 80                        EOR     #$80
 002651  2               @nov:
-002651  2  30 0B                BMI     @nx
-002653  2  AD 50 47             LDA     ds_sc
-002656  2  8D 4F 47             STA     ds_best
-002659  2  A5 1E                LDA     tmp2
-00265B  2  8D 51 47             STA     ds_dir
+002651  2  30 0B                        BMI     @nx
+002653  2  AD 50 47                     LDA     ds_sc
+002656  2  8D 4F 47                     STA     ds_best
+002659  2  A5 1E                        LDA     tmp2
+00265B  2  8D 51 47                     STA     ds_dir
 00265E  2               @nx:
-00265E  2  E6 1E                INC     tmp2
-002660  2  A5 1E                LDA     tmp2
-002662  2  C9 04                CMP     #4
-002664  2  D0 AC                BNE     @d
-002666  2  AD 51 47             LDA     ds_dir
-002669  2  10 05                BPL     @set
-00266B  2  AD 9F 46             LDA     adir+ACT_ROBOT  ; dead end: back
-00266E  2  49 02                EOR     #2
+00265E  2  E6 1E                        INC     tmp2
+002660  2  A5 1E                        LDA     tmp2
+002662  2  C9 04                        CMP     #4
+002664  2  D0 AC                        BNE     @d
+002666  2  AD 51 47                     LDA     ds_dir
+002669  2  10 05                        BPL     @set
+00266B  2  AD 9F 46                     LDA     adir+ACT_ROBOT  ; dead end: back
+00266E  2  49 02                        EOR     #2
 002670  2               @set:
-002670  2  8D CD 46             STA     want
-002673  2  60                   RTS
+002670  2  8D CD 46                     STA     want
+002673  2  60                           RTS
 002674  2               
 002674  2               ; ds_viruses - add to ds_sc for every live virus within 2 cells of nx, ny
 002674  2               ds_viruses:
-002674  2  A2 03                LDX     #NVIRUS-1
+002674  2  A2 03                        LDX     #NVIRUS-1
 002676  2               @v:
-002676  2  BD A5 46             LDA     vstate,X
-002679  2  C9 02                CMP     #VS_ACTIVE
-00267B  2  D0 34                BNE     @vn
-00267D  2  BD 47 47             LDA     dvx,X
-002680  2  38                   SEC
-002681  2  E5 22                SBC     nx
-002683  2  20 B5 26             JSR     abs8
-002686  2  85 1C                STA     tmp0
-002688  2  BD 4B 47             LDA     dvy,X
-00268B  2  38                   SEC
-00268C  2  E5 23                SBC     ny
-00268E  2  20 B5 26             JSR     abs8
-002691  2  18                   CLC
-002692  2  65 1C                ADC     tmp0
-002694  2  C9 03                CMP     #3
-002696  2  B0 19                BCS     @vn
-002698  2  BD A9 46             LDA     vfright,X
-00269B  2  F0 0B                BEQ     @bad
-00269D  2  AD 50 47             LDA     ds_sc
-0026A0  2  18                   CLC
-0026A1  2  69 0C                ADC     #12
-0026A3  2  8D 50 47             STA     ds_sc
-0026A6  2  80 09                BRA     @vn
+002676  2  BD A5 46                     LDA     vstate,X
+002679  2  C9 02                        CMP     #VS_ACTIVE
+00267B  2  D0 34                        BNE     @vn
+00267D  2  BD 47 47                     LDA     dvx,X
+002680  2  38                           SEC
+002681  2  E5 22                        SBC     nx
+002683  2  20 B5 26                     JSR     abs8
+002686  2  85 1C                        STA     tmp0
+002688  2  BD 4B 47                     LDA     dvy,X
+00268B  2  38                           SEC
+00268C  2  E5 23                        SBC     ny
+00268E  2  20 B5 26                     JSR     abs8
+002691  2  18                           CLC
+002692  2  65 1C                        ADC     tmp0
+002694  2  C9 03                        CMP     #3
+002696  2  B0 19                        BCS     @vn
+002698  2  BD A9 46                     LDA     vfright,X
+00269B  2  F0 0B                        BEQ     @bad
+00269D  2  AD 50 47                     LDA     ds_sc
+0026A0  2  18                           CLC
+0026A1  2  69 0C                        ADC     #12
+0026A3  2  8D 50 47                     STA     ds_sc
+0026A6  2  80 09                        BRA     @vn
 0026A8  2               @bad:
-0026A8  2  AD 50 47             LDA     ds_sc
-0026AB  2  38                   SEC
-0026AC  2  E9 18                SBC     #24
-0026AE  2  8D 50 47             STA     ds_sc
+0026A8  2  AD 50 47                     LDA     ds_sc
+0026AB  2  38                           SEC
+0026AC  2  E9 18                        SBC     #24
+0026AE  2  8D 50 47                     STA     ds_sc
 0026B1  2               @vn:
-0026B1  2  CA                   DEX
-0026B2  2  10 C2                BPL     @v
-0026B4  2  60                   RTS
+0026B1  2  CA                           DEX
+0026B2  2  10 C2                        BPL     @v
+0026B4  2  60                           RTS
 0026B5  2               
 0026B5  2               abs8:
-0026B5  2  10 05                BPL     @r
-0026B7  2  49 FF                EOR     #$FF
-0026B9  2  18                   CLC
-0026BA  2  69 01                ADC     #1
+0026B5  2  10 05                        BPL     @r
+0026B7  2  49 FF                        EOR     #$FF
+0026B9  2  18                           CLC
+0026BA  2  69 01                        ADC     #1
 0026BC  2               @r:
-0026BC  2  60                   RTS
+0026BC  2  60                           RTS
 0026BD  2               
-0026BD  2  44 45 4D 4F  s_demo:         .BYTE   "DEMO  -  PRESS SPACE OR FIRE TO PLAY",0
+0026BD  2               s_demo:
+0026BD  2  44 45 4D 4F                  .BYTE   "DEMO  -  PRESS SPACE OR FIRE TO PLAY",0
 0026C1  2  20 20 2D 20  
 0026C5  2  20 50 52 45  
 0026E2  2               
@@ -4233,16 +4306,16 @@ Current file: bitsweep.asm
 0026E2  1  5D 85 AD D5          .REPEAT MAZE_H, I
 0026E6  1  FD 25 4D 75  
 0026EA  1  9D C5 ED 15  
-0026F5  1                       .BYTE   <(maze+I*MAZE_W)
-0026F5  1                       .ENDREP
+0026F5  1                           .BYTE   <(maze+I*MAZE_W)
+0026F5  1                           .ENDREP
 0026F5  1               mrow_hi:
-0026F5  1  47 47 47 47          .REPEAT MAZE_H, I
+0026F5  1  47 47 47 47              .REPEAT MAZE_H, I
 0026F9  1  47 48 48 48  
 0026FD  1  48 48 48 49  
-002708  1                       .BYTE   >(maze+I*MAZE_W)
-002708  1                       .ENDREP
+002708  1                               .BYTE   >(maze+I*MAZE_W)
+002708  1                               .ENDREP
 002708  1               
-002708  1                       .INCLUDE "data.inc"
+002708  1                               .INCLUDE "data.inc"
 002708  2               ; data.inc - GENERATED by tools/pack.py from art/*.txt.  Do not edit.
 002708  2               
 002708  2               GLYPH_FIRST     = $80
@@ -5770,140 +5843,252 @@ Current file: bitsweep.asm
 00468C  1               ; Variables (zeroed in the .COM file; set up again where it matters)
 00468C  1               ;==============================================================================
 00468C  1               ; actors 0-3 viruses, 4 robot
-00468C  1  xx xx xx xx  ax_lo:          .RES    5
+00468C  1               ax_lo:
+00468C  1  xx xx xx xx                  .RES    5
 004690  1  xx           
-004691  1  xx xx xx xx  ax_hi:          .RES    5
+004691  1               ax_hi:
+004691  1  xx xx xx xx                  .RES    5
 004695  1  xx           
-004696  1  xx xx xx xx  ay:             .RES    5
+004696  1               ay:
+004696  1  xx xx xx xx                  .RES    5
 00469A  1  xx           
-00469B  1  xx xx xx xx  adir:           .RES    5
+00469B  1               adir:
+00469B  1  xx xx xx xx                  .RES    5
 00469F  1  xx           
-0046A0  1  xx xx xx xx  aacc:           .RES    5
+0046A0  1               aacc:
+0046A0  1  xx xx xx xx                  .RES    5
 0046A4  1  xx           
 0046A5  1               ; viruses
-0046A5  1  xx xx xx xx  vstate:         .RES    NVIRUS
-0046A9  1  xx xx xx xx  vfright:        .RES    NVIRUS
-0046AD  1  xx xx xx xx  vrev:           .RES    NVIRUS
-0046B1  1  xx xx xx xx  vrel:           .RES    NVIRUS
-0046B5  1  xx xx xx xx  vhide:          .RES    NVIRUS
-0046B9  1  xx xx xx xx  vbody_pat:      .RES    NVIRUS
-0046BD  1  xx xx xx xx  vbody_flags:    .RES    NVIRUS
-0046C1  1  xx xx xx xx  vface_pat:      .RES    NVIRUS
-0046C5  1  xx xx xx xx  vface_flags:    .RES    NVIRUS
-0046C9  1  xx           vspd:           .RES    1
-0046CA  1  xx           vspd_fr:        .RES    1
-0046CB  1  xx           vspd_tun:       .RES    1
-0046CC  1  xx           rush:           .RES    1       ; 0, 1 or 2 (see RUSH1_BITS)
+0046A5  1               vstate:
+0046A5  1  xx xx xx xx                  .RES    NVIRUS
+0046A9  1               vfright:
+0046A9  1  xx xx xx xx                  .RES    NVIRUS
+0046AD  1               vrev:
+0046AD  1  xx xx xx xx                  .RES    NVIRUS
+0046B1  1               vrel:
+0046B1  1  xx xx xx xx                  .RES    NVIRUS
+0046B5  1               vhide:
+0046B5  1  xx xx xx xx                  .RES    NVIRUS
+0046B9  1               vbody_pat:
+0046B9  1  xx xx xx xx                  .RES    NVIRUS
+0046BD  1               vbody_flags:
+0046BD  1  xx xx xx xx                  .RES    NVIRUS
+0046C1  1               vface_pat:
+0046C1  1  xx xx xx xx                  .RES    NVIRUS
+0046C5  1               vface_flags:
+0046C5  1  xx xx xx xx                  .RES    NVIRUS
+0046C9  1               vspd:
+0046C9  1  xx                           .RES    1
+0046CA  1               vspd_fr:
+0046CA  1  xx                           .RES    1
+0046CB  1               vspd_tun:
+0046CB  1  xx                           .RES    1
+0046CC  1               rush:
+0046CC  1  xx                           .RES    1               ; 0, 1 or 2 (see RUSH1_BITS)
 0046CD  1               ; robot
-0046CD  1  xx           want:           .RES    1
-0046CE  1  xx           robot_spd:      .RES    1
-0046CF  1  xx           robot_anim:     .RES    1
-0046D0  1  xx           robot_moving:   .RES    1
-0046D1  1  xx           robot_pat:      .RES    1
-0046D2  1  xx           robot_flags:    .RES    1
-0046D3  1  xx           robot_dying:    .RES    1
-0046D4  1  xx           hide_robot:     .RES    1
-0046D5  1  xx           hide_all:       .RES    1
+0046CD  1               want:
+0046CD  1  xx                           .RES    1
+0046CE  1               robot_spd:
+0046CE  1  xx                           .RES    1
+0046CF  1               robot_anim:
+0046CF  1  xx                           .RES    1
+0046D0  1               robot_moving:
+0046D0  1  xx                           .RES    1
+0046D1  1               robot_pat:
+0046D1  1  xx                           .RES    1
+0046D2  1               robot_flags:
+0046D2  1  xx                           .RES    1
+0046D3  1               robot_dying:
+0046D3  1  xx                           .RES    1
+0046D4  1               hide_robot:
+0046D4  1  xx                           .RES    1
+0046D5  1               hide_all:
+0046D5  1  xx                           .RES    1
 0046D6  1               ; game
-0046D6  1  xx xx xx     score:          .RES    3       ; BCD, low byte first
-0046D9  1  xx xx xx     hiscore:        .RES    3
-0046DC  1  xx           lives:          .RES    1
-0046DD  1  xx           life_given:     .RES    1
-0046DE  1  xx           lvl:            .RES    1       ; table index 0-7
-0046DF  1  xx           level_bcd:      .RES    1
-0046E0  1  xx           board:          .RES    1       ; board index 0..NBOARDS-1
-0046E1  1  xx           first_life:     .RES    1
-0046E2  1  xx xx        bits_left:      .RES    2
-0046E4  1  xx xx        fright_t:       .RES    2
-0046E6  1  xx           eat_chain:      .RES    1
-0046E7  1  xx           mode_idx:       .RES    1
-0046E8  1  xx           mode_left:      .RES    1
-0046E9  1  xx           mode_sub:       .RES    1
-0046EA  1  xx           mode_inf:       .RES    1
-0046EB  1  xx           frame_ctr:      .RES    1
-0046EC  1  xx           blink:          .RES    1
-0046ED  1  xx           bit_tone:       .RES    1
-0046EE  1  xx           m_secs:         .RES    1
-0046EF  1  xx           rcx:            .RES    1
-0046F0  1  xx           rcy:            .RES    1
-0046F1  1  xx           v0cx:           .RES    1
-0046F2  1  xx           v0cy:           .RES    1
-0046F3  1  xx           hit_cx:         .RES    1
-0046F4  1  xx           hit_cy:         .RES    1
-0046F5  1  xx           pop_t:          .RES    1
-0046F6  1  xx xx        pop_x:          .RES    2
-0046F8  1  xx           pop_y:          .RES    1
-0046F9  1  xx           pop_pat:        .RES    1
-0046FA  1  xx           wf_n:           .RES    1
-0046FB  1  xx           flash_n:        .RES    1
+0046D6  1               score:
+0046D6  1  xx xx xx                     .RES    3               ; BCD, low byte first
+0046D9  1               hiscore:
+0046D9  1  xx xx xx                     .RES    3
+0046DC  1               lives:
+0046DC  1  xx                           .RES    1
+0046DD  1               life_given:
+0046DD  1  xx                           .RES    1
+0046DE  1               lvl:
+0046DE  1  xx                           .RES    1               ; table index 0-7
+0046DF  1               level_bcd:
+0046DF  1  xx                           .RES    1
+0046E0  1               board:
+0046E0  1  xx                           .RES    1               ; board index 0..NBOARDS-1
+0046E1  1               first_life:
+0046E1  1  xx                           .RES    1
+0046E2  1               bits_left:
+0046E2  1  xx xx                        .RES    2
+0046E4  1               fright_t:
+0046E4  1  xx xx                        .RES    2
+0046E6  1               eat_chain:
+0046E6  1  xx                           .RES    1
+0046E7  1               mode_idx:
+0046E7  1  xx                           .RES    1
+0046E8  1               mode_left:
+0046E8  1  xx                           .RES    1
+0046E9  1               mode_sub:
+0046E9  1  xx                           .RES    1
+0046EA  1               mode_inf:
+0046EA  1  xx                           .RES    1
+0046EB  1               frame_ctr:
+0046EB  1  xx                           .RES    1
+0046EC  1               blink:
+0046EC  1  xx                           .RES    1
+0046ED  1               bit_tone:
+0046ED  1  xx                           .RES    1
+0046EE  1               m_secs:
+0046EE  1  xx                           .RES    1
+0046EF  1               rcx:
+0046EF  1  xx                           .RES    1
+0046F0  1               rcy:
+0046F0  1  xx                           .RES    1
+0046F1  1               v0cx:
+0046F1  1  xx                           .RES    1
+0046F2  1               v0cy:
+0046F2  1  xx                           .RES    1
+0046F3  1               hit_cx:
+0046F3  1  xx                           .RES    1
+0046F4  1               hit_cy:
+0046F4  1  xx                           .RES    1
+0046F5  1               pop_t:
+0046F5  1  xx                           .RES    1
+0046F6  1               pop_x:
+0046F6  1  xx xx                        .RES    2
+0046F8  1               pop_y:
+0046F8  1  xx                           .RES    1
+0046F9  1               pop_pat:
+0046F9  1  xx                           .RES    1
+0046FA  1               wf_n:
+0046FA  1  xx                           .RES    1
+0046FB  1               flash_n:
+0046FB  1  xx                           .RES    1
 0046FC  1               ; input (k_start, k_pause, k_quit must stay in this order)
-0046FC  1  xx           k_start:        .RES    1
-0046FD  1  xx           k_pause:        .RES    1
-0046FE  1  xx           k_quit:         .RES    1
+0046FC  1               k_start:
+0046FC  1  xx                           .RES    1
+0046FD  1               k_pause:
+0046FD  1  xx                           .RES    1
+0046FE  1               k_quit:
+0046FE  1  xx                           .RES    1
 0046FF  1               ; video
-0046FF  1  xx           sp_pat:         .RES    1
-004700  1  xx           sp_flags:       .RES    1
-004701  1  xx           dq_n:           .RES    1
-004702  1  xx xx xx xx  dq_lo:          .RES    DQ_MAX
+0046FF  1               sp_pat:
+0046FF  1  xx                           .RES    1
+004700  1               sp_flags:
+004700  1  xx                           .RES    1
+004701  1               dq_n:
+004701  1  xx                           .RES    1
+004702  1               dq_lo:
+004702  1  xx xx xx xx                  .RES    DQ_MAX
 004706  1  xx xx xx xx  
-00470A  1  xx xx xx xx  dq_hi:          .RES    DQ_MAX
+00470A  1               dq_hi:
+00470A  1  xx xx xx xx                  .RES    DQ_MAX
 00470E  1  xx xx xx xx  
-004712  1  xx xx xx xx  dq_code:        .RES    DQ_MAX
+004712  1               dq_code:
+004712  1  xx xx xx xx                  .RES    DQ_MAX
 004716  1  xx xx xx xx  
-00471A  1  xx           hud_dirty:      .RES    1
-00471B  1  xx           txt_color:      .RES    1
-00471C  1  xx           pal_flash:      .RES    1
+00471A  1               hud_dirty:
+00471A  1  xx                           .RES    1
+00471B  1               txt_color:
+00471B  1  xx                           .RES    1
+00471C  1               pal_flash:
+00471C  1  xx                           .RES    1
 00471D  1               ; pacing
-00471D  1  xx xx        wait16:         .RES    2
-00471F  1  xx           pace_ok:        .RES    1
-004720  1  xx           pace_sec:       .RES    1
-004721  1  xx           pace_frames:    .RES    1
+00471D  1               wait16:
+00471D  1  xx xx                        .RES    2
+00471F  1               pace_ok:
+00471F  1  xx                           .RES    1
+004720  1               pace_sec:
+004720  1  xx                           .RES    1
+004721  1               pace_frames:
+004721  1  xx                           .RES    1
 004722  1               ; sound
-004722  1  xx           sfx_on:         .RES    1
-004723  1  xx xx        sfx_p:          .RES    2
-004725  1  xx xx        sfx_p0:         .RES    2
-004727  1  xx xx        sfx_d:          .RES    2
-004729  1  xx           sfx_len:        .RES    1
-00472A  1  xx           sfx_left:       .RES    1
-00472B  1  xx           sfx_vol:        .RES    1
-00472C  1  xx           sfx_reps:       .RES    1
-00472D  1  xx           sfx_flags:      .RES    1
-00472E  1  xx           hum_on:         .RES    1
-00472F  1  xx           hum_kind:       .RES    1
-004730  1  xx xx        hum_p:          .RES    2
-004732  1  xx           hum_dir:        .RES    1
-004733  1  xx           mus_on:         .RES    1
-004734  1  xx xx        mus_pb:         .RES    2       ; bass pointer; tune pointer follows
-004736  1  xx xx        mus_pc:         .RES    2
-004738  1  xx           mus_tb:         .RES    1       ; frames into the bass note; tune's follows
-004739  1  xx           mus_tc:         .RES    1
-00473A  1  xx           mv_ch:          .RES    1
-00473B  1  xx xx        mus_sb:         .RES    2       ; song start pointers, for looping
-00473D  1  xx xx        mus_sc:         .RES    2
-00473F  1  xx           mus_loop:       .RES    1
-004740  1  xx           mus_top:        .RES    1       ; note start volume
-004741  1  xx           mus_floor:      .RES    1       ; volume a held note decays to
+004722  1               sfx_on:
+004722  1  xx                           .RES    1
+004723  1               sfx_p:
+004723  1  xx xx                        .RES    2
+004725  1               sfx_p0:
+004725  1  xx xx                        .RES    2
+004727  1               sfx_d:
+004727  1  xx xx                        .RES    2
+004729  1               sfx_len:
+004729  1  xx                           .RES    1
+00472A  1               sfx_left:
+00472A  1  xx                           .RES    1
+00472B  1               sfx_vol:
+00472B  1  xx                           .RES    1
+00472C  1               sfx_reps:
+00472C  1  xx                           .RES    1
+00472D  1               sfx_flags:
+00472D  1  xx                           .RES    1
+00472E  1               hum_on:
+00472E  1  xx                           .RES    1
+00472F  1               hum_kind:
+00472F  1  xx                           .RES    1
+004730  1               hum_p:
+004730  1  xx xx                        .RES    2
+004732  1               hum_dir:
+004732  1  xx                           .RES    1
+004733  1               mus_on:
+004733  1  xx                           .RES    1
+004734  1               mus_pb:
+004734  1  xx xx                        .RES    2               ; bass pointer; tune pointer follows
+004736  1               mus_pc:
+004736  1  xx xx                        .RES    2
+004738  1               mus_tb:
+004738  1  xx                           .RES    1               ; frames into the bass note; tune's follows
+004739  1               mus_tc:
+004739  1  xx                           .RES    1
+00473A  1               mv_ch:
+00473A  1  xx                           .RES    1
+00473B  1               mus_sb:
+00473B  1  xx xx                        .RES    2               ; song start pointers, for looping
+00473D  1               mus_sc:
+00473D  1  xx xx                        .RES    2
+00473F  1               mus_loop:
+00473F  1  xx                           .RES    1
+004740  1               mus_top:
+004740  1  xx                           .RES    1               ; note start volume
+004741  1               mus_floor:
+004741  1  xx                           .RES    1               ; volume a held note decays to
 004742  1               ; title and demo
-004742  1  xx           glow_on:        .RES    1
-004743  1  xx           tw_col:         .RES    1
-004744  1  xx           demo_mode:      .RES    1
-004745  1  xx xx        demo_t:         .RES    2
-004747  1  xx xx xx xx  dvx:            .RES    NVIRUS
-00474B  1  xx xx xx xx  dvy:            .RES    NVIRUS
-00474F  1  xx           ds_best:        .RES    1
-004750  1  xx           ds_sc:          .RES    1
-004751  1  xx           ds_dir:         .RES    1
+004742  1               glow_on:
+004742  1  xx                           .RES    1
+004743  1               tw_col:
+004743  1  xx                           .RES    1
+004744  1               demo_mode:
+004744  1  xx                           .RES    1
+004745  1               demo_t:
+004745  1  xx xx                        .RES    2
+004747  1               dvx:
+004747  1  xx xx xx xx                  .RES    NVIRUS
+00474B  1               dvy:
+00474B  1  xx xx xx xx                  .RES    NVIRUS
+00474F  1               ds_best:
+00474F  1  xx                           .RES    1
+004750  1               ds_sc:
+004750  1  xx                           .RES    1
+004751  1               ds_dir:
+004751  1  xx                           .RES    1
 004752  1               ; bonus items
-004752  1  xx xx        bonus_t:        .RES    2       ; frames left on the board, 0 = none
-004754  1  xx           bonus_item:     .RES    1
-004755  1  xx           hist_n:         .RES    1
-004756  1  xx xx xx xx  hist:           .RES    HIST_MAX
+004752  1               bonus_t:
+004752  1  xx xx                        .RES    2               ; frames left on the board, 0 = none
+004754  1               bonus_item:
+004754  1  xx                           .RES    1
+004755  1               hist_n:
+004755  1  xx                           .RES    1
+004756  1               hist:
+004756  1  xx xx xx xx                  .RES    HIST_MAX
 00475A  1  xx xx xx     
 00475D  1               ; the board being played
-00475D  1  xx xx xx xx  maze:           .RES    MAZE_SIZE
+00475D  1               maze:
+00475D  1  xx xx xx xx                  .RES    MAZE_SIZE
 004761  1  xx xx xx xx  
 004765  1  xx xx xx xx  
 004A55  1               
 004A55  1               prog_end:
-004A55  1                       .ASSERT prog_end <= $A000, error, "program must end below $A000 (video window)"
+004A55  1                               .ASSERT prog_end <= $A000, error, "program must end below $A000 (video window)"
 004A55  1               

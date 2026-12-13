@@ -3345,7 +3345,7 @@ Current file: dos65.asm
 00CD4B  2  E0 10                CPX     #$10
 00CD4D  2  D0 F5                BNE     :-
 00CD4F  2               
-00CD4F  2  A9 17                LDA     #23            ; Mapped Video INITIALIZE
+00CD4F  2  A9 17                LDA     #23             ; Mapped Video INITIALIZE
 00CD51  2  85 32                STA     farfunct
 00CD53  2  20 F0 FF             JSR     DO_FARCALL
 00CD56  2               

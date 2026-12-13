@@ -100,10 +100,10 @@ vid_init:
         BNE     @st
         SETREG  R_SPRBASE, $40
 ; patterns -> VRAM $4000: 32 to a 4K page
-        .IF NPATTERNS > 32
-PAT_FIRST = 32
+        .IF     NPATTERNS > 32
+PAT_FIRST           = 32
         .ELSE
-PAT_FIRST = NPATTERNS
+PAT_FIRST           = NPATTERNS
         .ENDIF
         SETW16  strp, pattern_data
         LDY     #PG_PAT
@@ -111,12 +111,12 @@ PAT_FIRST = NPATTERNS
         SETW16  ptr, WIN
         SETW16  cnt, PAT_FIRST*128
         JSR     memcpy
-        .IF NPATTERNS > 32
-        LDY     #PG_PAT+1
-        JSR     map_a
-        SETW16  ptr, WIN
-        SETW16  cnt, (NPATTERNS-32)*128
-        JSR     memcpy
+        .IF     NPATTERNS > 32
+            LDY     #PG_PAT+1
+            JSR     map_a
+            SETW16  ptr, WIN
+            SETW16  cnt, (NPATTERNS-32)*128
+            JSR     memcpy
         .ENDIF
 ; modes
         JSR     regs
@@ -579,8 +579,10 @@ draw_col:
 @end:
         RTS
 
-col_gtab_lo:    .BYTE   <col_g0, <col_g1, <col_g2, <col_g3
-col_gtab_hi:    .BYTE   >col_g0, >col_g1, >col_g2, >col_g3
+col_gtab_lo:
+        .BYTE   <col_g0, <col_g1, <col_g2, <col_g3
+col_gtab_hi:
+        .BYTE   >col_g0, >col_g1, >col_g2, >col_g3
         .ASSERT WORLD_COLS <= 256, error, "column tables are indexed by Y"
 
 ;----------------------------------------------------------------
@@ -673,7 +675,8 @@ pal_pads:
         STZ     PALTAB+PE_PADLIGHT*3+2
 @r:
         RTS
-padlight:       .BYTE   $FF, $E0, $B0, $80, $60, $80, $B0, $E0
+padlight:
+        .BYTE   $FF, $E0, $B0, $80, $60, $80, $B0, $E0
 
 ; pal_flash - flash_t > 0: the sky lights up, dimming as flash_t runs
 ; down (registers mapped)
@@ -951,9 +954,11 @@ sprites_write:
         JSR     drones_write
         JMP     logo_write
 
-flame_sz:       .BYTE   0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4      ; by throttle
+flame_sz:
+        .BYTE   0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4; by throttle
         .ASSERT THR_MAX = 16, error, "flame_sz has a size for each throttle step"
-bob:            .BYTE   0, 1, 2, 1
+bob:
+        .BYTE   0, 1, 2, 1
 
 ; tilt_abs - X = |tilt|, A = SPF_FLIPH if tilted left, else 0
 tilt_abs:
@@ -1610,24 +1615,38 @@ restore_all:
 
 row80_lo:
         .REPEAT 24, I
-        .BYTE   <(I*80)
-        .ENDREP
+            .BYTE   <(I*80)
+            .ENDREP
 row80_hi:
-        .REPEAT 24, I
-        .BYTE   >(I*80)
-        .ENDREP
+            .REPEAT 24, I
+                .BYTE   >(I*80)
+                .ENDREP
 
-s_score:        .BYTE   "SCORE",0
-s_high:         .BYTE   "HIGH",0
-s_landers:      .BYTE   "LANDERS",0
-s_fuel:         .BYTE   "FUEL",0
-s_alt:          .BYTE   "ALT "
-s_across:       .BYTE   "ACROSS",0
-s_down:         .BYTE   "VERT",0
-s_tilt:         .BYTE   "TILT",0
-s_thrust:       .BYTE   "THRUST",0
-s_to:           .BYTE   "TO",0
-s_job:          .BYTE   "JOB",0
-s_of5:          .BYTE   "OF 5",0
-s_wind:         .BYTE   "WIND",0
-s_time:         .BYTE   "TIME",0
+s_score:
+                .BYTE   "SCORE",0
+s_high:
+                .BYTE   "HIGH",0
+s_landers:
+                .BYTE   "LANDERS",0
+s_fuel:
+                .BYTE   "FUEL",0
+s_alt:
+                .BYTE   "ALT "
+s_across:
+                .BYTE   "ACROSS",0
+s_down:
+                .BYTE   "VERT",0
+s_tilt:
+                .BYTE   "TILT",0
+s_thrust:
+                .BYTE   "THRUST",0
+s_to:
+                .BYTE   "TO",0
+s_job:
+                .BYTE   "JOB",0
+s_of5:
+                .BYTE   "OF 5",0
+s_wind:
+                .BYTE   "WIND",0
+s_time:
+                .BYTE   "TIME",0

@@ -477,7 +477,8 @@ meteor_one:
         LDA     m_vxi,X
         BPL     :+
         DEY
-:       TYA
+:
+        TYA
         ADC     m_xhi,X
         STA     m_xhi,X
         CLC
@@ -644,6 +645,9 @@ drones_write:
         BPL     @d
         RTS
 
-s_shower:       .BYTE   "METEOR SHOWER COMING - A PAD IS SAFE",0
-s_meteor:       .BYTE   "CRASHED - HIT BY A METEOR",0
-s_drone:        .BYTE   "CRASHED - HIT A SURVEY DRONE",0
+s_shower:
+        .BYTE   "METEOR SHOWER COMING - A PAD IS SAFE",0
+s_meteor:
+        .BYTE   "CRASHED - HIT BY A METEOR",0
+s_drone:
+        .BYTE   "CRASHED - HIT A SURVEY DRONE",0

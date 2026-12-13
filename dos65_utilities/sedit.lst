@@ -40,7 +40,7 @@ Current file: sedit.asm
 000000r 1               MODE            = $14           ; 0= OVERWRITE MODE, 1= INSERT MODE
 000000r 1               
 000000r 1               ;MACROS
-000000r 1                       .macro SAVE_EDITSTATE
+000000r 1                       .MACRO  SAVE_EDITSTATE
 000000r 1                       LDA     CSRPOSX
 000000r 1                       PHA
 000000r 1                       LDA     CSRPOSY
@@ -49,9 +49,9 @@ Current file: sedit.asm
 000000r 1                       PHA
 000000r 1                       LDA     EDTPOS+1
 000000r 1                       PHA
-000000r 1                       .endmacro
+000000r 1                       .ENDMACRO
 000000r 1               
-000000r 1                       .macro RESTORE_EDITSTATE
+000000r 1                       .MACRO  RESTORE_EDITSTATE
 000000r 1                       PLA
 000000r 1                       STA     EDTPOS+1
 000000r 1                       PLA
@@ -60,22 +60,22 @@ Current file: sedit.asm
 000000r 1                       STA     CSRPOSY
 000000r 1                       PLA
 000000r 1                       STA     CSRPOSX
-000000r 1                       .endmacro
+000000r 1                       .ENDMACRO
 000000r 1               
-000000r 1                       .macro INC_EDTPOS
+000000r 1                       .MACRO  INC_EDTPOS
 000000r 1                       INC     EDTPOS
 000000r 1                       BNE     :+
 000000r 1                       INC     EDTPOS+1
 000000r 1               :
-000000r 1                       .endmacro
+000000r 1                       .ENDMACRO
 000000r 1               
-000000r 1                       .macro DEC_EDTPOS
+000000r 1                       .MACRO  DEC_EDTPOS
 000000r 1                       LDA     EDTPOS
 000000r 1                       BNE     :+
 000000r 1                       DEC     EDTPOS+1
 000000r 1               :
 000000r 1                       DEC     EDTPOS
-000000r 1                       .endmacro
+000000r 1                       .ENDMACRO
 000000r 1               
 000000r 1               ;MAIN PROGRAM
 000000r 1                       .SEGMENT "TEA"

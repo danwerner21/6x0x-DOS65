@@ -7,12 +7,18 @@
 ;______________________________________________________________________________
 
 ; direction tables (0 up, 1 left, 2 down, 3 right)
-ddx:    .BYTE   0, $FF, 0, 1
-ddy:    .BYTE   $FF, 0, 1, 0
-dd2x:   .BYTE   0, $FE, 0, 2
-dd2y:   .BYTE   $FE, 0, 2, 0
-dd3x:   .BYTE   0, $FD, 0, 3
-dd3y:   .BYTE   $FD, 0, 3, 0
+ddx:
+        .BYTE   0, $FF, 0, 1
+ddy:
+        .BYTE   $FF, 0, 1, 0
+dd2x:
+        .BYTE   0, $FE, 0, 2
+dd2y:
+        .BYTE   $FE, 0, 2, 0
+dd3x:
+        .BYTE   0, $FD, 0, 3
+dd3y:
+        .BYTE   $FD, 0, 3, 0
 
 ;----------------------------------------------------------------
 ; Grid helpers (all keep X)
@@ -327,7 +333,8 @@ bonus_check:
 @r:
         RTS
 
-bonus_pops:     .BYTE   SP_PTS100, SP_PTS300, SP_PTS500, SP_PTS1000, SP_PTS2000
+bonus_pops:
+        .BYTE   SP_PTS100, SP_PTS300, SP_PTS500, SP_PTS1000, SP_PTS2000
 
 ;----------------------------------------------------------------
 ; Quarantine (surge capacitor)
@@ -469,7 +476,8 @@ virus_speed:
         ADC     rush_add,Y
         RTS
 
-rush_add:       .BYTE   0, 3, 6         ; 1/64 px per frame, by rush
+rush_add:
+        .BYTE   0, 3, 6         ; 1/64 px per frame, by rush
 
 virus_step:
         LDX     act
@@ -810,8 +818,10 @@ virus_target:
         STA     ty
         RTS
 
-corner_x:       .BYTE   37, 2, 37, 2
-corner_y:       .BYTE   <-3, <-3, 21, 21
+corner_x:
+        .BYTE   37, 2, 37, 2
+corner_y:
+        .BYTE   <-3, <-3, 21, 21
 
 ;----------------------------------------------------------------
 ; Collisions: same cell as the robot.  Out: A = 1 if the robot is lost.
@@ -893,7 +903,8 @@ catch_virus:
         STZ     vhide,X
         RTS
 
-pop_pats:       .BYTE   SP_PTS250, SP_PTS500, SP_PTS1000, SP_PTS2000
+pop_pats:
+        .BYTE   SP_PTS250, SP_PTS500, SP_PTS1000, SP_PTS2000
 
 ;----------------------------------------------------------------
 ; Per-frame bookkeeping: robot cell for targeting, look of every actor
@@ -1022,10 +1033,14 @@ actors_look:
         RTS
 
 ;                 up           left         down         right
-robot_base:     .BYTE   SP_ROBOT_U1, SP_ROBOT_R1, SP_ROBOT_D1, SP_ROBOT_R1
-robot_flip:     .BYTE   SPF_SHOWN, SPF_SHOWN|SPF_FLIPH, SPF_SHOWN, SPF_SHOWN
-face_pat:       .BYTE   SP_FACE_U, SP_FACE_R, SP_FACE_D, SP_FACE_R
-face_flip:      .BYTE   SPF_SHOWN, SPF_SHOWN|SPF_FLIPH, SPF_SHOWN, SPF_SHOWN
+robot_base:
+        .BYTE   SP_ROBOT_U1, SP_ROBOT_R1, SP_ROBOT_D1, SP_ROBOT_R1
+robot_flip:
+        .BYTE   SPF_SHOWN, SPF_SHOWN|SPF_FLIPH, SPF_SHOWN, SPF_SHOWN
+face_pat:
+        .BYTE   SP_FACE_U, SP_FACE_R, SP_FACE_D, SP_FACE_R
+face_flip:
+        .BYTE   SPF_SHOWN, SPF_SHOWN|SPF_FLIPH, SPF_SHOWN, SPF_SHOWN
 
 ;----------------------------------------------------------------
 ; rand - xorshift16 (7,9,8).  A = random byte.  Keeps X, Y.
@@ -1046,9 +1061,9 @@ rand:
 
 sq_lo:
         .REPEAT 128, I
-        .BYTE   <(I*I)
-        .ENDREP
+            .BYTE   <(I*I)
+            .ENDREP
 sq_hi:
-        .REPEAT 128, I
-        .BYTE   >(I*I)
-        .ENDREP
+            .REPEAT 128, I
+                .BYTE   >(I*I)
+                .ENDREP

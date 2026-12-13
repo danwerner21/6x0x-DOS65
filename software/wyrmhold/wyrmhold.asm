@@ -59,7 +59,7 @@ title_screen:
         JSR     music_start
         LDA     #1
         STA     ttl_lvl
-@fade:                          ; fade in, 8 frames a level (about 1 s)
+@fade:  ; fade in, 8 frames a level (about 1 s)
         LDA     ttl_lvl
         JSR     pal_look
         LDA     #8
@@ -547,25 +547,25 @@ regen_ctr:                      ; turns toward the next natural HP (not saved)
         .BYTE   0
 
 ; sound driver (sound.asm): music voices A, B, C
-mu_on:                          ; voice playing
+mu_on:  ; voice playing
         .RES    3
-mu_lo:                          ; read pointer
+mu_lo:  ; read pointer
         .RES    3
 mu_hi:
         .RES    3
-mu_blo:                         ; loop start
+mu_blo: ; loop start
         .RES    3
 mu_bhi:
         .RES    3
-mu_cnt:                         ; frames left of the note
+mu_cnt: ; frames left of the note
         .RES    3
-mu_vol:                         ; the voice's volume (bit 4: envelope)
+mu_vol: ; the voice's volume (bit 4: envelope)
         .RES    3
-mu_plo:                         ; the note's period
+mu_plo: ; the note's period
         .RES    3
 mu_phi:
         .RES    3
-mu_snd:                         ; volume of the note (0 = rest)
+mu_snd: ; volume of the note (0 = rest)
         .RES    3
 mu_spd:
         .BYTE   1
@@ -603,12 +603,12 @@ mus_lock:                       ; mus_region leaves the music alone
 end_song:
         .BYTE   0
 ; the title (title.asm)
-ttl_fl:                         ; ttl_putf's sprite flags
+ttl_fl: ; ttl_putf's sprite flags
         .BYTE   0
 ; the saved journey (save.asm)
-ow_sum:                         ; sum of the decoded overworld
+ow_sum: ; sum of the decoded overworld
         .WORD   0
-sv_ok:                          ; gfx_buf holds a good save
+sv_ok:  ; gfx_buf holds a good save
         .BYTE   0
 ttl_t:
         .BYTE   0
@@ -616,11 +616,11 @@ ttl_n:
         .BYTE   0
 ttl_lvl:
         .BYTE   0
-ttl_x:                          ; the dragon's x (signed)
+ttl_x:  ; the dragon's x (signed)
         .WORD   0
 ttl_y:
         .BYTE   0
-ttl_px:                         ; ttl_put's position
+ttl_px: ; ttl_put's position
         .WORD   0
 ttl_py:
         .BYTE   0
@@ -634,7 +634,7 @@ mus_cur:                        ; the region's song in mus_sbuf ($FF none)
         .BYTE   $FF
 mus_t:
         .BYTE   0
-mc_n:                           ; mus_copy's count
+mc_n:   ; mus_copy's count
         .WORD   0
 mus_sbuf:                       ; the region's song
         .RES    MUS_SONG_MAX
@@ -649,7 +649,7 @@ sx_lo:
         .BYTE   0
 sx_hi:
         .BYTE   0
-sx_cnt:                         ; frames left of the step (0 = none)
+sx_cnt: ; frames left of the step (0 = none)
         .BYTE   0
 sx_mask:
         .BYTE   0
@@ -739,9 +739,9 @@ spr_pat:
         .BYTE   0
 spr_flags:
         .BYTE   0
-spr_fl:                         ; shadow of each sprite's flags byte
+spr_fl: ; shadow of each sprite's flags byte
         .RES    SPN_COUNT
-spr_dx:                         ; pixel nudge for spr_at (signed)
+spr_dx: ; pixel nudge for spr_at (signed)
         .BYTE   0
 spr_dy:
         .BYTE   0
@@ -830,21 +830,21 @@ spr_ofs:
         .BYTE   0
 
 ; map view and glides (scroll.asm): ring position, what was shown last
-cam_ok:                         ; 0: next render_view draws everything
+cam_ok: ; 0: next render_view draws everything
         .BYTE   0
 cam_loc:
         .BYTE   0
 map_dirty:                      ; a map tile changed (settile)
         .BYTE   0
-scr_c:                          ; ring column at screen column 0 (0-79)
+scr_c:  ; ring column at screen column 0 (0-79)
         .BYTE   0
-scr_r2:                         ; scroll Y / 4 (0-39)
+scr_r2: ; scroll Y / 4 (0-39)
         .BYTE   0
-cam_dx:                         ; the hero's step this turn
+cam_dx: ; the hero's step this turn
         .BYTE   0
 cam_dy:
         .BYTE   0
-tw_r:                           ; tween: pixels still to go (12, 8, 4, 0)
+tw_r:   ; tween: pixels still to go (12, 8, 4, 0)
         .BYTE   0
 tw_x:
         .BYTE   0
@@ -934,12 +934,12 @@ tea_end:
 ; copies it into msgbuf) - padded up to $A000 so it stays in this one
 ; absolute segment.  tools/validate.py checks what goes in it.
 ;----------------------------------------------------------------
-        .assert tea_end <= $A000, error, "the program runs into the $A000 window"
-        .RES    $A000 - tea_end         ; zeros in the .COM file
+        .ASSERT tea_end <= $A000, error, "the program runs into the $A000 window"
+        .RES    $A000 - tea_end ; zeros in the .COM file
 high_start:
         .INCLUDE "high.asm"
 high_end:
-        .assert high_end <= $B800, error, "high.asm runs into DOS/65 at $B800"
-        .EXPORT tea_end, high_end       ; listed in wyrmhold.map
+        .ASSERT high_end <= $B800, error, "high.asm runs into DOS/65 at $B800"
+        .EXPORT tea_end, high_end; listed in wyrmhold.map
 
         .END

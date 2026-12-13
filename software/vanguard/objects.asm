@@ -231,18 +231,27 @@ add_score:
 ; The kinds of thing, by type (OT_*)
 ;----------------------------------------------------------------
 ;                 none  DART  BOLT  TORP  BURST WEDGE SHADE MINE  ROCK  POST  DEPOT
-t_flags:  .BYTE   0, TF_RAIDER|TF_BEAM|TF_TORP, TF_BEAM, 0, 0
-          .BYTE   TF_RAIDER|TF_BEAM|TF_TORP, TF_RAIDER|TF_BEAM|TF_TORP, TF_BEAM|TF_TORP, TF_BEAM|TF_TORP
-          .BYTE   0, 0
-t_speed:  .BYTE   0,    4,    0,    0,    0,    3,    5,    0,    0,    0,    0
-t_fast:   .BYTE   0,    5,    0,    0,    0,    4,    6,    0,    0,    0,    0
-t_turn:   .BYTE   0,    2,    0,    0,    0,    1,    3,    0,    0,    0,    0
-t_hp:     .BYTE   0,    3,    1,    0,    0,    5,    1,    1,    3,    0,    0     ; beam hits (a torpedo always kills)
-t_score:  .BYTE   0,    $01,  0,    0,    0,    $03,  $05,  $01,  0,    0,    0     ; hundreds, BCD
-blip_col: .BYTE   0,    $09,  $05,  $0B,  $06,  $09,  $09,  $06,  $0C,  $0F,  $0B
-t_pat:    .BYTE   0, SP_DART16, SP_BOLT1, SP_TORP1, SP_BURST1, SP_WEDGE16, SP_SHADE16, SP_MINE1, SP_ROCK16
-          .BYTE   SP_POST16, SP_DEPOT16
-t_kind:   .BYTE   0,    0,    1,    1,    2,    0,    0,    1,    3,    4,    4     ; pick_pat
+t_flags:
+        .BYTE   0, TF_RAIDER|TF_BEAM|TF_TORP, TF_BEAM, 0, 0
+        .BYTE   TF_RAIDER|TF_BEAM|TF_TORP, TF_RAIDER|TF_BEAM|TF_TORP, TF_BEAM|TF_TORP, TF_BEAM|TF_TORP
+        .BYTE   0, 0
+t_speed:
+        .BYTE   0,    4,    0,    0,    0,    3,    5,    0,    0,    0,    0
+t_fast:
+        .BYTE   0,    5,    0,    0,    0,    4,    6,    0,    0,    0,    0
+t_turn:
+        .BYTE   0,    2,    0,    0,    0,    1,    3,    0,    0,    0,    0
+t_hp:
+        .BYTE   0,    3,    1,    0,    0,    5,    1,    1,    3,    0,    0; beam hits (a torpedo always kills)
+t_score:
+        .BYTE   0,    $01,  0,    0,    0,    $03,  $05,  $01,  0,    0,    0; hundreds, BCD
+blip_col:
+        .BYTE   0,    $09,  $05,  $0B,  $06,  $09,  $09,  $06,  $0C,  $0F,  $0B
+t_pat:
+        .BYTE   0, SP_DART16, SP_BOLT1, SP_TORP1, SP_BURST1, SP_WEDGE16, SP_SHADE16, SP_MINE1, SP_ROCK16
+        .BYTE   SP_POST16, SP_DEPOT16
+t_kind:
+        .BYTE   0,    0,    1,    1,    2,    0,    0,    1,    3,    4,    4; pick_pat
         .ASSERT NTYPES = 11, error, "the type tables have eleven columns"
         .ASSERT OT_ROCK = 8 && OT_MINE = 7 && OT_SHADE = 6 && OT_WEDGE = 5, error, "type order"
         .ASSERT OT_POST = 9 && OT_DEPOT = 10, error, "type order"
@@ -932,9 +941,12 @@ view_obj:
 
 ; sprites of 16 (single) or 32 (double) steps: half, and how far from
 ; the middle they may be and stay inside the forward view
-half:           .BYTE   8, 16
-lim_x:          .BYTE   83, 75
-lim_y:          .BYTE   73, 65
+half:
+        .BYTE   8, 16
+lim_x:
+        .BYTE   83, 75
+lim_y:
+        .BYTE   73, 65
         .ASSERT CX - 82 - 8 >= FV_X0, error, "a sprite would cross the panel's edge"
         .ASSERT CX + 82 + 8 <= 320, error, "a sprite would run off the right"
 
@@ -957,7 +969,7 @@ pick_pat:
 @k3:
         CMP     #4              ; an outpost or the depot: sized like an
         BEQ     @big            ; asteroid, but it does not tumble
-@rock:                          ; an asteroid: bigger, so nearer sizes reach further; it tumbles
+@rock:  ; an asteroid: bigger, so nearer sizes reach further; it tumbles
         LDA     frame_ctr
         LSR     A
         LSR     A
@@ -1051,7 +1063,8 @@ pick_pat:
         .ASSERT SP_POST4 = SP_POST16+3 && SP_DEPOT4 = SP_DEPOT16+3, error, "station sizes in a row"
         .ASSERT SP_BURST5 = SP_BURST1+4, error, "bursts in a row"
 
-tumble:         .BYTE   0, SPF_FLIPH, SPF_FLIPH|SPF_FLIPV, SPF_FLIPV
+tumble:
+        .BYTE   0, SPF_FLIPH, SPF_FLIPH|SPF_FLIPV, SPF_FLIPV
 
 ; set_cx - dot_x = CX + A (signed).  Keeps X and Y.
 set_cx:
@@ -1232,5 +1245,7 @@ stars_init:
         BPL     @d
         RTS
 
-dust_col:       .BYTE   1, $0C, 3
-star_col:       .BYTE   1, $0C, $0C, 3
+dust_col:
+        .BYTE   1, $0C, 3
+star_col:
+        .BYTE   1, $0C, $0C, 3

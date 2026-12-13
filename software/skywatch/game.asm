@@ -415,7 +415,8 @@ night_sky:
         LDA     #1
         STA     pal_dirty
         RTS
-dawn_sky:       .BYTE   1, 3, 5, 8
+dawn_sky:
+        .BYTE   1, 3, 5, 8
         .ASSERT WAVES_NIGHT = 4, error, "dawn_sky: one a wave"
 
 ;----------------------------------------------------------------
@@ -680,7 +681,7 @@ key_jmp:
 keys_code:
         .BYTE   $F8, 'A', 'a', $F9, 'D', 'd', $F6, 'W', 'w', $F7, 'S', 's'
         .BYTE   ' ', $0D, 'P', 'p', $1B, 'R', 'r'
-KEYS_N = * - keys_code
+KEYS_N          = * - keys_code
 keys_act:
         .BYTE   0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3
         .BYTE   4, 4, 5, 5, 6, 7, 7
@@ -833,15 +834,27 @@ rand:
 ;----------------------------------------------------------------
 ; Strings
 ;----------------------------------------------------------------
-s_tag:          .BYTE   "ONE GUN, FOUR TOWNS, AND A LONG NIGHT",0
-s_night:        .BYTE   "NIGHT ",0
-s_dash:         .BYTE   " - ",0
-s_wave:         .BYTE   "WAVE ",0
-s_inbound:      .BYTE   " - RAIDERS INBOUND",0
-s_clear:        .BYTE   "WAVE BEATEN - 200 FOR EACH TOWN STANDING",0
-s_dawn:         .BYTE   "DAWN - NIGHT ",0
-s_held:         .BYTE   " HELD - 500 A TOWN, DAMAGE MENDED",0
-s_gunhit:       .BYTE   "THE GUN IS HIT - REPAIRING",0
-s_ready:        .BYTE   "THE GUN IS READY",0
-s_fallen:       .BYTE   "THE VALLEY HAS FALLEN - GAME OVER",0
-s_paused:       .BYTE   "PAUSED - PRESS P TO GO ON",0
+s_tag:
+        .BYTE   "ONE GUN, FOUR TOWNS, AND A LONG NIGHT",0
+s_night:
+        .BYTE   "NIGHT ",0
+s_dash:
+        .BYTE   " - ",0
+s_wave:
+        .BYTE   "WAVE ",0
+s_inbound:
+        .BYTE   " - RAIDERS INBOUND",0
+s_clear:
+        .BYTE   "WAVE BEATEN - 200 FOR EACH TOWN STANDING",0
+s_dawn:
+        .BYTE   "DAWN - NIGHT ",0
+s_held:
+        .BYTE   " HELD - 500 A TOWN, DAMAGE MENDED",0
+s_gunhit:
+        .BYTE   "THE GUN IS HIT - REPAIRING",0
+s_ready:
+        .BYTE   "THE GUN IS READY",0
+s_fallen:
+        .BYTE   "THE VALLEY HAS FALLEN - GAME OVER",0
+s_paused:
+        .BYTE   "PAUSED - PRESS P TO GO ON",0

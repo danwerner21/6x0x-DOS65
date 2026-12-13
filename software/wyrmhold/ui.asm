@@ -134,16 +134,16 @@ msg_print:
 ; byte: sprite flag bits 7-4, added to every pixel) - more faces from the
 ; two portraits, no new art.  Each offset keeps every pixel of its
 ; portrait off 0 (validate.py).
-DLG_KING        = SP_PORT_KING_TL               ; King Aldren
-DLG_FOLK        = SP_PORT_FOLK_TL               ; Eastmere folk
-DLG_VALE        = SP_PORT_FOLK_TL + $9000       ; Valehaven folk: white-haired
-DLG_SPIRIT      = SP_PORT_FOLK_TL + $E000       ; the Drowned Priestess: pale
-DLG_WIGHT       = SP_PORT_KING_TL + $D000       ; the Barrow King: grave-green
+DLG_KING        = SP_PORT_KING_TL; King Aldren
+DLG_FOLK        = SP_PORT_FOLK_TL; Eastmere folk
+DLG_VALE        = SP_PORT_FOLK_TL + $9000; Valehaven folk: white-haired
+DLG_SPIRIT      = SP_PORT_FOLK_TL + $E000; the Drowned Priestess: pale
+DLG_WIGHT       = SP_PORT_KING_TL + $D000; the Barrow King: grave-green
 DLG_X           = 8             ; portrait: two columns in from the left
 DLG_Y           = 94            ; (64x64 steps), sitting on the text rows
 DLG_TEXT        = 4             ; text column
 DLG_NAMEMAX     = 24            ; "Name: " must start the line within this
-        .assert SP_PORT_KING_BR = SP_PORT_KING_TL+3 && SP_PORT_FOLK_BR = SP_PORT_FOLK_TL+3, error, "portraits: four quarters"
+        .ASSERT SP_PORT_KING_BR = SP_PORT_KING_TL+3 && SP_PORT_FOLK_BR = SP_PORT_FOLK_TL+3, error, "portraits: four quarters"
 dialog:
         STA     dlg_l1
         STY     dlg_l1+1
@@ -338,7 +338,7 @@ spk_l1:
         .WORD   s_spirit1, s_key1, s_wake1, s_crown1
 spk_l2:
         .WORD   s_spirit2, s_key2, 0, s_crown2
-        .assert spk_tint - spk_who = SPK_COUNT && spk_l2 - spk_l1 = 2*SPK_COUNT, error, "a speech per SPK_*"
+        .ASSERT spk_tint - spk_who = SPK_COUNT && spk_l2 - spk_l1 = 2*SPK_COUNT, error, "a speech per SPK_*"
 
 ;----------------------------------------------------------------
 ; msg_redraw - blit both message buffers to the message rows via
@@ -999,8 +999,8 @@ hn_lo:
         .BYTE   <hn_cache, <hn_cairn, <hn_stone, <hn_key, <hn_crown
 hn_hi:
         .BYTE   >hn_cache, >hn_cairn, >hn_stone, >hn_key, >hn_crown
-        .assert hn_lo - hn_mask = HN_COUNT && hn_hi - hn_lo = HN_COUNT, error, "a name per note"
-hn_n:                           ; notes printed so far
+        .ASSERT hn_lo - hn_mask = HN_COUNT && hn_hi - hn_lo = HN_COUNT, error, "a name per note"
+hn_n:   ; notes printed so far
         .BYTE   0
 hn_i:
         .BYTE   0

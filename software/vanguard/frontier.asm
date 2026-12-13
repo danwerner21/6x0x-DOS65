@@ -15,7 +15,8 @@
 ;  energy and torpedoes.
 ;______________________________________________________________________________
 
-post_secs:      .BYTE   6, 8, 11, 14            ; C2 A3 D3 C4
+post_secs:
+        .BYTE   6, 8, 11, 14    ; C2 A3 D3 C4
         .ASSERT NPOSTS = 4, error, "post_secs has four outposts"
 
 ;----------------------------------------------------------------
@@ -1336,24 +1337,45 @@ post_col:
 ;----------------------------------------------------------------
 ; Strings
 ;----------------------------------------------------------------
-s_sector:       .BYTE   "SECTOR ",0
-s_dpost:        .BYTE   " - OUTPOST",0
-s_ddepot:       .BYTE   " - DEPOT",0
-s_dash:         .BYTE   " - ",0
-s_raiders2:     .BYTE   " RAIDERS",0
-s_quiet:        .BYTE   " - ALL QUIET",0
-s_post:         .BYTE   "OUTPOST ",0
-s_attack:       .BYTE   " UNDER ATTACK",0
-s_destroyed:    .BYTE   " DESTROYED",0
-s_jumpin:       .BYTE   "RAIDERS JUMPING IN",0
-s_shift:        .BYTE   "SHIFT ",0
-s_held:         .BYTE   " OVER - OUTPOSTS HELD: ",0
-s_of4:          .BYTE   " OF 4  +500 EACH",0
-s_maphelp:      .BYTE   "FRONTIER MAP - ARROWS PICK A SECTOR, J JUMPS, M CLOSES",0
-s_jumpto:       .BYTE   "JUMP TO ",0
-s_cost:         .BYTE   ": ",0
-s_energy2:      .BYTE   " ENERGY - J TO GO",0
-s_jumping:      .BYTE   "JUMPING TO ",0
-s_nojump:       .BYTE   "NOT ENOUGH ENERGY TO JUMP THAT FAR",0
-s_docked:       .BYTE   "DOCKED AT THE DEPOT - REPAIRING",0
-s_repaired:     .BYTE   "REPAIRS DONE - TORPEDOES LOADED",0
+s_sector:
+        .BYTE   "SECTOR ",0
+s_dpost:
+        .BYTE   " - OUTPOST",0
+s_ddepot:
+        .BYTE   " - DEPOT",0
+s_dash:
+        .BYTE   " - ",0
+s_raiders2:
+        .BYTE   " RAIDERS",0
+s_quiet:
+        .BYTE   " - ALL QUIET",0
+s_post:
+        .BYTE   "OUTPOST ",0
+s_attack:
+        .BYTE   " UNDER ATTACK",0
+s_destroyed:
+        .BYTE   " DESTROYED",0
+s_jumpin:
+        .BYTE   "RAIDERS JUMPING IN",0
+s_shift:
+        .BYTE   "SHIFT ",0
+s_held:
+        .BYTE   " OVER - OUTPOSTS HELD: ",0
+s_of4:
+        .BYTE   " OF 4  +500 EACH",0
+s_maphelp:
+        .BYTE   "FRONTIER MAP - ARROWS PICK A SECTOR, J JUMPS, M CLOSES",0
+s_jumpto:
+        .BYTE   "JUMP TO ",0
+s_cost:
+        .BYTE   ": ",0
+s_energy2:
+        .BYTE   " ENERGY - J TO GO",0
+s_jumping:
+        .BYTE   "JUMPING TO ",0
+s_nojump:
+        .BYTE   "NOT ENOUGH ENERGY TO JUMP THAT FAR",0
+s_docked:
+        .BYTE   "DOCKED AT THE DEPOT - REPAIRING",0
+s_repaired:
+        .BYTE   "REPAIRS DONE - TORPEDOES LOADED",0

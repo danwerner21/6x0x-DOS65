@@ -4724,10 +4724,10 @@ Current file: waypoint.asm
 005B2E  2  A9 40 8D 15          SETREG  R_SPRBASE, $40
 005B32  2  A0           
 005B33  2               ; patterns -> VRAM $4000: 32 to a 4K page
-005B33  2                       .IF NPATTERNS > 32
-005B33  2               PAT_FIRST = 32
+005B33  2                       .IF     NPATTERNS > 32
+005B33  2               PAT_FIRST           = 32
 005B33  2                       .ELSE
-005B33  2               PAT_FIRST = NPATTERNS
+005B33  2               PAT_FIRST           = NPATTERNS
 005B33  2                       .ENDIF
 005B33  2  A9 31 85 18          SETW16  strp, pattern_data
 005B37  2  A9 3E 85 19  
@@ -4738,14 +4738,14 @@ Current file: waypoint.asm
 005B48  2  A9 00 85 1A          SETW16  cnt, PAT_FIRST*128
 005B4C  2  A9 10 85 1B  
 005B50  2  20 ED 5A             JSR     memcpy
-005B53  2                       .IF NPATTERNS > 32
-005B53  2  A0 FD                LDY     #PG_PAT+1
-005B55  2  20 B1 5A             JSR     map_a
-005B58  2  A9 00 85 10          SETW16  ptr, WIN
+005B53  2                       .IF     NPATTERNS > 32
+005B53  2  A0 FD                    LDY     #PG_PAT+1
+005B55  2  20 B1 5A                 JSR     map_a
+005B58  2  A9 00 85 10              SETW16  ptr, WIN
 005B5C  2  A9 A0 85 11  
-005B60  2  A9 80 85 1A          SETW16  cnt, (NPATTERNS-32)*128
+005B60  2  A9 80 85 1A              SETW16  cnt, (NPATTERNS-32)*128
 005B64  2  A9 0C 85 1B  
-005B68  2  20 ED 5A             JSR     memcpy
+005B68  2  20 ED 5A                 JSR     memcpy
 005B6B  2                       .ENDIF
 005B6B  2               ; modes
 005B6B  2  20 CB 5A             JSR     regs
@@ -5223,8 +5223,10 @@ Current file: waypoint.asm
 005EE0  2               @end:
 005EE0  2  60                   RTS
 005EE1  2               
-005EE1  2  31 31 31 31  col_gtab_lo:    .BYTE   <col_g0, <col_g1, <col_g2, <col_g3
-005EE5  2  43 44 45 46  col_gtab_hi:    .BYTE   >col_g0, >col_g1, >col_g2, >col_g3
+005EE1  2               col_gtab_lo:
+005EE1  2  31 31 31 31          .BYTE   <col_g0, <col_g1, <col_g2, <col_g3
+005EE5  2               col_gtab_hi:
+005EE5  2  43 44 45 46          .BYTE   >col_g0, >col_g1, >col_g2, >col_g3
 005EE9  2                       .ASSERT WORLD_COLS <= 256, error, "column tables are indexed by Y"
 005EE9  2               
 005EE9  2               ;----------------------------------------------------------------
@@ -5319,7 +5321,8 @@ Current file: waypoint.asm
 005F8D  2  9C 2C A1             STZ     PALTAB+PE_PADLIGHT*3+2
 005F90  2               @r:
 005F90  2  60                   RTS
-005F91  2  FF E0 B0 80  padlight:       .BYTE   $FF, $E0, $B0, $80, $60, $80, $B0, $E0
+005F91  2               padlight:
+005F91  2  FF E0 B0 80          .BYTE   $FF, $E0, $B0, $80, $60, $80, $B0, $E0
 005F95  2  60 80 B0 E0  
 005F99  2               
 005F99  2               ; pal_flash - flash_t > 0: the sky lights up, dimming as flash_t runs
@@ -5600,11 +5603,13 @@ Current file: waypoint.asm
 0061B7  2  20 D8 7B             JSR     drones_write
 0061BA  2  4C 97 84             JMP     logo_write
 0061BD  2               
-0061BD  2  00 00 00 00  flame_sz:       .BYTE   0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4      ; by throttle
+0061BD  2               flame_sz:
+0061BD  2  00 00 00 00          .BYTE   0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4; by throttle
 0061C1  2  00 00 00 02  
 0061C5  2  02 02 02 02  
 0061CE  2                       .ASSERT THR_MAX = 16, error, "flame_sz has a size for each throttle step"
-0061CE  2  00 01 02 01  bob:            .BYTE   0, 1, 2, 1
+0061CE  2               bob:
+0061CE  2  00 01 02 01          .BYTE   0, 1, 2, 1
 0061D2  2               
 0061D2  2               ; tilt_abs - X = |tilt|, A = SPF_FLIPH if tilted left, else 0
 0061D2  2               tilt_abs:
@@ -6311,39 +6316,53 @@ Current file: waypoint.asm
 00675E  2  00 50 A0 F0          .REPEAT 24, I
 006762  2  40 90 E0 30  
 006766  2  80 D0 20 70  
-006776  2                       .BYTE   <(I*80)
-006776  2                       .ENDREP
+006776  2                           .BYTE   <(I*80)
+006776  2                           .ENDREP
 006776  2               row80_hi:
-006776  2  00 00 00 00          .REPEAT 24, I
+006776  2  00 00 00 00              .REPEAT 24, I
 00677A  2  01 01 01 02  
 00677E  2  02 02 03 03  
-00678E  2                       .BYTE   >(I*80)
-00678E  2                       .ENDREP
+00678E  2                               .BYTE   >(I*80)
+00678E  2                               .ENDREP
 00678E  2               
-00678E  2  53 43 4F 52  s_score:        .BYTE   "SCORE",0
+00678E  2               s_score:
+00678E  2  53 43 4F 52                  .BYTE   "SCORE",0
 006792  2  45 00        
-006794  2  48 49 47 48  s_high:         .BYTE   "HIGH",0
+006794  2               s_high:
+006794  2  48 49 47 48                  .BYTE   "HIGH",0
 006798  2  00           
-006799  2  4C 41 4E 44  s_landers:      .BYTE   "LANDERS",0
+006799  2               s_landers:
+006799  2  4C 41 4E 44                  .BYTE   "LANDERS",0
 00679D  2  45 52 53 00  
-0067A1  2  46 55 45 4C  s_fuel:         .BYTE   "FUEL",0
+0067A1  2               s_fuel:
+0067A1  2  46 55 45 4C                  .BYTE   "FUEL",0
 0067A5  2  00           
-0067A6  2  41 4C 54 20  s_alt:          .BYTE   "ALT "
-0067AA  2  41 43 52 4F  s_across:       .BYTE   "ACROSS",0
+0067A6  2               s_alt:
+0067A6  2  41 4C 54 20                  .BYTE   "ALT "
+0067AA  2               s_across:
+0067AA  2  41 43 52 4F                  .BYTE   "ACROSS",0
 0067AE  2  53 53 00     
-0067B1  2  56 45 52 54  s_down:         .BYTE   "VERT",0
+0067B1  2               s_down:
+0067B1  2  56 45 52 54                  .BYTE   "VERT",0
 0067B5  2  00           
-0067B6  2  54 49 4C 54  s_tilt:         .BYTE   "TILT",0
+0067B6  2               s_tilt:
+0067B6  2  54 49 4C 54                  .BYTE   "TILT",0
 0067BA  2  00           
-0067BB  2  54 48 52 55  s_thrust:       .BYTE   "THRUST",0
+0067BB  2               s_thrust:
+0067BB  2  54 48 52 55                  .BYTE   "THRUST",0
 0067BF  2  53 54 00     
-0067C2  2  54 4F 00     s_to:           .BYTE   "TO",0
-0067C5  2  4A 4F 42 00  s_job:          .BYTE   "JOB",0
-0067C9  2  4F 46 20 35  s_of5:          .BYTE   "OF 5",0
+0067C2  2               s_to:
+0067C2  2  54 4F 00                     .BYTE   "TO",0
+0067C5  2               s_job:
+0067C5  2  4A 4F 42 00                  .BYTE   "JOB",0
+0067C9  2               s_of5:
+0067C9  2  4F 46 20 35                  .BYTE   "OF 5",0
 0067CD  2  00           
-0067CE  2  57 49 4E 44  s_wind:         .BYTE   "WIND",0
+0067CE  2               s_wind:
+0067CE  2  57 49 4E 44                  .BYTE   "WIND",0
 0067D2  2  00           
-0067D3  2  54 49 4D 45  s_time:         .BYTE   "TIME",0
+0067D3  2               s_time:
+0067D3  2  54 49 4D 45                  .BYTE   "TIME",0
 0067D7  2  00           
 0067D8  2               
 0067D8  1                       .INCLUDE "sound.asm"
@@ -6549,28 +6568,36 @@ Current file: waypoint.asm
 006913  2  60                   RTS
 006914  2               
 006914  2               ;                 LAND  LOWF  EMPTY CLICK THROT READY WRONG ALARM IMPACT
-006914  2  F0 5A 96 28  sx_p0lo:  .BYTE   <240, <90,  <150, <40,  <160, <260, <300, <70,  <500
+006914  2               sx_p0lo:
+006914  2  F0 5A 96 28          .BYTE   <240, <90,  <150, <40,  <160, <260, <300, <70,  <500
 006918  2  A0 04 2C 46  
 00691C  2  F4           
-00691D  2  00 00 00 00  sx_p0hi:  .BYTE   >240, >90,  >150, >40,  >160, >260, >300, >70,  >500
+00691D  2               sx_p0hi:
+00691D  2  00 00 00 00          .BYTE   >240, >90,  >150, >40,  >160, >260, >300, >70,  >500
 006921  2  00 01 01 00  
 006925  2  01           
-006926  2  F8 00 14 00  sx_dlo:   .BYTE   <-8,  <0,   <20,  <0,   <-12, <-7,  <12,  <5,   <45
+006926  2               sx_dlo:
+006926  2  F8 00 14 00          .BYTE   <-8,  <0,   <20,  <0,   <-12, <-7,  <12,  <5,   <45
 00692A  2  F4 F9 0C 05  
 00692E  2  2D           
-00692F  2  FF 00 00 00  sx_dhi:   .BYTE   >-8,  >0,   >20,  >0,   >-12, >-7,  >12,  >5,   >45
+00692F  2               sx_dhi:
+00692F  2  FF 00 00 00          .BYTE   >-8,  >0,   >20,  >0,   >-12, >-7,  >12,  >5,   >45
 006933  2  FF FF 00 00  
 006937  2  00           
-006938  2  10 08 1E 02  sx_len:   .BYTE   16,   8,    30,   2,    3,    24,   14,   12,   10
+006938  2               sx_len:
+006938  2  10 08 1E 02          .BYTE   16,   8,    30,   2,    3,    24,   14,   12,   10
 00693C  2  03 18 0E 0C  
 006940  2  0A           
-006941  2  0C 0A 0C 07  sx_vol:   .BYTE   12,   10,   12,   7,    8,    10,   10,   13,   10
+006941  2               sx_vol:
+006941  2  0C 0A 0C 07          .BYTE   12,   10,   12,   7,    8,    10,   10,   13,   10
 006945  2  08 0A 0A 0D  
 006949  2  0A           
-00694A  2  04 01 01 01  sx_reps:  .BYTE   4,    1,    1,    1,    1,    3,    2,    6,    1
+00694A  2               sx_reps:
+00694A  2  04 01 01 01          .BYTE   4,    1,    1,    1,    1,    3,    2,    6,    1
 00694E  2  01 03 02 06  
 006952  2  01           
-006953  2  00 00 00 00  sx_flags: .BYTE   0,    0,    0,    0,    0,    0,    0,    0,    0
+006953  2               sx_flags:
+006953  2  00 00 00 00          .BYTE   0,    0,    0,    0,    0,    0,    0,    0,    0
 006957  2  00 00 00 00  
 00695B  2  00           
 00695C  2               
@@ -7256,13 +7283,17 @@ Current file: waypoint.asm
 006EA2  2               ; thrust per throttle step (1/65536 steps a frame per frame) by |tilt|
 006EA2  2               ; 0-4 (22.5 degrees each): across = 288 sin, up = 288 cos
 006EA2  2               ; THRUST_UNIT x sin / cos of 0, 22.5, 45, 67.5, 90 degrees
-006EA2  2  00 2B 4F 67  th_xlo:         .BYTE   <0,   <43,  <79,  <103, <112
+006EA2  2               th_xlo:
+006EA2  2  00 2B 4F 67          .BYTE   <0,   <43,  <79,  <103, <112
 006EA6  2  70           
-006EA7  2  00 00 00 00  th_xhi:         .BYTE   >0,   >43,  >79,  >103, >112
+006EA7  2               th_xhi:
+006EA7  2  00 00 00 00          .BYTE   >0,   >43,  >79,  >103, >112
 006EAB  2  00           
-006EAC  2  70 67 4F 2B  th_ylo:         .BYTE   <112, <103, <79,  <43,  <0
+006EAC  2               th_ylo:
+006EAC  2  70 67 4F 2B          .BYTE   <112, <103, <79,  <43,  <0
 006EB0  2  00           
-006EB1  2  00 00 00 00  th_yhi:         .BYTE   >112, >103, >79,  >43,  >0
+006EB1  2               th_yhi:
+006EB1  2  00 00 00 00          .BYTE   >112, >103, >79,  >43,  >0
 006EB5  2  00           
 006EB6  2                       .ASSERT THRUST_UNIT = 112, error, "th_x / th_y are worked out for 112"
 006EB6  2               
@@ -7324,7 +7355,8 @@ Current file: waypoint.asm
 006F08  2  AD FD 87             LDA     vx_i
 006F0B  2  10 01                BPL     :+
 006F0D  2  88                   DEY
-006F0E  2  6D F6 87     :       ADC     lx_lo
+006F0E  2               :
+006F0E  2  6D F6 87             ADC     lx_lo
 006F11  2  8D F6 87             STA     lx_lo
 006F14  2  98                   TYA
 006F15  2  6D F7 87             ADC     lx_hi
@@ -7337,7 +7369,8 @@ Current file: waypoint.asm
 006F27  2  AD 00 88             LDA     vy_i
 006F2A  2  10 01                BPL     :+
 006F2C  2  88                   DEY
-006F2D  2  6D F9 87     :       ADC     ly_lo
+006F2D  2               :
+006F2D  2  6D F9 87             ADC     ly_lo
 006F30  2  8D F9 87             STA     ly_lo
 006F33  2  98                   TYA
 006F34  2  6D FA 87             ADC     ly_hi
@@ -7782,9 +7815,11 @@ Current file: waypoint.asm
 007287  2               
 007287  2               BURST_FRAMES    = 40
 007287  2               ; debris speeds (whole parts; fractions random): out both ways, up
-007287  2  FE FF FF 00  db_vxi:         .BYTE   $FE, $FF, $FF, $00, $00, $01
+007287  2               db_vxi:
+007287  2  FE FF FF 00          .BYTE   $FE, $FF, $FF, $00, $00, $01
 00728B  2  00 01        
-00728D  2  FE FD FE FD  db_vyi:         .BYTE   $FE, $FD, $FE, $FD, $FE, $FE
+00728D  2               db_vyi:
+00728D  2  FE FD FE FD          .BYTE   $FE, $FD, $FE, $FD, $FE, $FE
 007291  2  FE FE        
 007293  2               
 007293  2               ; debris_step - the burst's frames; the bits fly, fall and settle
@@ -7828,7 +7863,8 @@ Current file: waypoint.asm
 0072DA  2  BD 8B 88             LDA     d_vxi,X
 0072DD  2  10 01                BPL     :+
 0072DF  2  88                   DEY
-0072E0  2  7D 67 88     :       ADC     d_xlo,X
+0072E0  2               :
+0072E0  2  7D 67 88             ADC     d_xlo,X
 0072E3  2  9D 67 88             STA     d_xlo,X
 0072E6  2  98                   TYA
 0072E7  2  7D 6D 88             ADC     d_xhi,X
@@ -7841,7 +7877,8 @@ Current file: waypoint.asm
 0072F9  2  BD 97 88             LDA     d_vyi,X
 0072FC  2  10 01                BPL     :+
 0072FE  2  88                   DEY
-0072FF  2  7D 79 88     :       ADC     d_ylo,X
+0072FF  2               :
+0072FF  2  7D 79 88             ADC     d_ylo,X
 007302  2  9D 79 88             STA     d_ylo,X
 007305  2  98                   TYA
 007306  2  7D 7F 88             ADC     d_yhi,X
@@ -7887,7 +7924,7 @@ Current file: waypoint.asm
 007356  2               ; Scoring.  add_score: Y = entry of sc_tab (3-byte BCD, low first).
 007356  2               ;----------------------------------------------------------------
 007356  2               sc_tab:
-007356  2  00 01 00 00          .BYTE   $00,$01,$00, $00,$02,$00, $00,$03,$00   ; 100 200 300
+007356  2  00 01 00 00          .BYTE   $00,$01,$00, $00,$02,$00, $00,$03,$00; 100 200 300
 00735A  2  02 00 00 03  
 00735E  2  00           
 00735F  2               
@@ -8063,7 +8100,7 @@ Current file: waypoint.asm
 007481  2  77 F7 53 73  
 007485  2  20 0D 50 70          .BYTE   ' ', $0D, 'P', 'p', $1B
 007489  2  1B           
-00748A  2               KEYS_N = * - keys_code
+00748A  2               KEYS_N          = * - keys_code
 00748A  2               keys_act:
 00748A  2  12 12 12 11          .BYTE   $12, $12, $12, $11, $11, $11, $21, $21, $21, $22, $22, $22
 00748E  2  11 11 21 21  
@@ -8243,81 +8280,109 @@ Current file: waypoint.asm
 0075B9  2               ;----------------------------------------------------------------
 0075B9  2               ; Strings
 0075B9  2               ;----------------------------------------------------------------
-0075B9  2  4C 45 46 54  s_help:         .BYTE   "LEFT/RIGHT TILT   UP/DOWN THROTTLE   0-8 SET IT   SPACE CUT   P   ESC",0
+0075B9  2               s_help:
+0075B9  2  4C 45 46 54          .BYTE   "LEFT/RIGHT TILT   UP/DOWN THROTTLE   0-8 SET IT   SPACE CUT   P   ESC",0
 0075BD  2  2F 52 49 47  
 0075C1  2  48 54 20 54  
-0075FF  2  47 41 4D 45  s_over:         .BYTE   "GAME  OVER",0
+0075FF  2               s_over:
+0075FF  2  47 41 4D 45          .BYTE   "GAME  OVER",0
 007603  2  20 20 4F 56  
 007607  2  45 52 00     
-00760A  2  50 41 55 53  s_paused:       .BYTE   "PAUSED - PRESS P TO GO ON",0
+00760A  2               s_paused:
+00760A  2  50 41 55 53          .BYTE   "PAUSED - PRESS P TO GO ON",0
 00760E  2  45 44 20 2D  
 007612  2  20 50 52 45  
-007624  2  4F 55 54 20  s_nofuel:       .BYTE   "OUT OF FUEL!",0
+007624  2               s_nofuel:
+007624  2  4F 55 54 20          .BYTE   "OUT OF FUEL!",0
 007628  2  4F 46 20 46  
 00762C  2  55 45 4C 21  
-007631  2  43 52 41 53  s_tipped:       .BYTE   "CRASHED - NOT UPRIGHT",0
+007631  2               s_tipped:
+007631  2  43 52 41 53          .BYTE   "CRASHED - NOT UPRIGHT",0
 007635  2  48 45 44 20  
 007639  2  2D 20 4E 4F  
-007647  2  43 52 41 53  s_missed:       .BYTE   "CRASHED - MISSED THE PAD",0
+007647  2               s_missed:
+007647  2  43 52 41 53          .BYTE   "CRASHED - MISSED THE PAD",0
 00764B  2  48 45 44 20  
 00764F  2  2D 20 4D 49  
-007660  2  43 52 41 53  s_toofast:      .BYTE   "CRASHED - CAME DOWN TOO FAST",0
+007660  2               s_toofast:
+007660  2  43 52 41 53          .BYTE   "CRASHED - CAME DOWN TOO FAST",0
 007664  2  48 45 44 20  
 007668  2  2D 20 43 41  
-00767D  2  43 52 41 53  s_slid:         .BYTE   "CRASHED - MOVING SIDEWAYS",0
+00767D  2               s_slid:
+00767D  2  43 52 41 53          .BYTE   "CRASHED - MOVING SIDEWAYS",0
 007681  2  48 45 44 20  
 007685  2  2D 20 4D 4F  
-007697  2  4D 4F 4F 4E  s_cleared:      .BYTE   "MOON CLEARED!  +1000 AND A SPARE LANDER",0
+007697  2               s_cleared:
+007697  2  4D 4F 4F 4E          .BYTE   "MOON CLEARED!  +1000 AND A SPARE LANDER",0
 00769B  2  20 43 4C 45  
 00769F  2  41 52 45 44  
-0076BF  2  46 55 45 4C  s_fuelstop:     .BYTE   "FUEL STOP - TANKS FILLED",0
+0076BF  2               s_fuelstop:
+0076BF  2  46 55 45 4C          .BYTE   "FUEL STOP - TANKS FILLED",0
 0076C3  2  20 53 54 4F  
 0076C7  2  50 20 2D 20  
-0076D8  2  44 45 4C 49  s_delivered:    .BYTE   "DELIVERED!  ",0
+0076D8  2               s_delivered:
+0076D8  2  44 45 4C 49          .BYTE   "DELIVERED!  ",0
 0076DC  2  56 45 52 45  
 0076E0  2  44 21 20 20  
-0076E5  2  46 45 41 54  s_perfect:      .BYTE   "FEATHER LANDING +300",0
+0076E5  2               s_perfect:
+0076E5  2  46 45 41 54          .BYTE   "FEATHER LANDING +300",0
 0076E9  2  48 45 52 20  
 0076ED  2  4C 41 4E 44  
-0076FA  2  47 4F 4F 44  s_good:         .BYTE   "GOOD LANDING +200",0
+0076FA  2               s_good:
+0076FA  2  47 4F 4F 44          .BYTE   "GOOD LANDING +200",0
 0076FE  2  20 4C 41 4E  
 007702  2  44 49 4E 47  
-00770C  2  46 49 52 4D  s_firm:         .BYTE   "FIRM LANDING +100",0
+00770C  2               s_firm:
+00770C  2  46 49 52 4D          .BYTE   "FIRM LANDING +100",0
 007710  2  20 4C 41 4E  
 007714  2  44 49 4E 47  
-00771E  2  20 20 44 45  s_centred:      .BYTE   "  DEAD CENTRE +100",0
+00771E  2               s_centred:
+00771E  2  20 20 44 45          .BYTE   "  DEAD CENTRE +100",0
 007722  2  41 44 20 43  
 007726  2  45 4E 54 52  
-007731  2  20 20 54 49  s_timeb:        .BYTE   "  TIME +",0
+007731  2               s_timeb:
+007731  2  20 20 54 49          .BYTE   "  TIME +",0
 007735  2  4D 45 20 2B  
 007739  2  00           
-00773A  2  43 41 52 52  s_carry:        .BYTE   "CARRY ",0
+00773A  2               s_carry:
+00773A  2  43 41 52 52          .BYTE   "CARRY ",0
 00773E  2  59 20 00     
-007741  2  20 54 4F 20  s_to_pad:       .BYTE   " TO ",0
+007741  2               s_to_pad:
+007741  2  20 54 4F 20          .BYTE   " TO ",0
 007745  2  00           
 007746  2               ; cargo (8)
-007746  2  57 41 54 45  cg_0:           .BYTE   "WATER",0
+007746  2               cg_0:
+007746  2  57 41 54 45          .BYTE   "WATER",0
 00774A  2  52 00        
-00774C  2  4F 58 59 47  cg_1:           .BYTE   "OXYGEN",0
+00774C  2               cg_1:
+00774C  2  4F 58 59 47          .BYTE   "OXYGEN",0
 007750  2  45 4E 00     
-007753  2  4D 45 44 49  cg_2:           .BYTE   "MEDICINE",0
+007753  2               cg_2:
+007753  2  4D 45 44 49          .BYTE   "MEDICINE",0
 007757  2  43 49 4E 45  
 00775B  2  00           
-00775C  2  53 45 45 44  cg_3:           .BYTE   "SEEDS",0
+00775C  2               cg_3:
+00775C  2  53 45 45 44          .BYTE   "SEEDS",0
 007760  2  53 00        
-007762  2  53 50 41 52  cg_4:           .BYTE   "SPARE PARTS",0
+007762  2               cg_4:
+007762  2  53 50 41 52          .BYTE   "SPARE PARTS",0
 007766  2  45 20 50 41  
 00776A  2  52 54 53 00  
-00776E  2  4D 41 49 4C  cg_5:           .BYTE   "MAIL",0
+00776E  2               cg_5:
+00776E  2  4D 41 49 4C          .BYTE   "MAIL",0
 007772  2  00           
-007773  2  54 4F 4F 4C  cg_6:           .BYTE   "TOOLS",0
+007773  2               cg_6:
+007773  2  54 4F 4F 4C          .BYTE   "TOOLS",0
 007777  2  53 00        
-007779  2  49 43 45 20  cg_7:           .BYTE   "ICE CORES",0
+007779  2               cg_7:
+007779  2  49 43 45 20          .BYTE   "ICE CORES",0
 00777D  2  43 4F 52 45  
 007781  2  53 00        
-007783  2  46 4C 53 5C  cargo_lo:       .BYTE   <cg_0, <cg_1, <cg_2, <cg_3, <cg_4, <cg_5, <cg_6, <cg_7
+007783  2               cargo_lo:
+007783  2  46 4C 53 5C          .BYTE   <cg_0, <cg_1, <cg_2, <cg_3, <cg_4, <cg_5, <cg_6, <cg_7
 007787  2  62 6E 73 79  
-00778B  2  77 77 77 77  cargo_hi:       .BYTE   >cg_0, >cg_1, >cg_2, >cg_3, >cg_4, >cg_5, >cg_6, >cg_7
+00778B  2               cargo_hi:
+00778B  2  77 77 77 77          .BYTE   >cg_0, >cg_1, >cg_2, >cg_3, >cg_4, >cg_5, >cg_6, >cg_7
 00778F  2  77 77 77 77  
 007793  2               
 007793  1                       .INCLUDE "hazards.asm"
@@ -8803,7 +8868,8 @@ Current file: waypoint.asm
 007AD7  2  BD 49 88             LDA     m_vxi,X
 007ADA  2  10 01                BPL     :+
 007ADC  2  88                   DEY
-007ADD  2  98           :       TYA
+007ADD  2               :
+007ADD  2  98                   TYA
 007ADE  2  7D 35 88             ADC     m_xhi,X
 007AE1  2  9D 35 88             STA     m_xhi,X
 007AE4  2  18                   CLC
@@ -8970,13 +9036,16 @@ Current file: waypoint.asm
 007C22  2  10 B6                BPL     @d
 007C24  2  60                   RTS
 007C25  2               
-007C25  2  4D 45 54 45  s_shower:       .BYTE   "METEOR SHOWER COMING - A PAD IS SAFE",0
+007C25  2               s_shower:
+007C25  2  4D 45 54 45          .BYTE   "METEOR SHOWER COMING - A PAD IS SAFE",0
 007C29  2  4F 52 20 53  
 007C2D  2  48 4F 57 45  
-007C4A  2  43 52 41 53  s_meteor:       .BYTE   "CRASHED - HIT BY A METEOR",0
+007C4A  2               s_meteor:
+007C4A  2  43 52 41 53          .BYTE   "CRASHED - HIT BY A METEOR",0
 007C4E  2  48 45 44 20  
 007C52  2  2D 20 48 49  
-007C64  2  43 52 41 53  s_drone:        .BYTE   "CRASHED - HIT A SURVEY DRONE",0
+007C64  2               s_drone:
+007C64  2  43 52 41 53          .BYTE   "CRASHED - HIT A SURVEY DRONE",0
 007C68  2  48 45 44 20  
 007C6C  2  2D 20 48 49  
 007C81  2               
@@ -9032,13 +9101,20 @@ Current file: waypoint.asm
 007CCA  2  4C 19 68             JMP     psgwr
 007CCD  2               
 007CCD  2               ;                 START          TITLE          OVER
-007CCD  2  C6 14 66     song_b_lo:  .BYTE <start_bass,   <title_bass,   <over_bass
-007CD0  2  7D 7E 7E     song_b_hi:  .BYTE >start_bass,   >title_bass,   >over_bass
-007CD3  2  B5 D1 57     song_t_lo:  .BYTE <start_tune,   <title_tune,   <over_tune
-007CD6  2  7D 7D 7E     song_t_hi:  .BYTE >start_tune,   >title_tune,   >over_tune
-007CD9  2  00 01 00     song_loop:  .BYTE 0,             1,             0
-007CDC  2  0C 0A 0B     song_top:   .BYTE 12,            10,            11
-007CDF  2  06 05 05     song_floor: .BYTE 6,             5,             5
+007CCD  2               song_b_lo:
+007CCD  2  C6 14 66             .BYTE   <start_bass,   <title_bass,   <over_bass
+007CD0  2               song_b_hi:
+007CD0  2  7D 7E 7E             .BYTE   >start_bass,   >title_bass,   >over_bass
+007CD3  2               song_t_lo:
+007CD3  2  B5 D1 57             .BYTE   <start_tune,   <title_tune,   <over_tune
+007CD6  2               song_t_hi:
+007CD6  2  7D 7D 7E             .BYTE   >start_tune,   >title_tune,   >over_tune
+007CD9  2               song_loop:
+007CD9  2  00 01 00             .BYTE   0,             1,             0
+007CDC  2               song_top:
+007CDC  2  0C 0A 0B             .BYTE   12,            10,            11
+007CDF  2               song_floor:
+007CDF  2  06 05 05             .BYTE   6,             5,             5
 007CE2  2               
 007CE2  2               ; mus_tick - once a frame while a tune plays (from snd_tick)
 007CE2  2               mus_tick:
@@ -9146,7 +9222,8 @@ Current file: waypoint.asm
 007DB2  2               @r:
 007DB2  2  60                   RTS
 007DB3  2               
-007DB3  2  00 02        mv_ptrofs:      .BYTE   0, 2
+007DB3  2               mv_ptrofs:
+007DB3  2  00 02                .BYTE   0, 2
 007DB5  2               
 007DB5  2                       .DEFINE N(m) (m-35)
 007DB5  2               
@@ -9164,8 +9241,8 @@ Current file: waypoint.asm
 007DD0  2  FF                   .BYTE   $FF
 007DD1  2               
 007DD1  2               ; "Waypoint": the title loop, 8 bars of 4 beats, an eighth = 9 frames
-007DD1  2               WE = 9
-007DD1  2               WQ = 18
+007DD1  2               WE              = 9
+007DD1  2               WQ              = 18
 007DD1  2               title_tune:
 007DD1  2  22 12 25 09          .BYTE   N(69),WQ, N(72),WE, N(76),WE, N(81),WQ, N(79),WQ
 007DD5  2  29 09 2E 12  
@@ -9392,7 +9469,8 @@ Current file: waypoint.asm
 007F54  2  A2 1A                LDX     #PEM_SETDMA
 007F56  2  4C 03 01             JMP     PEM
 007F59  2               
-007F59  2  57 41 59 50  hs_magic:       .BYTE   "WAYPTHI", HS_VERSION
+007F59  2               hs_magic:
+007F59  2  57 41 59 50          .BYTE   "WAYPTHI", HS_VERSION
 007F5D  2  54 48 49 01  
 007F61  2               hs_fcb_init:
 007F61  2  00                   .BYTE   0               ; current drive
@@ -9530,17 +9608,20 @@ Current file: waypoint.asm
 008088  2  60                   RTS
 008089  2               
 008089  2               TC_ENTRY        = $0E           ; the line being entered (pulses amber, like the pad lights)
-008089  2  31 53 54 32  rk_txt:         .BYTE   "1ST2ND3RD4TH5TH"
+008089  2               rk_txt:
+008089  2  31 53 54 32          .BYTE   "1ST2ND3RD4TH5TH"
 00808D  2  4E 44 33 52  
 008091  2  44 34 54 48  
-008098  2  05 04 04 04  hs_color:       .BYTE   TC_LABEL, TC_DIGIT, TC_DIGIT, TC_DIGIT, TC_DIGIT
+008098  2               hs_color:
+008098  2  05 04 04 04          .BYTE   TC_LABEL, TC_DIGIT, TC_DIGIT, TC_DIGIT, TC_DIGIT
 00809C  2  04           
 00809D  2               hs_rows:
 00809D  2  09 0B 0D 0F          .REPEAT HS_N, I
 0080A1  2  11           
-0080A2  2                       .BYTE   HS_ROW0 + 2*I
-0080A2  2                       .ENDREP
-0080A2  2  54 4F 50 20  t_top:          .BYTE   "TOP  PILOTS",0
+0080A2  2                           .BYTE   HS_ROW0 + 2*I
+0080A2  2                           .ENDREP
+0080A2  2               t_top:
+0080A2  2  54 4F 50 20              .BYTE   "TOP  PILOTS",0
 0080A6  2  20 50 49 4C  
 0080AA  2  4F 54 53 00  
 0080AE  2               
@@ -9548,277 +9629,280 @@ Current file: waypoint.asm
 0080AE  2               ; scores_show - the title's high score page
 0080AE  2               ;----------------------------------------------------------------
 0080AE  2               scores_show:
-0080AE  2  A9 A4 8D 1A          SETW16  title_t, SCORES_FRAMES
+0080AE  2  A9 A4 8D 1A              SETW16  title_t, SCORES_FRAMES
 0080B2  2  89 A9 01 8D  
 0080B6  2  1B 89        
-0080B8  2  20 B2 66             JSR     mode_text
-0080BB  2  20 E2 61             JSR     txt_on
-0080BE  2  A9 0F 8D AE          TEXTAT  32, 2, t_name, TC_GOOD
+0080B8  2  20 B2 66                 JSR     mode_text
+0080BB  2  20 E2 61                 JSR     txt_on
+0080BE  2  A9 0F 8D AE              TEXTAT  32, 2, t_name, TC_GOOD
 0080C2  2  88 A2 20 A0  
 0080C6  2  02 A9 07 85  
-0080D2  2  A9 FF                LDA     #$FF
-0080D4  2  20 A0 7F             JSR     hs_draw
-0080D7  2  A9 05 8D AE          TEXTAT  20, 20, s_press, TC_MSG
+0080D2  2  A9 FF                    LDA     #$FF
+0080D4  2  20 A0 7F                 JSR     hs_draw
+0080D7  2  A9 05 8D AE              TEXTAT  20, 20, s_press, TC_MSG
 0080DB  2  88 A2 14 A0  
 0080DF  2  14 A9 96 85  
-0080EB  2  A9 09 8D AE          TEXTAT  5, 22, s_help, TC_HELP
+0080EB  2  A9 09 8D AE              TEXTAT  5, 22, s_help, TC_HELP
 0080EF  2  88 A2 05 A0  
 0080F3  2  16 A9 B9 85  
-0080FF  2  20 DA 5A             JSR     vid_off
-008102  2  4C 81 75             JMP     pace_reset
+0080FF  2  20 DA 5A                 JSR     vid_off
+008102  2  4C 81 75                 JMP     pace_reset
 008105  2               
 008105  2               ;----------------------------------------------------------------
 008105  2               ; keep_high - after a game: a score that makes the table is entered
 008105  2               ;----------------------------------------------------------------
 008105  2               keep_high:
-008105  2  A2 00                LDX     #0              ; the first line the score beats
+008105  2  A2 00                    LDX     #0              ; the first line the score beats
 008107  2               @f:
-008107  2  8A                   TXA
-008108  2  0A                   ASL     A
-008109  2  85 1C                STA     tmp0
-00810B  2  8A                   TXA
-00810C  2  65 1C                ADC     tmp0            ; x3
-00810E  2  A8                   TAY
-00810F  2  AD A6 88             LDA     score+2
-008112  2  D9 35 89             CMP     hs_score+2,Y
-008115  2  90 16                BCC     @n
-008117  2  D0 1A                BNE     @in
-008119  2  AD A5 88             LDA     score+1
-00811C  2  D9 34 89             CMP     hs_score+1,Y
-00811F  2  90 0C                BCC     @n
-008121  2  D0 10                BNE     @in
-008123  2  AD A4 88             LDA     score
-008126  2  D9 33 89             CMP     hs_score,Y
-008129  2  F0 02                BEQ     @n              ; a tie stays below
-00812B  2  B0 06                BCS     @in
+008107  2  8A                       TXA
+008108  2  0A                       ASL     A
+008109  2  85 1C                    STA     tmp0
+00810B  2  8A                       TXA
+00810C  2  65 1C                    ADC     tmp0            ; x3
+00810E  2  A8                       TAY
+00810F  2  AD A6 88                 LDA     score+2
+008112  2  D9 35 89                 CMP     hs_score+2,Y
+008115  2  90 16                    BCC     @n
+008117  2  D0 1A                    BNE     @in
+008119  2  AD A5 88                 LDA     score+1
+00811C  2  D9 34 89                 CMP     hs_score+1,Y
+00811F  2  90 0C                    BCC     @n
+008121  2  D0 10                    BNE     @in
+008123  2  AD A4 88                 LDA     score
+008126  2  D9 33 89                 CMP     hs_score,Y
+008129  2  F0 02                    BEQ     @n              ; a tie stays below
+00812B  2  B0 06                    BCS     @in
 00812D  2               @n:
-00812D  2  E8                   INX
-00812E  2  E0 05                CPX     #HS_N
-008130  2  D0 D5                BNE     @f
-008132  2  60                   RTS
+00812D  2  E8                       INX
+00812E  2  E0 05                    CPX     #HS_N
+008130  2  D0 D5                    BNE     @f
+008132  2  60                       RTS
 008133  2               ; it goes in at line X: the lines below move down
 008133  2               @in:
-008133  2  8E 51 89             STX     hs_hl
-008136  2  8C 56 89             STY     ent_ofs
-008139  2  98                   TYA
-00813A  2  18                   CLC
-00813B  2  69 03                ADC     #3
-00813D  2  85 1C                STA     tmp0
-00813F  2  A2 0E                LDX     #HS_N*3-1
+008133  2  8E 51 89                 STX     hs_hl
+008136  2  8C 56 89                 STY     ent_ofs
+008139  2  98                       TYA
+00813A  2  18                       CLC
+00813B  2  69 03                    ADC     #3
+00813D  2  85 1C                    STA     tmp0
+00813F  2  A2 0E                    LDX     #HS_N*3-1
 008141  2               @sh:
-008141  2  E4 1C                CPX     tmp0
-008143  2  90 0F                BCC     @put
-008145  2  BD 30 89             LDA     hs_score-3,X
-008148  2  9D 33 89             STA     hs_score,X
-00814B  2  BD 3F 89             LDA     hs_name-3,X
-00814E  2  9D 42 89             STA     hs_name,X
-008151  2  CA                   DEX
-008152  2  80 ED                BRA     @sh
+008141  2  E4 1C                    CPX     tmp0
+008143  2  90 0F                    BCC     @put
+008145  2  BD 30 89                 LDA     hs_score-3,X
+008148  2  9D 33 89                 STA     hs_score,X
+00814B  2  BD 3F 89                 LDA     hs_name-3,X
+00814E  2  9D 42 89                 STA     hs_name,X
+008151  2  CA                       DEX
+008152  2  80 ED                    BRA     @sh
 008154  2               @put:
-008154  2  AE 56 89             LDX     ent_ofs
-008157  2  AD A4 88             LDA     score
-00815A  2  9D 33 89             STA     hs_score,X
-00815D  2  AD A5 88             LDA     score+1
-008160  2  9D 34 89             STA     hs_score+1,X
-008163  2  AD A6 88             LDA     score+2
-008166  2  9D 35 89             STA     hs_score+2,X
-008169  2  A9 41                LDA     #'A'
-00816B  2  9D 42 89             STA     hs_name,X
-00816E  2  A9 20                LDA     #' '
-008170  2  9D 43 89             STA     hs_name+1,X
-008173  2  9D 44 89             STA     hs_name+2,X
-008176  2  9C 55 89             STZ     ent_pos
-008179  2  20 CB 7E             JSR     hs_top
+008154  2  AE 56 89                 LDX     ent_ofs
+008157  2  AD A4 88                 LDA     score
+00815A  2  9D 33 89                 STA     hs_score,X
+00815D  2  AD A5 88                 LDA     score+1
+008160  2  9D 34 89                 STA     hs_score+1,X
+008163  2  AD A6 88                 LDA     score+2
+008166  2  9D 35 89                 STA     hs_score+2,X
+008169  2  A9 41                    LDA     #'A'
+00816B  2  9D 42 89                 STA     hs_name,X
+00816E  2  A9 20                    LDA     #' '
+008170  2  9D 43 89                 STA     hs_name+1,X
+008173  2  9D 44 89                 STA     hs_name+2,X
+008176  2  9C 55 89                 STZ     ent_pos
+008179  2  20 CB 7E                 JSR     hs_top
 00817C  2               ; the entry page
-00817C  2  9C AB 88             STZ     in_game
-00817F  2  20 B2 66             JSR     mode_text
-008182  2  20 E2 61             JSR     txt_on
-008185  2  A9 0F 8D AE          TEXTAT  32, 2, t_name, TC_GOOD
+00817C  2  9C AB 88                 STZ     in_game
+00817F  2  20 B2 66                 JSR     mode_text
+008182  2  20 E2 61                 JSR     txt_on
+008185  2  A9 0F 8D AE              TEXTAT  32, 2, t_name, TC_GOOD
 008189  2  88 A2 20 A0  
 00818D  2  02 A9 07 85  
-008199  2  A9 05 8D AE          TEXTAT  16, 20, s_newhi, TC_MSG
+008199  2  A9 05 8D AE              TEXTAT  16, 20, s_newhi, TC_MSG
 00819D  2  88 A2 10 A0  
 0081A1  2  14 A9 17 85  
-0081AD  2  A9 09 8D AE          TEXTAT  15, 22, s_enthelp, TC_HELP
+0081AD  2  A9 09 8D AE              TEXTAT  15, 22, s_enthelp, TC_HELP
 0081B1  2  88 A2 0F A0  
 0081B5  2  16 A9 47 85  
-0081C1  2  AD 51 89             LDA     hs_hl
-0081C4  2  20 A0 7F             JSR     hs_draw
-0081C7  2  20 DA 5A             JSR     vid_off
-0081CA  2  A9 00                LDA     #SONG_START
-0081CC  2  20 81 7C             JSR     mus_start
-0081CF  2  20 1F 82             JSR     joy_read        ; a button still held does not count
-0081D2  2  8D A2 88             STA     joy_prev
-0081D5  2  A9 08 8D 1A          SETW16  title_t, ENTRY_FRAMES
+0081C1  2  AD 51 89                 LDA     hs_hl
+0081C4  2  20 A0 7F                 JSR     hs_draw
+0081C7  2  20 DA 5A                 JSR     vid_off
+0081CA  2  A9 00                    LDA     #SONG_START
+0081CC  2  20 81 7C                 JSR     mus_start
+0081CF  2  20 1F 82                 JSR     joy_read        ; a button still held does not count
+0081D2  2  8D A2 88                 STA     joy_prev
+0081D5  2  A9 08 8D 1A              SETW16  title_t, ENTRY_FRAMES
 0081D9  2  89 A9 07 8D  
 0081DD  2  1B 89        
-0081DF  2  20 81 75             JSR     pace_reset
+0081DF  2  20 81 75                 JSR     pace_reset
 0081E2  2               @loop:
-0081E2  2  20 2C 82             JSR     ent_input
-0081E5  2  B0 14                BCS     @done
-0081E7  2  20 E2 61             JSR     txt_on          ; the line being entered
-0081EA  2  AE 51 89             LDX     hs_hl
-0081ED  2  20 C2 7F             JSR     hs_row
-0081F0  2  20 DA 5A             JSR     vid_off
-0081F3  2  20 F9 74             JSR     frame_end
-0081F6  2  20 FD 83             JSR     title_tick
-0081F9  2  D0 E7                BNE     @loop
+0081E2  2  20 2C 82                 JSR     ent_input
+0081E5  2  B0 14                    BCS     @done
+0081E7  2  20 E2 61                 JSR     txt_on          ; the line being entered
+0081EA  2  AE 51 89                 LDX     hs_hl
+0081ED  2  20 C2 7F                 JSR     hs_row
+0081F0  2  20 DA 5A                 JSR     vid_off
+0081F3  2  20 F9 74                 JSR     frame_end
+0081F6  2  20 FD 83                 JSR     title_tick
+0081F9  2  D0 E7                    BNE     @loop
 0081FB  2               @done:
-0081FB  2  A9 03                LDA     #3              ; show it finished
-0081FD  2  8D 55 89             STA     ent_pos
-008200  2  20 E2 61             JSR     txt_on
-008203  2  AD 51 89             LDA     hs_hl
-008206  2  20 A0 7F             JSR     hs_draw
-008209  2  20 DA 5A             JSR     vid_off
-00820C  2  20 DE 7E             JSR     hs_save
-00820F  2  A9 5A                LDA     #90             ; a moment to see it
-008211  2  8D F2 88             STA     wf_n
+0081FB  2  A9 03                    LDA     #3              ; show it finished
+0081FD  2  8D 55 89                 STA     ent_pos
+008200  2  20 E2 61                 JSR     txt_on
+008203  2  AD 51 89                 LDA     hs_hl
+008206  2  20 A0 7F                 JSR     hs_draw
+008209  2  20 DA 5A                 JSR     vid_off
+00820C  2  20 DE 7E                 JSR     hs_save
+00820F  2  A9 5A                    LDA     #90             ; a moment to see it
+008211  2  8D F2 88                 STA     wf_n
 008214  2               @w:
-008214  2  20 F9 74             JSR     frame_end
-008217  2  CE F2 88             DEC     wf_n
-00821A  2  D0 F8                BNE     @w
-00821C  2  4C C1 68             JMP     snd_stop
+008214  2  20 F9 74                 JSR     frame_end
+008217  2  CE F2 88                 DEC     wf_n
+00821A  2  D0 F8                    BNE     @w
+00821C  2  4C C1 68                 JMP     snd_stop
 00821F  2               
 00821F  2               ; joy_read - joystick bits, 1 = pressed: $01 up, $02 down, $10 fire
 00821F  2               joy_read:
-00821F  2  A9 0E                LDA     #$0E
-008221  2  20 4D 68             JSR     psgrd
-008224  2  98                   TYA
-008225  2  49 FF                EOR     #$FF
-008227  2  29 13                AND     #$13
-008229  2  60                   RTS
+00821F  2  A9 0E                    LDA     #$0E
+008221  2  20 4D 68                 JSR     psgrd
+008224  2  98                       TYA
+008225  2  49 FF                    EOR     #$FF
+008227  2  29 13                    AND     #$13
+008229  2  60                       RTS
 00822A  2               
 00822A  2               ent_done:
-00822A  2  38                   SEC
-00822B  2  60                   RTS
+00822A  2  38                       SEC
+00822B  2  60                       RTS
 00822C  2               
 00822C  2               ; ent_input - one frame of initials.  C set when finished.
 00822C  2               ent_input:
-00822C  2  A9 14 85 32          FARCALL FC_CHRIN
+00822C  2  A9 14 85 32              FARCALL FC_CHRIN
 008230  2  20 F0 FF     
-008233  2  C9 FF                CMP     #$FF
-008235  2  F0 3F                BEQ     @joy
-008237  2  C9 0D                CMP     #$0D
-008239  2  F0 EF                BEQ     ent_done
-00823B  2  C9 20                CMP     #' '
-00823D  2  F0 EB                BEQ     ent_done
-00823F  2  C9 1B                CMP     #$1B
-008241  2  F0 E7                BEQ     ent_done
-008243  2  C9 08                CMP     #$08
-008245  2  F0 73                BEQ     @back
-008247  2  C9 7F                CMP     #$7F
-008249  2  F0 6F                BEQ     @back
-00824B  2  C9 F8                CMP     #$F8            ; left arrow
-00824D  2  F0 6B                BEQ     @back
-00824F  2  C9 61                CMP     #'a'
-008251  2  90 06                BCC     @uc
-008253  2  C9 7B                CMP     #'z'+1
-008255  2  B0 1F                BCS     @joy
-008257  2  E9 1F                SBC     #31             ; (carry clear) to upper case
+008233  2  C9 FF                    CMP     #$FF
+008235  2  F0 3F                    BEQ     @joy
+008237  2  C9 0D                    CMP     #$0D
+008239  2  F0 EF                    BEQ     ent_done
+00823B  2  C9 20                    CMP     #' '
+00823D  2  F0 EB                    BEQ     ent_done
+00823F  2  C9 1B                    CMP     #$1B
+008241  2  F0 E7                    BEQ     ent_done
+008243  2  C9 08                    CMP     #$08
+008245  2  F0 73                    BEQ     @back
+008247  2  C9 7F                    CMP     #$7F
+008249  2  F0 6F                    BEQ     @back
+00824B  2  C9 F8                    CMP     #$F8            ; left arrow
+00824D  2  F0 6B                    BEQ     @back
+00824F  2  C9 61                    CMP     #'a'
+008251  2  90 06                    BCC     @uc
+008253  2  C9 7B                    CMP     #'z'+1
+008255  2  B0 1F                    BCS     @joy
+008257  2  E9 1F                    SBC     #31             ; (carry clear) to upper case
 008259  2               @uc:
-008259  2  C9 41                CMP     #'A'
-00825B  2  90 19                BCC     @joy
-00825D  2  C9 5B                CMP     #'Z'+1
-00825F  2  B0 15                BCS     @joy
-008261  2  AE 55 89             LDX     ent_pos         ; a letter
-008264  2  E0 03                CPX     #3
-008266  2  B0 0E                BCS     @joy
-008268  2  48                   PHA
-008269  2  20 F9 82             JSR     ent_x
-00826C  2  68                   PLA
-00826D  2  9D 42 89             STA     hs_name,X
-008270  2  EE 55 89             INC     ent_pos
-008273  2  20 02 83             JSR     ent_click
+008259  2  C9 41                    CMP     #'A'
+00825B  2  90 19                    BCC     @joy
+00825D  2  C9 5B                    CMP     #'Z'+1
+00825F  2  B0 15                    BCS     @joy
+008261  2  AE 55 89                 LDX     ent_pos         ; a letter
+008264  2  E0 03                    CPX     #3
+008266  2  B0 0E                    BCS     @joy
+008268  2  48                       PHA
+008269  2  20 F9 82                 JSR     ent_x
+00826C  2  68                       PLA
+00826D  2  9D 42 89                 STA     hs_name,X
+008270  2  EE 55 89                 INC     ent_pos
+008273  2  20 02 83                 JSR     ent_click
 008276  2               @joy:
-008276  2  20 1F 82             JSR     joy_read
-008279  2  A8                   TAY
-00827A  2  AD A2 88             LDA     joy_prev        ; just pressed: now and not before
-00827D  2  49 FF                EOR     #$FF
-00827F  2  8C A2 88             STY     joy_prev
-008282  2  2D A2 88             AND     joy_prev
-008285  2  F0 2F                BEQ     @no
-008287  2  AC 55 89             LDY     ent_pos
-00828A  2  C0 03                CPY     #3
-00828C  2  B0 08                BCS     @jf
-00828E  2  89 01                BIT     #$01
-008290  2  D0 3A                BNE     @upl
-008292  2  89 02                BIT     #$02
-008294  2  D0 4B                BNE     @dnl
+008276  2  20 1F 82                 JSR     joy_read
+008279  2  A8                       TAY
+00827A  2  AD A2 88                 LDA     joy_prev        ; just pressed: now and not before
+00827D  2  49 FF                    EOR     #$FF
+00827F  2  8C A2 88                 STY     joy_prev
+008282  2  2D A2 88                 AND     joy_prev
+008285  2  F0 2F                    BEQ     @no
+008287  2  AC 55 89                 LDY     ent_pos
+00828A  2  C0 03                    CPY     #3
+00828C  2  B0 08                    BCS     @jf
+00828E  2  89 01                    BIT     #$01
+008290  2  D0 3A                    BNE     @upl
+008292  2  89 02                    BIT     #$02
+008294  2  D0 4B                    BNE     @dnl
 008296  2               @jf:
-008296  2  29 10                AND     #$10
-008298  2  F0 1C                BEQ     @no
-00829A  2  AD 55 89             LDA     ent_pos         ; fire: on to the next, or done
-00829D  2  C9 02                CMP     #2
-00829F  2  B0 17                BCS     @fin
-0082A1  2  EE 55 89             INC     ent_pos
-0082A4  2  20 F9 82             JSR     ent_x
-0082A7  2  BD 42 89             LDA     hs_name,X
-0082AA  2  C9 20                CMP     #' '
-0082AC  2  D0 05                BNE     @c
-0082AE  2  A9 41                LDA     #'A'            ; a fresh place starts at A
-0082B0  2  9D 42 89             STA     hs_name,X
+008296  2  29 10                    AND     #$10
+008298  2  F0 1C                    BEQ     @no
+00829A  2  AD 55 89                 LDA     ent_pos         ; fire: on to the next, or done
+00829D  2  C9 02                    CMP     #2
+00829F  2  B0 17                    BCS     @fin
+0082A1  2  EE 55 89                 INC     ent_pos
+0082A4  2  20 F9 82                 JSR     ent_x
+0082A7  2  BD 42 89                 LDA     hs_name,X
+0082AA  2  C9 20                    CMP     #' '
+0082AC  2  D0 05                    BNE     @c
+0082AE  2  A9 41                    LDA     #'A'            ; a fresh place starts at A
+0082B0  2  9D 42 89                 STA     hs_name,X
 0082B3  2               @c:
-0082B3  2  20 02 83             JSR     ent_click
+0082B3  2  20 02 83                 JSR     ent_click
 0082B6  2               @no:
-0082B6  2  18                   CLC
-0082B7  2  60                   RTS
+0082B6  2  18                       CLC
+0082B7  2  60                       RTS
 0082B8  2               @fin:
-0082B8  2  38                   SEC
-0082B9  2  60                   RTS
+0082B8  2  38                       SEC
+0082B9  2  60                       RTS
 0082BA  2               @back:
-0082BA  2  AD 55 89             LDA     ent_pos
-0082BD  2  F0 B7                BEQ     @joy
-0082BF  2  CE 55 89             DEC     ent_pos
-0082C2  2  20 F9 82             JSR     ent_x
-0082C5  2  A9 20                LDA     #' '
-0082C7  2  9D 42 89             STA     hs_name,X
-0082CA  2  80 AA                BRA     @joy
+0082BA  2  AD 55 89                 LDA     ent_pos
+0082BD  2  F0 B7                    BEQ     @joy
+0082BF  2  CE 55 89                 DEC     ent_pos
+0082C2  2  20 F9 82                 JSR     ent_x
+0082C5  2  A9 20                    LDA     #' '
+0082C7  2  9D 42 89                 STA     hs_name,X
+0082CA  2  80 AA                    BRA     @joy
 0082CC  2               @upl:
-0082CC  2  20 F9 82             JSR     ent_x           ; up: the next letter (Z wraps to A)
-0082CF  2  BD 42 89             LDA     hs_name,X
-0082D2  2  C9 41                CMP     #'A'
-0082D4  2  90 07                BCC     @ua
-0082D6  2  C9 5A                CMP     #'Z'
-0082D8  2  B0 03                BCS     @ua
-0082DA  2  1A                   INC     A
-0082DB  2  80 17                BRA     @set
+0082CC  2  20 F9 82                 JSR     ent_x           ; up: the next letter (Z wraps to A)
+0082CF  2  BD 42 89                 LDA     hs_name,X
+0082D2  2  C9 41                    CMP     #'A'
+0082D4  2  90 07                    BCC     @ua
+0082D6  2  C9 5A                    CMP     #'Z'
+0082D8  2  B0 03                    BCS     @ua
+0082DA  2  1A                       INC     A
+0082DB  2  80 17                    BRA     @set
 0082DD  2               @ua:
-0082DD  2  A9 41                LDA     #'A'
-0082DF  2  80 13                BRA     @set
+0082DD  2  A9 41                    LDA     #'A'
+0082DF  2  80 13                    BRA     @set
 0082E1  2               @dnl:
-0082E1  2  20 F9 82             JSR     ent_x           ; down: the letter before (A wraps to Z)
-0082E4  2  BD 42 89             LDA     hs_name,X
-0082E7  2  C9 42                CMP     #'B'
-0082E9  2  90 07                BCC     @dz
-0082EB  2  C9 5B                CMP     #'Z'+1
-0082ED  2  B0 03                BCS     @dz
-0082EF  2  3A                   DEC     A
-0082F0  2  80 02                BRA     @set
+0082E1  2  20 F9 82                 JSR     ent_x           ; down: the letter before (A wraps to Z)
+0082E4  2  BD 42 89                 LDA     hs_name,X
+0082E7  2  C9 42                    CMP     #'B'
+0082E9  2  90 07                    BCC     @dz
+0082EB  2  C9 5B                    CMP     #'Z'+1
+0082ED  2  B0 03                    BCS     @dz
+0082EF  2  3A                       DEC     A
+0082F0  2  80 02                    BRA     @set
 0082F2  2               @dz:
-0082F2  2  A9 5A                LDA     #'Z'
+0082F2  2  A9 5A                    LDA     #'Z'
 0082F4  2               @set:
-0082F4  2  9D 42 89             STA     hs_name,X
-0082F7  2  80 BA                BRA     @c
+0082F4  2  9D 42 89                 STA     hs_name,X
+0082F7  2  80 BA                    BRA     @c
 0082F9  2               
 0082F9  2               ; ent_x - X = the place of initial ent_pos in hs_name
 0082F9  2               ent_x:
-0082F9  2  AD 56 89             LDA     ent_ofs
-0082FC  2  18                   CLC
-0082FD  2  6D 55 89             ADC     ent_pos
-008300  2  AA                   TAX
-008301  2  60                   RTS
+0082F9  2  AD 56 89                 LDA     ent_ofs
+0082FC  2  18                       CLC
+0082FD  2  6D 55 89                 ADC     ent_pos
+008300  2  AA                       TAX
+008301  2  60                       RTS
 008302  2               
 008302  2               ent_click:
-008302  2  A9 03                LDA     #SFX_CLICK
-008304  2  4C CD 68             JMP     sfx_play
+008302  2  A9 03                    LDA     #SFX_CLICK
+008304  2  4C CD 68                 JMP     sfx_play
 008307  2               
-008307  2  57 20 41 20  t_name:         .BYTE   "W A Y P O I N T",0
+008307  2               t_name:
+008307  2  57 20 41 20              .BYTE   "W A Y P O I N T",0
 00830B  2  59 20 50 20  
 00830F  2  4F 20 49 20  
-008317  2  4E 45 57 20  s_newhi:        .BYTE   "NEW HIGH SCORE!  TYPE YOUR INITIALS, THEN ENTER",0
+008317  2               s_newhi:
+008317  2  4E 45 57 20              .BYTE   "NEW HIGH SCORE!  TYPE YOUR INITIALS, THEN ENTER",0
 00831B  2  48 49 47 48  
 00831F  2  20 53 43 4F  
-008347  2  4A 4F 59 53  s_enthelp:      .BYTE   "JOYSTICK: UP / DOWN PICKS A LETTER, FIRE MOVES ON",0
+008347  2               s_enthelp:
+008347  2  4A 4F 59 53              .BYTE   "JOYSTICK: UP / DOWN PICKS A LETTER, FIRE MOVES ON",0
 00834B  2  54 49 43 4B  
 00834F  2  3A 20 55 50  
 008379  2               
@@ -10017,7 +10101,8 @@ Current file: waypoint.asm
 0084E3  2  10 B4                BPL     @l
 0084E5  2  60                   RTS
 0084E6  2               
-0084E6  2  0A 0B 0C 0D  logo_wave:      .BYTE   10, 11, 12, 13, 14, 13, 12, 11
+0084E6  2               logo_wave:
+0084E6  2  0A 0B 0C 0D          .BYTE   10, 11, 12, 13, 14, 13, 12, 11
 0084EA  2  0E 0D 0C 0B  
 0084EE  2                       .ASSERT SP_LOGOT = SP_LOGOW+7, error, "the logo's letters in a row"
 0084EE  2               
@@ -10322,16 +10407,20 @@ Current file: waypoint.asm
 008717  2  1A                   INC     A
 008718  2  60                   RTS
 008719  2               
-008719  2  46 4C 59 20  s_intro1:       .BYTE   "FLY SUPPLIES BETWEEN THE OUTPOSTS OF THREE FRONTIER MOONS",0
+008719  2               s_intro1:
+008719  2  46 4C 59 20          .BYTE   "FLY SUPPLIES BETWEEN THE OUTPOSTS OF THREE FRONTIER MOONS",0
 00871D  2  53 55 50 50  
 008721  2  4C 49 45 53  
-008753  2  4C 41 4E 44  s_intro2:       .BYTE   "LAND UNDER THE GREEN BEACON: UPRIGHT, SLOWLY, BOTH FEET ON THE PAD",0
+008753  2               s_intro2:
+008753  2  4C 41 4E 44          .BYTE   "LAND UNDER THE GREEN BEACON: UPRIGHT, SLOWLY, BOTH FEET ON THE PAD",0
 008757  2  20 55 4E 44  
 00875B  2  45 52 20 54  
-008796  2  50 52 45 53  s_press:        .BYTE   "PRESS SPACE OR FIRE TO FLY  -  ESC QUITS",0
+008796  2               s_press:
+008796  2  50 52 45 53          .BYTE   "PRESS SPACE OR FIRE TO FLY  -  ESC QUITS",0
 00879A  2  53 20 53 50  
 00879E  2  41 43 45 20  
-0087BF  2  2D 20 44 45  s_demo:         .BYTE   "- DEMO -   PRESS SPACE OR FIRE TO FLY   -   ESC QUITS",0
+0087BF  2               s_demo:
+0087BF  2  2D 20 44 45          .BYTE   "- DEMO -   PRESS SPACE OR FIRE TO FLY   -   ESC QUITS",0
 0087C3  2  4D 4F 20 2D  
 0087C7  2  20 20 20 50  
 0087F5  2               
@@ -10340,189 +10429,341 @@ Current file: waypoint.asm
 0087F5  1               ; Variables
 0087F5  1               ;==============================================================================
 0087F5  1               ; the lander (x, y: fraction, then 16-bit whole steps; lo / hi in a row)
-0087F5  1  xx           lx_f:           .RES    1
-0087F6  1  xx           lx_lo:          .RES    1
-0087F7  1  xx           lx_hi:          .RES    1
-0087F8  1  xx           ly_f:           .RES    1
-0087F9  1  xx           ly_lo:          .RES    1
-0087FA  1  xx           ly_hi:          .RES    1
-0087FB  1  xx           vx_s:           .RES    1       ; velocity: 1/65536, 1/256, whole (signed)
-0087FC  1  xx           vx_f:           .RES    1
-0087FD  1  xx           vx_i:           .RES    1
-0087FE  1  xx           vy_s:           .RES    1
-0087FF  1  xx           vy_f:           .RES    1
-008800  1  xx           vy_i:           .RES    1
-008801  1  xx           tilt:           .RES    1       ; -4 (left) .. 4 (right), 22.5 degrees each
-008802  1  xx           thr:            .RES    1       ; throttle 0-16
-008803  1  xx xx        fuel:           .RES    2
-008805  1  xx           fuel_msg:       .RES    1       ; "out of fuel" said
-008806  1  xx           ls_state:       .RES    1       ; LS_*
-008807  1  xx           ls_pad:         .RES    1       ; the pad it stands on / last stood on
-008808  1  xx           target:         .RES    1       ; the pad to deliver to
-008809  1  xx           crash_t:        .RES    1
-00880A  1  xx           beep_t:         .RES    1
-00880B  1  xx xx        cam_x:          .RES    2       ; world x at the screen's left edge
-00880D  1  xx xx        scx:            .RES    2       ; cam_x mod 320: the card's scroll X
-00880F  1  xx           map_lo:         .RES    1       ; the card's map holds world columns map_lo..+79
-008810  1  xx           cargo:          .RES    1       ; this job's cargo (0-7)
-008811  1  xx xx        bonus:          .RES    2       ; time bonus left, BCD, low byte first
-008813  1  xx           bonus_t:        .RES    1
+0087F5  1               lx_f:
+0087F5  1  xx                   .RES    1
+0087F6  1               lx_lo:
+0087F6  1  xx                   .RES    1
+0087F7  1               lx_hi:
+0087F7  1  xx                   .RES    1
+0087F8  1               ly_f:
+0087F8  1  xx                   .RES    1
+0087F9  1               ly_lo:
+0087F9  1  xx                   .RES    1
+0087FA  1               ly_hi:
+0087FA  1  xx                   .RES    1
+0087FB  1               vx_s:
+0087FB  1  xx                   .RES    1               ; velocity: 1/65536, 1/256, whole (signed)
+0087FC  1               vx_f:
+0087FC  1  xx                   .RES    1
+0087FD  1               vx_i:
+0087FD  1  xx                   .RES    1
+0087FE  1               vy_s:
+0087FE  1  xx                   .RES    1
+0087FF  1               vy_f:
+0087FF  1  xx                   .RES    1
+008800  1               vy_i:
+008800  1  xx                   .RES    1
+008801  1               tilt:
+008801  1  xx                   .RES    1               ; -4 (left) .. 4 (right), 22.5 degrees each
+008802  1               thr:
+008802  1  xx                   .RES    1               ; throttle 0-16
+008803  1               fuel:
+008803  1  xx xx                .RES    2
+008805  1               fuel_msg:
+008805  1  xx                   .RES    1               ; "out of fuel" said
+008806  1               ls_state:
+008806  1  xx                   .RES    1               ; LS_*
+008807  1               ls_pad:
+008807  1  xx                   .RES    1               ; the pad it stands on / last stood on
+008808  1               target:
+008808  1  xx                   .RES    1               ; the pad to deliver to
+008809  1               crash_t:
+008809  1  xx                   .RES    1
+00880A  1               beep_t:
+00880A  1  xx                   .RES    1
+00880B  1               cam_x:
+00880B  1  xx xx                .RES    2               ; world x at the screen's left edge
+00880D  1               scx:
+00880D  1  xx xx                .RES    2               ; cam_x mod 320: the card's scroll X
+00880F  1               map_lo:
+00880F  1  xx                   .RES    1               ; the card's map holds world columns map_lo..+79
+008810  1               cargo:
+008810  1  xx                   .RES    1               ; this job's cargo (0-7)
+008811  1               bonus:
+008811  1  xx xx                .RES    2               ; time bonus left, BCD, low byte first
+008813  1               bonus_t:
+008813  1  xx                   .RES    1
 008814  1               ; moons
-008814  1  xx           moon:           .RES    1       ; 0 .. NMOONS-1
-008815  1  xx           level:          .RES    1       ; times round all the moons
-008816  1  xx           jobs:           .RES    1       ; deliveries on this moon
-008817  1  xx           next_moon:      .RES    1       ; set by a delivery that finishes the moon
+008814  1               moon:
+008814  1  xx                   .RES    1               ; 0 .. NMOONS-1
+008815  1               level:
+008815  1  xx                   .RES    1               ; times round all the moons
+008816  1               jobs:
+008816  1  xx                   .RES    1               ; deliveries on this moon
+008817  1               next_moon:
+008817  1  xx                   .RES    1               ; set by a delivery that finishes the moon
 008818  1               ; hazards
-008818  1  xx           wind:           .RES    1       ; -9 .. 9 (+ pushes right)
-008819  1  xx           wind_tgt:       .RES    1
-00881A  1  xx           wind_t:         .RES    1
-00881B  1  xx xx        drx_lo:         .RES    MAX_DRONES
-00881D  1  xx xx        drx_hi:         .RES    MAX_DRONES
-00881F  1  xx xx        dr_dir:         .RES    MAX_DRONES      ; 1 right, $FF left
-008821  1  xx xx        shw_w:          .RES    2       ; frames to the next shower's warning
-008823  1  xx xx        shw_t:          .RES    2       ; frames of shower left
-008825  1  xx           warn_t:         .RES    1
-008826  1  xx           met_t:          .RES    1
-008827  1  xx           shw_dir:        .RES    1       ; 1: meteors drift right
-008828  1  xx           h_hit:          .RES    1       ; a drone / meteor met the lander this frame
-008829  1  xx xx xx xx  m_st:           .RES    NMET    ; 0 none, 1 falling, 2.. a puff counting down
-00882D  1  xx xx xx xx  m_xf:           .RES    NMET
-008831  1  xx xx xx xx  m_xlo:          .RES    NMET
-008835  1  xx xx xx xx  m_xhi:          .RES    NMET
-008839  1  xx xx xx xx  m_yf:           .RES    NMET
-00883D  1  xx xx xx xx  m_ylo:          .RES    NMET
-008841  1  xx xx xx xx  m_yhi:          .RES    NMET
-008845  1  xx xx xx xx  m_vxf:          .RES    NMET
-008849  1  xx xx xx xx  m_vxi:          .RES    NMET
-00884D  1  xx xx xx xx  m_vyf:          .RES    NMET
-008851  1  xx xx xx xx  m_vyi:          .RES    NMET
+008818  1               wind:
+008818  1  xx                   .RES    1               ; -9 .. 9 (+ pushes right)
+008819  1               wind_tgt:
+008819  1  xx                   .RES    1
+00881A  1               wind_t:
+00881A  1  xx                   .RES    1
+00881B  1               drx_lo:
+00881B  1  xx xx                .RES    MAX_DRONES
+00881D  1               drx_hi:
+00881D  1  xx xx                .RES    MAX_DRONES
+00881F  1               dr_dir:
+00881F  1  xx xx                .RES    MAX_DRONES      ; 1 right, $FF left
+008821  1               shw_w:
+008821  1  xx xx                .RES    2               ; frames to the next shower's warning
+008823  1               shw_t:
+008823  1  xx xx                .RES    2               ; frames of shower left
+008825  1               warn_t:
+008825  1  xx                   .RES    1
+008826  1               met_t:
+008826  1  xx                   .RES    1
+008827  1               shw_dir:
+008827  1  xx                   .RES    1               ; 1: meteors drift right
+008828  1               h_hit:
+008828  1  xx                   .RES    1               ; a drone / meteor met the lander this frame
+008829  1               m_st:
+008829  1  xx xx xx xx          .RES    NMET            ; 0 none, 1 falling, 2.. a puff counting down
+00882D  1               m_xf:
+00882D  1  xx xx xx xx          .RES    NMET
+008831  1               m_xlo:
+008831  1  xx xx xx xx          .RES    NMET
+008835  1               m_xhi:
+008835  1  xx xx xx xx          .RES    NMET
+008839  1               m_yf:
+008839  1  xx xx xx xx          .RES    NMET
+00883D  1               m_ylo:
+00883D  1  xx xx xx xx          .RES    NMET
+008841  1               m_yhi:
+008841  1  xx xx xx xx          .RES    NMET
+008845  1               m_vxf:
+008845  1  xx xx xx xx          .RES    NMET
+008849  1               m_vxi:
+008849  1  xx xx xx xx          .RES    NMET
+00884D  1               m_vyf:
+00884D  1  xx xx xx xx          .RES    NMET
+008851  1               m_vyi:
+008851  1  xx xx xx xx          .RES    NMET
 008855  1               ; explosion
-008855  1  xx           burst_t:        .RES    1
-008856  1  xx           burst_pat:      .RES    1
-008857  1  xx xx        burst_x:        .RES    2
-008859  1  xx xx        burst_y:        .RES    2
-00885B  1  xx xx xx xx  d_life:         .RES    NDEBRIS
+008855  1               burst_t:
+008855  1  xx                   .RES    1
+008856  1               burst_pat:
+008856  1  xx                   .RES    1
+008857  1               burst_x:
+008857  1  xx xx                .RES    2
+008859  1               burst_y:
+008859  1  xx xx                .RES    2
+00885B  1               d_life:
+00885B  1  xx xx xx xx          .RES    NDEBRIS
 00885F  1  xx xx        
-008861  1  xx xx xx xx  d_xf:           .RES    NDEBRIS
+008861  1               d_xf:
+008861  1  xx xx xx xx          .RES    NDEBRIS
 008865  1  xx xx        
-008867  1  xx xx xx xx  d_xlo:          .RES    NDEBRIS
+008867  1               d_xlo:
+008867  1  xx xx xx xx          .RES    NDEBRIS
 00886B  1  xx xx        
-00886D  1  xx xx xx xx  d_xhi:          .RES    NDEBRIS
+00886D  1               d_xhi:
+00886D  1  xx xx xx xx          .RES    NDEBRIS
 008871  1  xx xx        
-008873  1  xx xx xx xx  d_yf:           .RES    NDEBRIS
+008873  1               d_yf:
+008873  1  xx xx xx xx          .RES    NDEBRIS
 008877  1  xx xx        
-008879  1  xx xx xx xx  d_ylo:          .RES    NDEBRIS
+008879  1               d_ylo:
+008879  1  xx xx xx xx          .RES    NDEBRIS
 00887D  1  xx xx        
-00887F  1  xx xx xx xx  d_yhi:          .RES    NDEBRIS
+00887F  1               d_yhi:
+00887F  1  xx xx xx xx          .RES    NDEBRIS
 008883  1  xx xx        
-008885  1  xx xx xx xx  d_vxf:          .RES    NDEBRIS
+008885  1               d_vxf:
+008885  1  xx xx xx xx          .RES    NDEBRIS
 008889  1  xx xx        
-00888B  1  xx xx xx xx  d_vxi:          .RES    NDEBRIS
+00888B  1               d_vxi:
+00888B  1  xx xx xx xx          .RES    NDEBRIS
 00888F  1  xx xx        
-008891  1  xx xx xx xx  d_vyf:          .RES    NDEBRIS
+008891  1               d_vyf:
+008891  1  xx xx xx xx          .RES    NDEBRIS
 008895  1  xx xx        
-008897  1  xx xx xx xx  d_vyi:          .RES    NDEBRIS
+008897  1               d_vyi:
+008897  1  xx xx xx xx          .RES    NDEBRIS
 00889B  1  xx xx        
 00889D  1               ; input (k_start k_pause k_quit in this order: key_map)
-00889D  1  xx           k_start:        .RES    1
-00889E  1  xx           k_pause:        .RES    1
-00889F  1  xx           k_quit:         .RES    1
-0088A0  1  xx           in_tilt:        .RES    1       ; this frame: -1 / 0 / 1
-0088A1  1  xx           in_thr:         .RES    1       ; 1 up, $FF down, $80 cut, $81-$89 set 0-8
-0088A2  1  xx           joy_prev:       .RES    1
-0088A3  1  xx           joy_t:          .RES    1
+00889D  1               k_start:
+00889D  1  xx                   .RES    1
+00889E  1               k_pause:
+00889E  1  xx                   .RES    1
+00889F  1               k_quit:
+00889F  1  xx                   .RES    1
+0088A0  1               in_tilt:
+0088A0  1  xx                   .RES    1               ; this frame: -1 / 0 / 1
+0088A1  1               in_thr:
+0088A1  1  xx                   .RES    1               ; 1 up, $FF down, $80 cut, $81-$89 set 0-8
+0088A2  1               joy_prev:
+0088A2  1  xx                   .RES    1
+0088A3  1               joy_t:
+0088A3  1  xx                   .RES    1
 0088A4  1               ; game
-0088A4  1  xx xx xx     score:          .RES    3       ; BCD, low byte first
-0088A7  1  xx xx xx     hiscore:        .RES    3
-0088AA  1  xx           lives:          .RES    1
-0088AB  1  xx           in_game:        .RES    1
-0088AC  1  xx           paused:         .RES    1
-0088AD  1  xx           hud_dirty:      .RES    1
-0088AE  1  xx           txt_color:      .RES    1
-0088AF  1  xx           msg_color:      .RES    1
-0088B0  1  xx           msg_len:        .RES    1
-0088B1  1  xx xx xx xx  msg_buf:        .RES    64
+0088A4  1               score:
+0088A4  1  xx xx xx             .RES    3               ; BCD, low byte first
+0088A7  1               hiscore:
+0088A7  1  xx xx xx             .RES    3
+0088AA  1               lives:
+0088AA  1  xx                   .RES    1
+0088AB  1               in_game:
+0088AB  1  xx                   .RES    1
+0088AC  1               paused:
+0088AC  1  xx                   .RES    1
+0088AD  1               hud_dirty:
+0088AD  1  xx                   .RES    1
+0088AE  1               txt_color:
+0088AE  1  xx                   .RES    1
+0088AF  1               msg_color:
+0088AF  1  xx                   .RES    1
+0088B0  1               msg_len:
+0088B0  1  xx                   .RES    1
+0088B1  1               msg_buf:
+0088B1  1  xx xx xx xx          .RES    64
 0088B5  1  xx xx xx xx  
 0088B9  1  xx xx xx xx  
-0088F1  1  xx           frame_ctr:      .RES    1
-0088F2  1  xx           wf_n:           .RES    1
-0088F3  1  xx           flash_t:        .RES    1
-0088F4  1  xx           tw_wait:        .RES    1
-0088F5  1  xx           tw_phase:       .RES    1
+0088F1  1               frame_ctr:
+0088F1  1  xx                   .RES    1
+0088F2  1               wf_n:
+0088F2  1  xx                   .RES    1
+0088F3  1               flash_t:
+0088F3  1  xx                   .RES    1
+0088F4  1               tw_wait:
+0088F4  1  xx                   .RES    1
+0088F5  1               tw_phase:
+0088F5  1  xx                   .RES    1
 0088F6  1               ; drawing a column
-0088F6  1  xx           dc_map:         .RES    1
-0088F7  1  xx           dc_world:       .RES    1
-0088F8  1  xx           dc_srow:        .RES    1
-0088F9  1  xx           dc_pad:         .RES    1
-0088FA  1  xx           dc_solid:       .RES    1
-0088FB  1  xx           dc_row:         .RES    1
+0088F6  1               dc_map:
+0088F6  1  xx                   .RES    1
+0088F7  1               dc_world:
+0088F7  1  xx                   .RES    1
+0088F8  1               dc_srow:
+0088F8  1  xx                   .RES    1
+0088F9  1               dc_pad:
+0088F9  1  xx                   .RES    1
+0088FA  1               dc_solid:
+0088FA  1  xx                   .RES    1
+0088FB  1               dc_row:
+0088FB  1  xx                   .RES    1
 0088FC  1               ; pacing
-0088FC  1  xx xx        wait16:         .RES    2
-0088FE  1  xx           pace_ok:        .RES    1
-0088FF  1  xx           pace_frames:    .RES    1
-008900  1  xx           pace_sec:       .RES    1
+0088FC  1               wait16:
+0088FC  1  xx xx                .RES    2
+0088FE  1               pace_ok:
+0088FE  1  xx                   .RES    1
+0088FF  1               pace_frames:
+0088FF  1  xx                   .RES    1
+008900  1               pace_sec:
+008900  1  xx                   .RES    1
 008901  1               ; sound
-008901  1  xx           sfx_on:         .RES    1
-008902  1  xx xx        sfx_p:          .RES    2
-008904  1  xx xx        sfx_p0:         .RES    2
-008906  1  xx xx        sfx_d:          .RES    2
-008908  1  xx           sfx_len:        .RES    1
-008909  1  xx           sfx_left:       .RES    1
-00890A  1  xx           sfx_vol:        .RES    1
-00890B  1  xx           sfx_reps:       .RES    1
-00890C  1  xx           sfx_flags:      .RES    1
-00890D  1  xx           boom_on:        .RES    1
-00890E  1  xx xx        boom_vol:       .RES    2       ; 8.8, high byte = PSG volume
-008910  1  xx           boom_dec:       .RES    1
-008911  1  xx           boom_np:        .RES    1
-008912  1  xx           boom_npdiv:     .RES    1
-008913  1  xx           boom_npt:       .RES    1
-008914  1  xx xx        boom_tp:        .RES    2
+008901  1               sfx_on:
+008901  1  xx                   .RES    1
+008902  1               sfx_p:
+008902  1  xx xx                .RES    2
+008904  1               sfx_p0:
+008904  1  xx xx                .RES    2
+008906  1               sfx_d:
+008906  1  xx xx                .RES    2
+008908  1               sfx_len:
+008908  1  xx                   .RES    1
+008909  1               sfx_left:
+008909  1  xx                   .RES    1
+00890A  1               sfx_vol:
+00890A  1  xx                   .RES    1
+00890B  1               sfx_reps:
+00890B  1  xx                   .RES    1
+00890C  1               sfx_flags:
+00890C  1  xx                   .RES    1
+00890D  1               boom_on:
+00890D  1  xx                   .RES    1
+00890E  1               boom_vol:
+00890E  1  xx xx                .RES    2               ; 8.8, high byte = PSG volume
+008910  1               boom_dec:
+008910  1  xx                   .RES    1
+008911  1               boom_np:
+008911  1  xx                   .RES    1
+008912  1               boom_npdiv:
+008912  1  xx                   .RES    1
+008913  1               boom_npt:
+008913  1  xx                   .RES    1
+008914  1               boom_tp:
+008914  1  xx xx                .RES    2
 008916  1               
 008916  1               ; title, music, scores
-008916  1  xx           attract:        .RES    1       ; the title: effects silent
-008917  1  xx           logo_on:        .RES    1
-008918  1  xx           hud_on:         .RES    1       ; the instruments are drawn
-008919  1  xx           ready_t:        .RES    1
-00891A  1  xx xx        title_t:        .RES    2
-00891C  1  xx           demo_n:         .RES    1       ; the demo's last target pad
-00891D  1  xx           demo_flown:     .RES    1
-00891E  1  xx           demo_wait:      .RES    1
-00891F  1  xx           demo_tt:        .RES    1
-008920  1  xx           demo_dx:        .RES    1
-008921  1  xx           demo_alt:       .RES    1
-008922  1  xx           demo_want:      .RES    1
-008923  1  xx           mus_on:         .RES    1
-008924  1  xx           mus_loop:       .RES    1
-008925  1  xx           mus_top:        .RES    1
-008926  1  xx           mus_floor:      .RES    1
-008927  1  xx           mus_live:       .RES    1
-008928  1  xx           mus_ch:         .RES    1
-008929  1  xx xx        mus_pb:         .RES    2       ; (mus_pb, mus_pc in a row: voice)
-00892B  1  xx xx        mus_pc:         .RES    2
-00892D  1  xx xx        mus_sb:         .RES    2
-00892F  1  xx xx        mus_sc:         .RES    2
-008931  1  xx           mus_tb:         .RES    1       ; (mus_tb, mus_tc in a row)
-008932  1  xx           mus_tc:         .RES    1
-008933  1  xx xx xx xx  hs_score:       .RES    HS_N*3
+008916  1               attract:
+008916  1  xx                   .RES    1               ; the title: effects silent
+008917  1               logo_on:
+008917  1  xx                   .RES    1
+008918  1               hud_on:
+008918  1  xx                   .RES    1               ; the instruments are drawn
+008919  1               ready_t:
+008919  1  xx                   .RES    1
+00891A  1               title_t:
+00891A  1  xx xx                .RES    2
+00891C  1               demo_n:
+00891C  1  xx                   .RES    1               ; the demo's last target pad
+00891D  1               demo_flown:
+00891D  1  xx                   .RES    1
+00891E  1               demo_wait:
+00891E  1  xx                   .RES    1
+00891F  1               demo_tt:
+00891F  1  xx                   .RES    1
+008920  1               demo_dx:
+008920  1  xx                   .RES    1
+008921  1               demo_alt:
+008921  1  xx                   .RES    1
+008922  1               demo_want:
+008922  1  xx                   .RES    1
+008923  1               mus_on:
+008923  1  xx                   .RES    1
+008924  1               mus_loop:
+008924  1  xx                   .RES    1
+008925  1               mus_top:
+008925  1  xx                   .RES    1
+008926  1               mus_floor:
+008926  1  xx                   .RES    1
+008927  1               mus_live:
+008927  1  xx                   .RES    1
+008928  1               mus_ch:
+008928  1  xx                   .RES    1
+008929  1               mus_pb:
+008929  1  xx xx                .RES    2               ; (mus_pb, mus_pc in a row: voice)
+00892B  1               mus_pc:
+00892B  1  xx xx                .RES    2
+00892D  1               mus_sb:
+00892D  1  xx xx                .RES    2
+00892F  1               mus_sc:
+00892F  1  xx xx                .RES    2
+008931  1               mus_tb:
+008931  1  xx                   .RES    1               ; (mus_tb, mus_tc in a row)
+008932  1               mus_tc:
+008932  1  xx                   .RES    1
+008933  1               hs_score:
+008933  1  xx xx xx xx          .RES    HS_N*3
 008937  1  xx xx xx xx  
 00893B  1  xx xx xx xx  
-008942  1  xx xx xx xx  hs_name:        .RES    HS_N*3
+008942  1               hs_name:
+008942  1  xx xx xx xx          .RES    HS_N*3
 008946  1  xx xx xx xx  
 00894A  1  xx xx xx xx  
-008951  1  xx           hs_hl:          .RES    1
-008952  1  xx           hs_i:           .RES    1
-008953  1  xx           hs_o:           .RES    1
-008954  1  xx           hs_z:           .RES    1
-008955  1  xx           ent_pos:        .RES    1
-008956  1  xx           ent_ofs:        .RES    1
-008957  1  xx xx xx xx  ln_buf:         .RES    20
+008951  1               hs_hl:
+008951  1  xx                   .RES    1
+008952  1               hs_i:
+008952  1  xx                   .RES    1
+008953  1               hs_o:
+008953  1  xx                   .RES    1
+008954  1               hs_z:
+008954  1  xx                   .RES    1
+008955  1               ent_pos:
+008955  1  xx                   .RES    1
+008956  1               ent_ofs:
+008956  1  xx                   .RES    1
+008957  1               ln_buf:
+008957  1  xx xx xx xx          .RES    20
 00895B  1  xx xx xx xx  
 00895F  1  xx xx xx xx  
-00896B  1  xx xx xx xx  hs_fcb:         .RES    33
+00896B  1               hs_fcb:
+00896B  1  xx xx xx xx          .RES    33
 00896F  1  xx xx xx xx  
 008973  1  xx xx xx xx  
-00898C  1  xx xx xx xx  hs_buf:         .RES    128
+00898C  1               hs_buf:
+00898C  1  xx xx xx xx          .RES    128
 008990  1  xx xx xx xx  
 008994  1  xx xx xx xx  
 008A0C  1               

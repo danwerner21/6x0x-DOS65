@@ -1007,23 +1007,35 @@ restore_all:
 
 row80_lo:
         .REPEAT 24, I
-        .BYTE   <(I*80)
-        .ENDREP
+            .BYTE   <(I*80)
+            .ENDREP
 row80_hi:
-        .REPEAT 24, I
-        .BYTE   >(I*80)
-        .ENDREP
+            .REPEAT 24, I
+                .BYTE   >(I*80)
+                .ENDREP
 
 ; the instruments' labels and the keys
-l_score:        .BYTE   "SCORE",0
-l_elev:         .BYTE   "ELEV",0
-l_fuse:         .BYTE   "FUSE",0
-l_wave:         .BYTE   "WAVE",0
-l_towns:        .BYTE   "TOWNS",0
-l_raids:        .BYTE   "RAIDERS",0
-l_ammo:         .BYTE   "AMMO",0
-s_loading:      .BYTE   "RELOADING  ",0
-s_out:          .BYTE   "GUN HIT    ",0
-s_blank:        .BYTE   "           ",0
-l_high:         .BYTE   "HIGH",0
-s_keys:         .BYTE   "ARROWS AIM  SPACE FIRE  R RELOAD  P PAUSE  ESC QUIT              ",0
+l_score:
+                .BYTE   "SCORE",0
+l_elev:
+                .BYTE   "ELEV",0
+l_fuse:
+                .BYTE   "FUSE",0
+l_wave:
+                .BYTE   "WAVE",0
+l_towns:
+                .BYTE   "TOWNS",0
+l_raids:
+                .BYTE   "RAIDERS",0
+l_ammo:
+                .BYTE   "AMMO",0
+s_loading:
+                .BYTE   "RELOADING  ",0
+s_out:
+                .BYTE   "GUN HIT    ",0
+s_blank:
+                .BYTE   "           ",0
+l_high:
+                .BYTE   "HIGH",0
+s_keys:
+                .BYTE   "ARROWS AIM  SPACE FIRE  R RELOAD  P PAUSE  ESC QUIT              ",0

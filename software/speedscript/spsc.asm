@@ -1499,9 +1499,9 @@ quit:
         BEQ     :+
         JMP     sysmsg
 :
-.ifdef ANSI
+        .IFDEF  ANSI
         JSR     a_screxit       ; reset terminal, clear screen
-.else
+        .ELSE
         LDA     #FC_COLOR
         STA     farfunct
         LDX     #SCNCOLOR
@@ -1512,15 +1512,15 @@ quit:
         JSR     DO_FARCALL
         LDA     #1
         STA     SHOWCRSR        ; TURN ON CURSOR
-.endif
+        .ENDIF
         JMP     $0100
 
 
-.ifdef ANSI
+        .IFDEF  ANSI
         .INCLUDE "screen_ansi.asm"
-.else
+        .ELSE
         .INCLUDE "screen.asm"
-.endif
+        .ENDIF
         .INCLUDE "io.asm"
 
 ; speedscript 3.1 by charles brannon
@@ -1702,13 +1702,13 @@ blinktimer:
         .ORG    *+1
 fcb:
         .ORG    *+33
-.ifdef ANSI
+        .IFDEF  ANSI
 ; serial/ANSI screen state (see screen_ansi.asm)
-a_trow:                         ; terminal cursor row ($FF = unknown)
+a_trow: ; terminal cursor row ($FF = unknown)
         .ORG    *+1
-a_tcol:                         ; terminal cursor column
+a_tcol: ; terminal cursor column
         .ORG    *+1
-a_attr:                         ; 0=normal, 1=command line, $FF=unknown
+a_attr: ; 0=normal, 1=command line, $FF=unknown
         .ORG    *+1
 a_cmdsel:                       ; command line colour: 0=normal, 1=insert
         .ORG    *+1
@@ -1742,17 +1742,17 @@ a_cnt:
         .ORG    *+2
 a_ring:
         .ORG    *+RINGMASK+1
-a_oslo:                         ; row start addresses, last refresh
+a_oslo: ; row start addresses, last refresh
         .ORG    *+NROWS
 a_oshi:
         .ORG    *+NROWS
-a_nslo:                         ; row start addresses, this refresh
+a_nslo: ; row start addresses, this refresh
         .ORG    *+NROWS
 a_nshi:
         .ORG    *+NROWS
-a_nlen:                         ; row lengths, this refresh
+a_nlen: ; row lengths, this refresh
         .ORG    *+NROWS
 a_shadow:                       ; copy of screen rows 1-22 on the terminal
         .ORG    *+NROWS*80
-.endif
+        .ENDIF
 END:

@@ -16,7 +16,7 @@ END_SPARKS      = 8
 END_SETTLE      = 120           ; frames before a key counts (2 s): keys
                                 ; still coming from the fight are eaten
 SPF_FALLEN      = $05           ; shown, upside down
-        .assert SP_SPARKLE2 = SP_SPARKLE+1, error, "sparkle frames"
+        .ASSERT SP_SPARKLE2 = SP_SPARKLE+1, error, "sparkle frames"
 
 ;----------------------------------------------------------------
 ; victory - the champion's screen; returns after a key.
@@ -42,7 +42,7 @@ victory:
         LDA     #C_HUDLOC
         STA     CURCOLOR
         PRINTMSG win1
-        LDA     #' '        ; (a FARCALL trashes A: load it each time)
+        LDA     #' '            ; (a FARCALL trashes A: load it each time)
         JSR     putc
         LDA     #' '
         JSR     putc
@@ -248,7 +248,7 @@ defeat:
         JSR     locate
         PRINTMSG anykey
         JMP     end_settle
-dth_r:                          ; red, green+blue scale (of 8), step by step
+dth_r:  ; red, green+blue scale (of 8), step by step
         .BYTE   8, 7, 7, 6
 dth_gb:
         .BYTE   6, 4, 3, 2

@@ -3008,7 +3008,7 @@ Current file: dos65drv.asm
 00CCBF  2  F0 1F                BEQ     KBD_DEC5C       ; NOPE, MOVE ON
 00CCC1  2               
 00CCC1  2               ; PERFORM EXTENDED KEY MAPPING
-00CCC1  2  A2 00                LDX     #$00             ; GET SCANCODE
+00CCC1  2  A2 00                LDX     #$00            ; GET SCANCODE
 00CCC3  2               KBD_DEC5A:
 00CCC3  2  BD 08 D0             LDA     KBD_MAPEXT,X    ; GET FIRST BYTE OF PAIR FROM EXT MAP TABLE
 00CCC6  2  E8                   INX
@@ -3398,9 +3398,9 @@ Current file: dos65drv.asm
 00D056  2               
 00D056  2               
 00D056  2               KBD_BUFFERPTR:
-00D056  2  00                   .BYTE $00
+00D056  2  00                   .BYTE   $00
 00D057  2               KBD_BUFFER:
-00D057  2  00 00 00 00          .BYTE $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+00D057  2  00 00 00 00          .BYTE   $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 00D05B  2  00 00 00 00  
 00D05F  2  00 00 00 00  
 00D069  2               
@@ -3913,7 +3913,7 @@ Current file: dos65drv.asm
 00D2CA  2               
 00D2CA  2               
 00D2CA  2               WRVIDTMP:
-00D2CA  2  00                   .BYTE    $00
+00D2CA  2  00                   .BYTE   $00
 00D2CB  2               
 00D2CB  2               ;__WRVID_________________________________________________________________________________________________________________________
 00D2CB  2               ;
@@ -3921,7 +3921,7 @@ Current file: dos65drv.asm
 00D2CB  2               ;________________________________________________________________________________________________________________________________
 00D2CB  2               ;
 00D2CB  2               WRVID:
-00D2CB  2  8D CA D2             STA    WRVIDTMP
+00D2CB  2  8D CA D2             STA     WRVIDTMP
 00D2CE  2  48                   PHA
 00D2CF  2  8A                   TXA
 00D2D0  2  48                   PHA
@@ -4125,17 +4125,17 @@ Current file: dos65drv.asm
 00D428  2               ;________________________________________________________________________________________________________________________________
 00D428  2               ;
 00D428  2               SCROLLUP:
-00D428  2  A9 B0                LDA     #$B0                    ; SCREEN MEMORY STARTS AT $B000
-00D42A  2  85 3C                STA     TEMPWORD+1              ;
-00D42C  2  85 3E                STA     TEMPWORD1+1             ;
-00D42E  2  A9 B8                LDA     #$B8                    ; COLOR MEMORT STARTS AT $B800
-00D430  2  85 40                STA     TEMPWORD2+1             ;
-00D432  2  85 45                STA     TEMPWORD3+1             ;
-00D434  2  A9 00                LDA     #$00                    ;
-00D436  2  85 3B                STA     TEMPWORD                ;
-00D438  2  85 3F                STA     TEMPWORD2               ;
+00D428  2  A9 B0                LDA     #$B0            ; SCREEN MEMORY STARTS AT $B000
+00D42A  2  85 3C                STA     TEMPWORD+1      ;
+00D42C  2  85 3E                STA     TEMPWORD1+1     ;
+00D42E  2  A9 B8                LDA     #$B8            ; COLOR MEMORT STARTS AT $B800
+00D430  2  85 40                STA     TEMPWORD2+1     ;
+00D432  2  85 45                STA     TEMPWORD3+1     ;
+00D434  2  A9 00                LDA     #$00            ;
+00D436  2  85 3B                STA     TEMPWORD        ;
+00D438  2  85 3F                STA     TEMPWORD2       ;
 00D43A  2               
-00D43A  2  AD 4C 06             LDA     VIDEOMODE               ; 1=80 COL, 0=40 COL
+00D43A  2  AD 4C 06             LDA     VIDEOMODE       ; 1=80 COL, 0=40 COL
 00D43D  2  C9 01                CMP     #01
 00D43F  2  D0 09                BNE     :+
 00D441  2  A9 50                LDA     #80
@@ -4149,13 +4149,13 @@ Current file: dos65drv.asm
 00D450  2               
 00D450  2               
 00D450  2               SCROLLUP_G:
-00D450  2  A0 00                LDY     #$00                    ; INDEX ALWAYS =0
+00D450  2  A0 00                LDY     #$00            ; INDEX ALWAYS =0
 00D452  2               ; SCROLL UP 40/80 CHARACTERS AND COLOR
 00D452  2               SCROLLUP_G1:
-00D452  2  B1 3D                LDA     (TEMPWORD1),Y           ; READ FROM SCREEN+X
-00D454  2  91 3B                STA     (TEMPWORD),Y            ; WRITE TO SCREEN
-00D456  2  B1 44                LDA     (TEMPWORD3),Y           ; READ FROM COLOR+X
-00D458  2  91 3F                STA     (TEMPWORD2),Y           ; WRITE TO COLOR
+00D452  2  B1 3D                LDA     (TEMPWORD1),Y   ; READ FROM SCREEN+X
+00D454  2  91 3B                STA     (TEMPWORD),Y    ; WRITE TO SCREEN
+00D456  2  B1 44                LDA     (TEMPWORD3),Y   ; READ FROM COLOR+X
+00D458  2  91 3F                STA     (TEMPWORD2),Y   ; WRITE TO COLOR
 00D45A  2               
 00D45A  2  E6 3F                INC     TEMPWORD2
 00D45C  2  D0 02                BNE     :+

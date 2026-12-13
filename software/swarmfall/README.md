@@ -81,7 +81,7 @@ From the second hive on, its comb grows back faster.
 
 On the build machine, run `make` in this folder. It uses ca65, ld65, srec_cat
 and cpmcp, the same chain as Bit Sweeper and Wyrmhold, and copies `SWARMFAL.COM`
-into `bin/6502PC/DOS65_6502PC.IMG`.
+into `bin/6502PC/DOS65_6502PC.IMG`. It also copies `SWARMFAL.COM` to `bin/6502PC`. `make pretty` reformats the source with pretty6502.
 
 The art lives in `art/` as plain text:
 

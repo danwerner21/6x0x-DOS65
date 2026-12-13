@@ -336,8 +336,10 @@ at `high_end`, not at `tea_end`.
 | Joystick | Read through the AY's I/O port. |
 | DOS/65 | PEM file calls load `WYRMHOLD.GFX` and read and write `WYRMHOLD.SAV`; FARCALL for the console. |
 
-`VIDEO_PROGRAMMERS_REFERENCE.md` and `SOUND_PROGRAMMERS_REFERENCE.md` describe the video
-card and sound board. `AV_OVERHAUL.md` is the design behind the graphics and sound.
+[VIDEO_PROGRAMMERS_REFERENCE.md](../../dos65_docs/VIDEO_PROGRAMMERS_REFERENCE.md) and
+[SOUND_PROGRAMMERS_REFERENCE.md](../../dos65_docs/SOUND_PROGRAMMERS_REFERENCE.md) (in `dos65_docs`)
+describe the video card and sound board.
+[AV_OVERHAUL.md](docs/history/AV_OVERHAUL.md) is the design behind the graphics and sound.
 
 ## Memory
 
@@ -473,10 +475,9 @@ Bump `GFX_VERSION` when the file's layout changes; the game refuses a mismatched
 | `save.asm` | Saving and loading `WYRMHOLD.SAV`; `start_game` |
 | `rng.asm` | Random numbers (seeded by the title's timing) |
 | `art/` | Palette, tiles, sprites, icons and music, as text |
-| `docs/` | Images for this file |
+| `docs/` | Images for this file; `docs/history/` holds the design plans the game was built from |
 | `tools/` | Asset packer, validator, map preview, art editors and mockups |
 | `mctest/` | The video-mode test program run before the graphics overhaul |
-| `retired/` | Earlier renderers, kept for reference only; not built |
 
 ## Tools
 
@@ -522,4 +523,4 @@ Bump `GFX_VERSION` when the file's layout changes; the game refuses a mismatched
 
 Hardware results are kept in `HARDWARE_TESTS.md`: each change gets a section of tests,
 marked Passed when they work on the 6502PC. The plan and the history of each step are in
-`improvements.md`.
+[docs/history/improvements.md](docs/history/improvements.md).

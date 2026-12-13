@@ -1,8 +1,10 @@
-.PHONY: all data clean
+.PHONY: all data clean pretty
 
 PYTHON ?= python3
 IMG = ../../bin/6502PC/DOS65_6502PC.IMG
+BIN = ../../bin/6502PC
 SRCS = skywatch.asm defines.asm math.asm video.asm sound.asm objects.asm game.asm music.asm title.asm scores.asm data.inc
+ASMS = $(filter %.asm,$(SRCS))
 ART = art/palette.txt art/sprites.txt art/hud.txt art/valley.txt
 
 all: skywatch.com
@@ -30,6 +32,13 @@ skywatch.com: skywatch.out
 	@rm -f skywatchA.s
 	@cpmrm -f wbw_hd512 $(IMG) 0:SKYWATCH.COM
 	cpmcp -f wbw_hd512 $(IMG) skywatch.com 0:SKYWATCH.COM
+	cp skywatch.com $(BIN)/SKYWATCH.COM
 
 clean:
 	@rm -f *.o *.out *.com *.map *.lst *.s19 *.s
+
+# reformat the sources (the originals are kept in ./backup)
+pretty:
+	mkdir -p ./backup
+	cp $(ASMS) ./backup
+	for f in $(ASMS); do pretty6502 -p1 -a0 -du -mu -l ./backup/$$f $$f || exit 1; done

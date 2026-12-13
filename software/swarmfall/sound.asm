@@ -198,14 +198,22 @@ sfx_play:
         RTS
 
 ;                 SHOT  DIVE  SHIELD LIFE  READY BLOCK CLEAR CRACK
-sx_p0lo:  .BYTE   <56,  <120, <320,  <110, <260, <70,  <200, <36, <90, <420
-sx_p0hi:  .BYTE   >56,  >120, >320,  >110, >260, >70,  >200, >36, >90, >420
-sx_dlo:   .BYTE   <14,  <4,   <-12,  <0,   <-7,  <40,  <-6,  <22, <30, <9
-sx_dhi:   .BYTE   >14,  >4,   >-12,  >0,   >-7,  >40,  >-6,  >22, >30, >9
-sx_len:   .BYTE   9,    44,   20,    48,   24,   5,    20,   5,   4,   56
-sx_vol:   .BYTE   11,   9,    11,    12,   10,   11,   11,   13,  10,  12
-sx_reps:  .BYTE   1,    1,    2,     1,    3,    1,    4,    3,   1,   1
-sx_flags: .BYTE   0,    0,    0,     1,    0,    0,    0,    0,   0,   0
+sx_p0lo:
+        .BYTE   <56,  <120, <320,  <110, <260, <70,  <200, <36, <90, <420
+sx_p0hi:
+        .BYTE   >56,  >120, >320,  >110, >260, >70,  >200, >36, >90, >420
+sx_dlo:
+        .BYTE   <14,  <4,   <-12,  <0,   <-7,  <40,  <-6,  <22, <30, <9
+sx_dhi:
+        .BYTE   >14,  >4,   >-12,  >0,   >-7,  >40,  >-6,  >22, >30, >9
+sx_len:
+        .BYTE   9,    44,   20,    48,   24,   5,    20,   5,   4,   56
+sx_vol:
+        .BYTE   11,   9,    11,    12,   10,   11,   11,   13,  10,  12
+sx_reps:
+        .BYTE   1,    1,    2,     1,    3,    1,    4,    3,   1,   1
+sx_flags:
+        .BYTE   0,    0,    0,     1,    0,    0,    0,    0,   0,   0
 
 sfx_tick:
         LDX     #0
@@ -293,8 +301,10 @@ drone_tick:
 @v:
         JMP     tone
 
-dr_lo:    .BYTE   <1276, <1136           ; about G2, A2
-dr_hi:    .BYTE   >1276, >1136
+dr_lo:
+        .BYTE   <1276, <1136    ; about G2, A2
+dr_hi:
+        .BYTE   >1276, >1136
 
 ;----------------------------------------------------------------
 ; Explosions (channel C).  boom_play A = BOOM_SMALL / BOOM_BIG.  Noise
@@ -337,11 +347,16 @@ boom_play:
         RTS
 
 ;               SMALL  BIG
-bm_vol:   .BYTE   14,    15
-bm_dec:   .BYTE   $B0,   $40            ; volume lost per frame (1/256)
-bm_np:    .BYTE   3,     6              ; first noise period
-bm_npdiv: .BYTE   2,     3              ; frames per noise period step
-bm_mix:   .BYTE   MIX_SMALL, MIX_BIG
+bm_vol:
+        .BYTE   14,    15
+bm_dec:
+        .BYTE   $B0,   $40      ; volume lost per frame (1/256)
+bm_np:
+        .BYTE   3,     6        ; first noise period
+bm_npdiv:
+        .BYTE   2,     3        ; frames per noise period step
+bm_mix:
+        .BYTE   MIX_SMALL, MIX_BIG
 
 boom_tick:
         LDX     #2

@@ -49,13 +49,20 @@ mus_start:
         JMP     psgwr
 
 ;                 START          TITLE          OVER
-song_b_lo:  .BYTE <start_bass,   <title_bass,   <over_bass
-song_b_hi:  .BYTE >start_bass,   >title_bass,   >over_bass
-song_t_lo:  .BYTE <start_tune,   <title_tune,   <over_tune
-song_t_hi:  .BYTE >start_tune,   >title_tune,   >over_tune
-song_loop:  .BYTE 0,             1,             0
-song_top:   .BYTE 12,            10,            11
-song_floor: .BYTE 6,             5,             5
+song_b_lo:
+        .BYTE   <start_bass,   <title_bass,   <over_bass
+song_b_hi:
+        .BYTE   >start_bass,   >title_bass,   >over_bass
+song_t_lo:
+        .BYTE   <start_tune,   <title_tune,   <over_tune
+song_t_hi:
+        .BYTE   >start_tune,   >title_tune,   >over_tune
+song_loop:
+        .BYTE   0,             1,             0
+song_top:
+        .BYTE   12,            10,            11
+song_floor:
+        .BYTE   6,             5,             5
 
 ; mus_tick - once a frame while a tune plays (from snd_tick)
 mus_tick:
@@ -163,7 +170,8 @@ voice:
 @r:
         RTS
 
-mv_ptrofs:      .BYTE   0, 2
+mv_ptrofs:
+        .BYTE   0, 2
 
         .DEFINE N(m) (m-35)
 
@@ -177,8 +185,8 @@ start_bass:
         .BYTE   $FF
 
 ; "Waypoint": the title loop, 8 bars of 4 beats, an eighth = 9 frames
-WE = 9
-WQ = 18
+WE              = 9
+WQ              = 18
 title_tune:
         .BYTE   N(69),WQ, N(72),WE, N(76),WE, N(81),WQ, N(79),WQ
         .BYTE   N(76),2*WQ, N(74),WQ, N(72),WQ

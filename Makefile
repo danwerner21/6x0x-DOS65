@@ -10,6 +10,11 @@ all:
 	$(MAKE) --directory software/dbasic
 	$(MAKE) --directory software/speedscript
 	$(MAKE) --directory software/wyrmhold
+	$(MAKE) --directory software/bitsweep
+	$(MAKE) --directory software/swarmfall
+	$(MAKE) --directory software/waypoint
+	$(MAKE) --directory software/vanguard
+	$(MAKE) --directory software/skywatch
 
 pretty:
 	$(MAKE) --directory 6x0x_firmware pretty
@@ -23,6 +28,11 @@ pretty:
 	$(MAKE) --directory software/dbasic pretty
 	$(MAKE) --directory software/speedscript pretty
 	$(MAKE) --directory software/wyrmhold pretty
+	$(MAKE) --directory software/bitsweep pretty
+	$(MAKE) --directory software/swarmfall pretty
+	$(MAKE) --directory software/waypoint pretty
+	$(MAKE) --directory software/vanguard pretty
+	$(MAKE) --directory software/skywatch pretty
 
 clean:
 	$(MAKE) --directory 6x0x_firmware clean
@@ -36,3 +46,8 @@ clean:
 	$(MAKE) --directory software/dbasic clean
 	$(MAKE) --directory software/speedscript clean
 	$(MAKE) --directory software/wyrmhold clean
+	$(MAKE) --directory software/bitsweep clean
+	$(MAKE) --directory software/swarmfall clean
+	$(MAKE) --directory software/waypoint clean
+	$(MAKE) --directory software/vanguard clean
+	$(MAKE) --directory software/skywatch clean

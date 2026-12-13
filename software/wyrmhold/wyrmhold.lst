@@ -428,22 +428,22 @@ Current file: wyrmhold.asm
 000800  2               
 000800  2               ; Text colors in the Wyrmhold 16 palette.  (Map colors come from the
 000800  2               ; art: art/tiles.txt.)
-000800  2               C_PANEL         = COLOR(P_BONE,   P_INK)  ; end screens
-000800  2               C_MSG           = COLOR(P_BONE,   P_INK)  ; newest message (row 23)
-000800  2               C_MSGOLD        = COLOR(P_STONE,  P_INK)  ; older message (row 22)
+000800  2               C_PANEL         = COLOR(P_BONE,   P_INK); end screens
+000800  2               C_MSG           = COLOR(P_BONE,   P_INK); newest message (row 23)
+000800  2               C_MSGOLD        = COLOR(P_STONE,  P_INK); older message (row 22)
 000800  2               C_TITLE         = COLOR(P_GOLD,   P_INK)
-000800  2               C_BLANK         = COLOR(P_STONE,  P_INK)  ; light grey on black when built-in
+000800  2               C_BLANK         = COLOR(P_STONE,  P_INK); light grey on black when built-in
 000800  2               
 000800  2               ; HUD (rows 20-21) on a night-blue bar
 000800  2               HUDBG           = P_NIGHT
-000800  2               C_HUD           = COLOR(P_STONE,  HUDBG)  ; labels
-000800  2               C_HUDVAL        = COLOR(P_BONE,   HUDBG)  ; values
-000800  2               C_HUDLOC        = COLOR(P_GOLD,   HUDBG)  ; location name
-000800  2               C_HUDHINT       = COLOR(P_SHALLOW,HUDBG)  ; terrain hints, "Healthy"
-000800  2               C_STATUSWARN    = COLOR(P_GOLD,   HUDBG)  ; poison / HP low / food low
+000800  2               C_HUD           = COLOR(P_STONE,  HUDBG); labels
+000800  2               C_HUDVAL        = COLOR(P_BONE,   HUDBG); values
+000800  2               C_HUDLOC        = COLOR(P_GOLD,   HUDBG); location name
+000800  2               C_HUDHINT       = COLOR(P_SHALLOW,HUDBG); terrain hints, "Healthy"
+000800  2               C_STATUSWARN    = COLOR(P_GOLD,   HUDBG); poison / HP low / food low
 000800  2               C_HPBAR         = COLOR(P_CRIMSON,HUDBG)
-000800  2               C_HUD_HEART     = COLOR(P_CRIMSON,HUDBG)  ; HUD icons
-000800  2               C_HUD_GOLD      = COLOR(P_GOLD,   HUDBG)  ; star, coin, key
+000800  2               C_HUD_HEART     = COLOR(P_CRIMSON,HUDBG); HUD icons
+000800  2               C_HUD_GOLD      = COLOR(P_GOLD,   HUDBG); star, coin, key
 000800  2               C_HUD_BREAD     = COLOR(P_SKIN,   HUDBG)
 000800  2               C_HUD_POTION    = COLOR(P_SHALLOW,HUDBG)
 000800  2               C_HUD_SWORD     = COLOR(P_FOAM,   HUDBG)
@@ -457,9 +457,9 @@ Current file: wyrmhold.asm
 000800  2               C_SHOPTTL       = COLOR(P_GOLD,   P_SEA)
 000800  2               C_SHOPTXT       = COLOR(P_BONE,   P_SEA)
 000800  2               C_SHOPST        = COLOR(P_MEADOW, P_SEA)
-000800  2               C_FRAME         = COLOR(P_GOLD,   P_SEA)  ; page 2 double frame
-000800  2               C_SHOPICON      = COLOR(P_FOAM,   P_SEA)  ; sword, shield
-000800  2               C_P2BG          = COLOR(P_PLUM,   P_INK)  ; page 2 stipple around it
+000800  2               C_FRAME         = COLOR(P_GOLD,   P_SEA); page 2 double frame
+000800  2               C_SHOPICON      = COLOR(P_FOAM,   P_SEA); sword, shield
+000800  2               C_P2BG          = COLOR(P_PLUM,   P_INK); page 2 stipple around it
 000800  2               
 000800  2               
 000800  2               ;----------------------------------------------------------------
@@ -583,35 +583,35 @@ Current file: wyrmhold.asm
 000800  2               DRAGON_SITE_Y   = 33
 000800  2               
 000800  2               ; overworld regions, selected by latitude
-000800  2               REGION_NORTHREACH = 0          ; rows 0..20
-000800  2               REGION_VALE       = 1          ; rows 21..43
-000800  2               REGION_SUNKEN     = 2          ; rows 44..63
-000800  2               NUM_REGIONS       = 3
-000800  2               REGION_ROW_VALE   = 21
+000800  2               REGION_NORTHREACH = 0           ; rows 0..20
+000800  2               REGION_VALE     = 1             ; rows 21..43
+000800  2               REGION_SUNKEN   = 2             ; rows 44..63
+000800  2               NUM_REGIONS     = 3
+000800  2               REGION_ROW_VALE = 21
 000800  2               REGION_ROW_SUNKEN = 44
-000800  2               REGION_ENC_SIZE   = 8          ; weighted entries per regional table
-000800  2               REGION_LATE_OFS   = NUM_REGIONS*REGION_ENC_SIZE
+000800  2               REGION_ENC_SIZE = 8             ; weighted entries per regional table
+000800  2               REGION_LATE_OFS = NUM_REGIONS*REGION_ENC_SIZE
 000800  2               
 000800  2               ; handcrafted overworld discoveries and persistent flag bits
-000800  2               DISC_CACHE       = $01
-000800  2               DISC_CAIRN       = $02
-000800  2               DISC_WAYSTONE    = $04
+000800  2               DISC_CACHE      = $01
+000800  2               DISC_CAIRN      = $02
+000800  2               DISC_WAYSTONE   = $04
 000800  2               DISC_LAIR_CHEST0 = $08          ; the lair's chests, once opened (lair_chest_*)
 000800  2               DISC_LAIR_CHEST1 = $10
-000800  2               LAIR_CHESTS      = 2
-000800  2               DISC_BARROW      = $20          ; the Barrow King slain, the First King's crown taken
-000800  2               DISC_GENTLE      = $80          ; a gentle quest (title E): bit 7, so BIT tests it
+000800  2               LAIR_CHESTS     = 2
+000800  2               DISC_BARROW     = $20           ; the Barrow King slain, the First King's crown taken
+000800  2               DISC_GENTLE     = $80           ; a gentle quest (title E): bit 7, so BIT tests it
 000800  2                                               ; (combat.asm easy_half; set once, at the start)
-000800  2               CACHE_X          = 18
-000800  2               CACHE_Y          = 4
-000800  2               CAIRN_X          = 13
-000800  2               CAIRN_Y          = 25
-000800  2               WAYSTONE_X       = 24
-000800  2               WAYSTONE_Y       = 38
-000800  2               SHORTCUT_A_X     = 19          ; risky reed ford, west (shrine island)
-000800  2               SHORTCUT_A_Y     = 56
-000800  2               SHORTCUT_B_X     = 22          ; risky reed ford, east (the road side)
-000800  2               SHORTCUT_B_Y     = 56
+000800  2               CACHE_X         = 18
+000800  2               CACHE_Y         = 4
+000800  2               CAIRN_X         = 13
+000800  2               CAIRN_Y         = 25
+000800  2               WAYSTONE_X      = 24
+000800  2               WAYSTONE_Y      = 38
+000800  2               SHORTCUT_A_X    = 19            ; risky reed ford, west (shrine island)
+000800  2               SHORTCUT_A_Y    = 56
+000800  2               SHORTCUT_B_X    = 22            ; risky reed ford, east (the road side)
+000800  2               SHORTCUT_B_Y    = 56
 000800  2               SHORTCUT_HP_COST = 6
 000800  2               SHORTCUT_FOOD_COST = 20
 000800  2               
@@ -753,7 +753,7 @@ Current file: wyrmhold.asm
 000842  1  20 8B 14             JSR     music_start
 000845  1  A9 01                LDA     #1
 000847  1  8D 4D 77             STA     ttl_lvl
-00084A  1               @fade:                          ; fade in, 8 frames a level (about 1 s)
+00084A  1               @fade:  ; fade in, 8 frames a level (about 1 s)
 00084A  1  AD 4D 77             LDA     ttl_lvl
 00084D  1  20 7F 38             JSR     pal_look
 000850  1  A9 08                LDA     #8
@@ -1988,10 +1988,10 @@ Current file: wyrmhold.asm
 00120F  2               ; Effects.  Each sfx_NAME starts its script; the ones a monster
 00120F  2               ; causes play on its side.  (Lengths are frames.)
 00120F  2               ;----------------------------------------------------------------
-00120F  2                       .MACRO  SFX_T frames, vol, period       ; a tone
+00120F  2                       .MACRO  SFX_T frames, vol, period; a tone
 00120F  2                       .BYTE   frames, vol, <(period), >(period)
 00120F  2                       .ENDMACRO
-00120F  2                       .MACRO  SFX_N frames, vol, noise        ; noise
+00120F  2                       .MACRO  SFX_N frames, vol, noise; noise
 00120F  2                       .BYTE   frames, $80|(vol), noise, 0
 00120F  2                       .ENDMACRO
 00120F  2               
@@ -2119,7 +2119,7 @@ Current file: wyrmhold.asm
 0012E6  2               sx_blocked:                     ; low buzz
 0012E6  2  09 8A 14 00          SFX_N   9, 10, 20
 0012EA  2  00                   .BYTE   0
-0012EB  2               sx_hit:                         ; quick high zap
+0012EB  2               sx_hit: ; quick high zap
 0012EB  2  06 0C C0 00          SFX_T   6, 12, $00C0
 0012EF  2  06 0A 40 01          SFX_T   6, 10, $0140
 0012F3  2  00                   .BYTE   0
@@ -2216,7 +2216,7 @@ Current file: wyrmhold.asm
 001397  2               ; mus_sbuf and play it - after the jingle, if one is playing.
 001397  2               ;                                           trashes A,X,Y, ptr, dstp
 001397  2               ;----------------------------------------------------------------
-001397  2                       .assert <VRAM_MC2 = 0, error, "mus_region: VRAM_MC2 page-aligned"
+001397  2                       .ASSERT <VRAM_MC2 = 0, error, "mus_region: VRAM_MC2 page-aligned"
 001397  2               mus_region:
 001397  2  AD 45 77             LDA     mus_lock        ; the victory screen keeps its own music
 00139A  2  D0 3F                BNE     @same
@@ -2308,80 +2308,80 @@ Current file: wyrmhold.asm
 001430  2  A9 05                LDA     #MU_BOSS
 001432  2  60                   RTS
 001433  2               
-001433  2                       .assert LOC_WORLD = 0 && LOC_TOWN = 1 && LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4 && LOC_BARROW = 5, error, "loc_song order"
+001433  2                       .ASSERT LOC_WORLD = 0 && LOC_TOWN = 1 && LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4 && LOC_BARROW = 5, error, "loc_song order"
 001433  2               loc_song:
 001433  2  00 01 02 03          .BYTE   MU_OVERWORLD, MU_TOWN, MU_DUNGEON, MU_CASTLE, MU_SHRINE, MU_DUNGEON
 001437  2  04 02        
 001439  2               mus_pg:
 001439  2  FB FB FB FB          .REPEAT MUS_SONGS, i
 00143D  2  FB FB        
-00143F  2                       .BYTE   .IDENT(.SPRINTF("MUS_%d_PG", i))
-00143F  2                       .ENDREPEAT
+00143F  2                           .BYTE   .IDENT(.SPRINTF("MUS_%d_PG", i))
+00143F  2                           .ENDREPEAT
 00143F  2               mus_off_lo:
-00143F  2  00 4D 29 1F          .REPEAT MUS_SONGS, i
+00143F  2  00 4D 29 1F              .REPEAT MUS_SONGS, i
 001443  2  A4 36        
-001445  2                       .BYTE   <.IDENT(.SPRINTF("MUS_%d_OFF", i))
-001445  2                       .ENDREPEAT
+001445  2                               .BYTE   <.IDENT(.SPRINTF("MUS_%d_OFF", i))
+001445  2                               .ENDREPEAT
 001445  2               mus_off_hi:
-001445  2  08 0A 0D 0C          .REPEAT MUS_SONGS, i
+001445  2  08 0A 0D 0C                  .REPEAT MUS_SONGS, i
 001449  2  0C 0B        
-00144B  2                       .BYTE   >.IDENT(.SPRINTF("MUS_%d_OFF", i))
-00144B  2                       .ENDREPEAT
+00144B  2                                   .BYTE   >.IDENT(.SPRINTF("MUS_%d_OFF", i))
+00144B  2                                   .ENDREPEAT
 00144B  2               mus_len_lo:
-00144B  2  55 E9 63 85          .REPEAT MUS_SONGS, i
+00144B  2  55 E9 63 85                      .REPEAT MUS_SONGS, i
 00144F  2  85 E9        
-001451  2                       .BYTE   <.IDENT(.SPRINTF("MUS_%d_LEN", i))
-001451  2                       .ENDREPEAT
+001451  2                                       .BYTE   <.IDENT(.SPRINTF("MUS_%d_LEN", i))
+001451  2                                       .ENDREPEAT
 001451  2               mus_len_hi:
-001451  2  01 00 00 00          .REPEAT MUS_SONGS, i
+001451  2  01 00 00 00                          .REPEAT MUS_SONGS, i
 001455  2  00 00        
-001457  2                       .BYTE   >.IDENT(.SPRINTF("MUS_%d_LEN", i))
-001457  2                       .ENDREPEAT
+001457  2                                           .BYTE   >.IDENT(.SPRINTF("MUS_%d_LEN", i))
+001457  2                                           .ENDREPEAT
 001457  2               
 001457  2               ;----------------------------------------------------------------
 001457  2               ; Jingles: each stops the song, plays once, then the song starts
 001457  2               ; again.  jg_win / jg_death end the game: nothing follows them.
 001457  2               ;----------------------------------------------------------------
 001457  2               jg_quest:
-001457  2  A9 B0                LDA     #<(mus_jbuf+JG_QUEST)
-001459  2  A0 78                LDY     #>(mus_jbuf+JG_QUEST)
-00145B  2  80 26                BRA     jg_play
+001457  2  A9 B0                                    LDA     #<(mus_jbuf+JG_QUEST)
+001459  2  A0 78                                    LDY     #>(mus_jbuf+JG_QUEST)
+00145B  2  80 26                                    BRA     jg_play
 00145D  2               jg_item:
-00145D  2  A9 DB                LDA     #<(mus_jbuf+JG_ITEM)
-00145F  2  A0 78                LDY     #>(mus_jbuf+JG_ITEM)
-001461  2  80 20                BRA     jg_play
+00145D  2  A9 DB                                    LDA     #<(mus_jbuf+JG_ITEM)
+00145F  2  A0 78                                    LDY     #>(mus_jbuf+JG_ITEM)
+001461  2  80 20                                    BRA     jg_play
 001463  2               jg_level:
-001463  2  A9 FA                LDA     #<(mus_jbuf+JG_LEVEL)
-001465  2  A0 78                LDY     #>(mus_jbuf+JG_LEVEL)
-001467  2  80 1A                BRA     jg_play
+001463  2  A9 FA                                    LDA     #<(mus_jbuf+JG_LEVEL)
+001465  2  A0 78                                    LDY     #>(mus_jbuf+JG_LEVEL)
+001467  2  80 1A                                    BRA     jg_play
 001469  2               jg_rest:
-001469  2  A9 25                LDA     #<(mus_jbuf+JG_REST)
-00146B  2  A0 79                LDY     #>(mus_jbuf+JG_REST)
-00146D  2  80 14                BRA     jg_play
+001469  2  A9 25                                    LDA     #<(mus_jbuf+JG_REST)
+00146B  2  A0 79                                    LDY     #>(mus_jbuf+JG_REST)
+00146D  2  80 14                                    BRA     jg_play
 00146F  2               jg_win:
-00146F  2  A2 FF                LDX     #$FF
-001471  2  8E 57 77             STX     mus_cur
-001474  2  A9 48                LDA     #<(mus_jbuf+JG_WIN)
-001476  2  A0 79                LDY     #>(mus_jbuf+JG_WIN)
-001478  2  80 09                BRA     jg_play
+00146F  2  A2 FF                                    LDX     #$FF
+001471  2  8E 57 77                                 STX     mus_cur
+001474  2  A9 48                                    LDA     #<(mus_jbuf+JG_WIN)
+001476  2  A0 79                                    LDY     #>(mus_jbuf+JG_WIN)
+001478  2  80 09                                    BRA     jg_play
 00147A  2               jg_death:
-00147A  2  A2 FF                LDX     #$FF
-00147C  2  8E 57 77             STX     mus_cur
-00147F  2  A9 7F                LDA     #<(mus_jbuf+JG_DEATH)
-001481  2  A0 79                LDY     #>(mus_jbuf+JG_DEATH)
+00147A  2  A2 FF                                    LDX     #$FF
+00147C  2  8E 57 77                                 STX     mus_cur
+00147F  2  A9 7F                                    LDA     #<(mus_jbuf+JG_DEATH)
+001481  2  A0 79                                    LDY     #>(mus_jbuf+JG_DEATH)
 001483  2               jg_play:
-001483  2  A2 01                LDX     #1
-001485  2  8E 56 77             STX     mu_jing
-001488  2  4C F7 0E             JMP     mu_play
+001483  2  A2 01                                    LDX     #1
+001485  2  8E 56 77                                 STX     mu_jing
+001488  2  4C F7 0E                                 JMP     mu_play
 00148B  2               
 00148B  2               ;----------------------------------------------------------------
 00148B  2               ; music_start - the title theme.
 00148B  2               ;----------------------------------------------------------------
 00148B  2               music_start:
-00148B  2  9C 56 77             STZ     mu_jing
-00148E  2  A9 0D                LDA     #<song_title
-001490  2  A0 15                LDY     #>song_title
-001492  2  4C F7 0E             JMP     mu_play
+00148B  2  9C 56 77                                 STZ     mu_jing
+00148E  2  A9 0D                                    LDA     #<song_title
+001490  2  A0 15                                    LDY     #>song_title
+001492  2  4C F7 0E                                 JMP     mu_play
 001495  2               
 001495  2               ;----------------------------------------------------------------
 001495  2               ; Note periods for the 2 MHz PSG clock, C2-B6 (notes 1-60):
@@ -2389,103 +2389,103 @@ Current file: wyrmhold.asm
 001495  2               ; tools/validate.py recomputes them from PSG_CLOCK.
 001495  2               ;----------------------------------------------------------------
 001495  2               note_lo:
-001495  2  77 0C A7 47          .BYTE   <1911, <1804, <1703, <1607, <1517, <1432, <1351, <1276, <1204, <1136, <1073, <1012   ; C2-B2
+001495  2  77 0C A7 47                              .BYTE   <1911, <1804, <1703, <1607, <1517, <1432, <1351, <1276, <1204, <1136, <1073, <1012; C2-B2
 001499  2  ED 98 47 FC  
 00149D  2  B4 70 31 F4  
-0014A1  2  BC 86 53 24          .BYTE   <956, <902, <851, <804, <758, <716, <676, <638, <602, <568, <536, <506   ; C3-B3
+0014A1  2  BC 86 53 24                              .BYTE   <956, <902, <851, <804, <758, <716, <676, <638, <602, <568, <536, <506; C3-B3
 0014A5  2  F6 CC A4 7E  
 0014A9  2  5A 38 18 FA  
-0014AD  2  DE C3 AA 92          .BYTE   <478, <451, <426, <402, <379, <358, <338, <319, <301, <284, <268, <253   ; C4-B4
+0014AD  2  DE C3 AA 92                              .BYTE   <478, <451, <426, <402, <379, <358, <338, <319, <301, <284, <268, <253; C4-B4
 0014B1  2  7B 66 52 3F  
 0014B5  2  2D 1C 0C FD  
-0014B9  2  EF E1 D5 C9          .BYTE   <239, <225, <213, <201, <190, <179, <169, <159, <150, <142, <134, <127   ; C5-B5
+0014B9  2  EF E1 D5 C9                              .BYTE   <239, <225, <213, <201, <190, <179, <169, <159, <150, <142, <134, <127; C5-B5
 0014BD  2  BE B3 A9 9F  
 0014C1  2  96 8E 86 7F  
-0014C5  2  77 71 6A 64          .BYTE   <119, <113, <106, <100, <95, <89, <84, <80, <75, <71, <67, <63   ; C6-B6
+0014C5  2  77 71 6A 64                              .BYTE   <119, <113, <106, <100, <95, <89, <84, <80, <75, <71, <67, <63; C6-B6
 0014C9  2  5F 59 54 50  
 0014CD  2  4B 47 43 3F  
 0014D1  2               note_hi:
-0014D1  2  07 07 06 06          .BYTE   >1911, >1804, >1703, >1607, >1517, >1432, >1351, >1276, >1204, >1136, >1073, >1012
+0014D1  2  07 07 06 06                              .BYTE   >1911, >1804, >1703, >1607, >1517, >1432, >1351, >1276, >1204, >1136, >1073, >1012
 0014D5  2  05 05 05 04  
 0014D9  2  04 04 04 03  
-0014DD  2  03 03 03 03          .BYTE   >956, >902, >851, >804, >758, >716, >676, >638, >602, >568, >536, >506
+0014DD  2  03 03 03 03                              .BYTE   >956, >902, >851, >804, >758, >716, >676, >638, >602, >568, >536, >506
 0014E1  2  02 02 02 02  
 0014E5  2  02 02 02 01  
-0014E9  2  01 01 01 01          .BYTE   >478, >451, >426, >402, >379, >358, >338, >319, >301, >284, >268, >253
+0014E9  2  01 01 01 01                              .BYTE   >478, >451, >426, >402, >379, >358, >338, >319, >301, >284, >268, >253
 0014ED  2  01 01 01 01  
 0014F1  2  01 01 01 00  
-0014F5  2  00 00 00 00          .BYTE   >239, >225, >213, >201, >190, >179, >169, >159, >150, >142, >134, >127
+0014F5  2  00 00 00 00                              .BYTE   >239, >225, >213, >201, >190, >179, >169, >159, >150, >142, >134, >127
 0014F9  2  00 00 00 00  
 0014FD  2  00 00 00 00  
-001501  2  00 00 00 00          .BYTE   >119, >113, >106, >100, >95, >89, >84, >80, >75, >71, >67, >63
+001501  2  00 00 00 00                              .BYTE   >119, >113, >106, >100, >95, >89, >84, >80, >75, >71, >67, >63
 001505  2  00 00 00 00  
 001509  2  00 00 00 00  
-00150D  2               C2              = 1
-00150D  2               Cs2             = 2
-00150D  2               D2              = 3
-00150D  2               Ds2             = 4
-00150D  2               E2              = 5
-00150D  2               F2              = 6
-00150D  2               Fs2             = 7
-00150D  2               G2              = 8
-00150D  2               Gs2             = 9
-00150D  2               A2              = 10
-00150D  2               As2             = 11
-00150D  2               B2              = 12
-00150D  2               C3              = 13
-00150D  2               Cs3             = 14
-00150D  2               D3              = 15
-00150D  2               Ds3             = 16
-00150D  2               E3              = 17
-00150D  2               F3              = 18
-00150D  2               Fs3             = 19
-00150D  2               G3              = 20
-00150D  2               Gs3             = 21
-00150D  2               A3              = 22
-00150D  2               As3             = 23
-00150D  2               B3              = 24
-00150D  2               C4              = 25
-00150D  2               Cs4             = 26
-00150D  2               D4              = 27
-00150D  2               Ds4             = 28
-00150D  2               E4              = 29
-00150D  2               F4              = 30
-00150D  2               Fs4             = 31
-00150D  2               G4              = 32
-00150D  2               Gs4             = 33
-00150D  2               A4              = 34
-00150D  2               As4             = 35
-00150D  2               B4              = 36
-00150D  2               C5              = 37
-00150D  2               Cs5             = 38
-00150D  2               D5              = 39
-00150D  2               Ds5             = 40
-00150D  2               E5              = 41
-00150D  2               F5              = 42
-00150D  2               Fs5             = 43
-00150D  2               G5              = 44
-00150D  2               Gs5             = 45
-00150D  2               A5              = 46
-00150D  2               As5             = 47
-00150D  2               B5              = 48
-00150D  2               C6              = 49
-00150D  2               Cs6             = 50
-00150D  2               D6              = 51
-00150D  2               Ds6             = 52
-00150D  2               E6              = 53
-00150D  2               F6              = 54
-00150D  2               Fs6             = 55
-00150D  2               G6              = 56
-00150D  2               Gs6             = 57
-00150D  2               A6              = 58
-00150D  2               As6             = 59
-00150D  2               B6              = 60
+00150D  2               C2                                  = 1
+00150D  2               Cs2                                 = 2
+00150D  2               D2                                  = 3
+00150D  2               Ds2                                 = 4
+00150D  2               E2                                  = 5
+00150D  2               F2                                  = 6
+00150D  2               Fs2                                 = 7
+00150D  2               G2                                  = 8
+00150D  2               Gs2                                 = 9
+00150D  2               A2                                  = 10
+00150D  2               As2                                 = 11
+00150D  2               B2                                  = 12
+00150D  2               C3                                  = 13
+00150D  2               Cs3                                 = 14
+00150D  2               D3                                  = 15
+00150D  2               Ds3                                 = 16
+00150D  2               E3                                  = 17
+00150D  2               F3                                  = 18
+00150D  2               Fs3                                 = 19
+00150D  2               G3                                  = 20
+00150D  2               Gs3                                 = 21
+00150D  2               A3                                  = 22
+00150D  2               As3                                 = 23
+00150D  2               B3                                  = 24
+00150D  2               C4                                  = 25
+00150D  2               Cs4                                 = 26
+00150D  2               D4                                  = 27
+00150D  2               Ds4                                 = 28
+00150D  2               E4                                  = 29
+00150D  2               F4                                  = 30
+00150D  2               Fs4                                 = 31
+00150D  2               G4                                  = 32
+00150D  2               Gs4                                 = 33
+00150D  2               A4                                  = 34
+00150D  2               As4                                 = 35
+00150D  2               B4                                  = 36
+00150D  2               C5                                  = 37
+00150D  2               Cs5                                 = 38
+00150D  2               D5                                  = 39
+00150D  2               Ds5                                 = 40
+00150D  2               E5                                  = 41
+00150D  2               F5                                  = 42
+00150D  2               Fs5                                 = 43
+00150D  2               G5                                  = 44
+00150D  2               Gs5                                 = 45
+00150D  2               A5                                  = 46
+00150D  2               As5                                 = 47
+00150D  2               B5                                  = 48
+00150D  2               C6                                  = 49
+00150D  2               Cs6                                 = 50
+00150D  2               D6                                  = 51
+00150D  2               Ds6                                 = 52
+00150D  2               E6                                  = 53
+00150D  2               F6                                  = 54
+00150D  2               Fs6                                 = 55
+00150D  2               G6                                  = 56
+00150D  2               Gs6                                 = 57
+00150D  2               A6                                  = 58
+00150D  2               As6                                 = 59
+00150D  2               B6                                  = 60
 00150D  2               
 00150D  2               ;----------------------------------------------------------------
 00150D  2               ; The title theme: song TITLE in art/music.txt, written out by
 00150D  2               ; tools/pack_assets.py (it plays before WYRMHOLD.GFX is loaded).
 00150D  2               ;----------------------------------------------------------------
-00150D  2                       .INCLUDE "title_song.inc"
+00150D  2                                           .INCLUDE "title_song.inc"
 00150D  3               ;______________________________________________________________________________
 00150D  3               ;  title_song.inc - GENERATED by tools/pack_assets.py from art/music.txt
 00150D  3               ;  (song TITLE).  Do not edit by hand.  Included by sound.asm.
@@ -2588,8 +2588,8 @@ Current file: wyrmhold.asm
 001694  2               TTL_DRAGON_X0   = -200          ; starts off the left edge (a pause)
 001694  2               TTL_DRAGON_X1   = 336           ; gone past the right edge: again
 001694  2               SPF_TTL         = $09           ; shown, double size
-001694  2                       .assert SP_LOGO_D = SP_LOGO_W+7, error, "logo letters W Y R M H O L D in order"
-001694  2                       .assert SP_DRAGON2_TL = SP_DRAGON_TL+4, error, "dragon frames: 4 quarters each"
+001694  2                       .ASSERT SP_LOGO_D = SP_LOGO_W+7, error, "logo letters W Y R M H O L D in order"
+001694  2                       .ASSERT SP_DRAGON2_TL = SP_DRAGON_TL+4, error, "dragon frames: 4 quarters each"
 001694  2               
 001694  2               ;----------------------------------------------------------------
 001694  2               ; ttl_scene - draw the title with the map colors black (the caller
@@ -2737,7 +2737,7 @@ Current file: wyrmhold.asm
 001794  2  E0 04                CPX     #4
 001796  2  D0 CA                BNE     @q
 001798  2  60                   RTS
-001799  2               ttl_qx:                         ; quarters TL TR BL BR, 32 steps each
+001799  2               ttl_qx: ; quarters TL TR BL BR, 32 steps each
 001799  2  00 20 00 20          .BYTE   0, 32, 0, 32    ; (double size)
 00179D  2               ttl_qy:
 00179D  2  00 00 20 20          .BYTE   0, 0, 32, 32
@@ -2840,7 +2840,7 @@ Current file: wyrmhold.asm
 00183C  2               END_SETTLE      = 120           ; frames before a key counts (2 s): keys
 00183C  2                                               ; still coming from the fight are eaten
 00183C  2               SPF_FALLEN      = $05           ; shown, upside down
-00183C  2                       .assert SP_SPARKLE2 = SP_SPARKLE+1, error, "sparkle frames"
+00183C  2                       .ASSERT SP_SPARKLE2 = SP_SPARKLE+1, error, "sparkle frames"
 00183C  2               
 00183C  2               ;----------------------------------------------------------------
 00183C  2               ; victory - the champion's screen; returns after a key.
@@ -2867,7 +2867,7 @@ Current file: wyrmhold.asm
 00186B  2  8D 4A 06             STA     CURCOLOR
 00186E  2  A9 E0 A0 0B          PRINTMSG win1
 001872  2  20 09 35     
-001875  2  A9 20                LDA     #' '        ; (a FARCALL trashes A: load it each time)
+001875  2  A9 20                LDA     #' '            ; (a FARCALL trashes A: load it each time)
 001877  2  20 8F 34             JSR     putc
 00187A  2  A9 20                LDA     #' '
 00187C  2  20 8F 34             JSR     putc
@@ -3085,7 +3085,7 @@ Current file: wyrmhold.asm
 001A4B  2  A9 B1 A0 0D          PRINTMSG anykey
 001A4F  2  20 09 35     
 001A52  2  4C 5D 1A             JMP     end_settle
-001A55  2               dth_r:                          ; red, green+blue scale (of 8), step by step
+001A55  2               dth_r:  ; red, green+blue scale (of 8), step by step
 001A55  2  08 07 07 06          .BYTE   8, 7, 7, 6
 001A59  2               dth_gb:
 001A59  2  06 04 03 02          .BYTE   6, 4, 3, 2
@@ -3147,9 +3147,9 @@ Current file: wyrmhold.asm
 001A90  2               SAVE_VERSION    = 1             ; bump when the state block changes
 001A90  2               SAVE_LEN        = did_move - px ; the state block: px .. attack_flags
 001A90  2               SV_HDR          = 10            ; magic (7), version, ow_sum (2)
-001A90  2               SV_SUM          = SV_HDR + SAVE_LEN     ; the check byte
-001A90  2                       .assert SV_SUM < 128, error, "the save must fit one record"
-001A90  2                       .assert OWW*OWH = 16*256, error, "world_sum sums 16 pages"
+001A90  2               SV_SUM          = SV_HDR + SAVE_LEN; the check byte
+001A90  2                       .ASSERT SV_SUM < 128, error, "the save must fit one record"
+001A90  2                       .ASSERT OWW*OWH = 16*256, error, "world_sum sums 16 pages"
 001A90  2               
 001A90  2               ;----------------------------------------------------------------
 001A90  2               ; world_sum - ow_sum = a rotating 16-bit sum of the decoded overworld.
@@ -3433,114 +3433,114 @@ Current file: wyrmhold.asm
 001C59  2               INT_STYLES      = 6
 001C59  2               interior_tile_mt:
 001C59  2               ; style 0: Eastmere: brown flagstones, pale stone, harbor water
-001C59  2  09                   .BYTE   MT_FLOOR          ; 0  grass
-001C5A  2  2A                   .BYTE   MT_FLOWERS        ; 1  forest -> a flower bed
-001C5B  2  29                   .BYTE   MT_BARRELS        ; 2  mount  -> barrels on the quay
-001C5C  2  15                   .BYTE   MT_EAST_WATER     ; 3  water
-001C5D  2  09                   .BYTE   MT_FLOOR          ; 4  town
-001C5E  2  09                   .BYTE   MT_FLOOR          ; 5  dung
-001C5F  2  09                   .BYTE   MT_FLOOR          ; 6  castle
-001C60  2  16                   .BYTE   MT_EAST_ROAD      ; 7  road
-001C61  2  20                   .BYTE   MT_IN_BRIDGE      ; 8  bridge
-001C62  2  09                   .BYTE   MT_FLOOR          ; 9  floor
-001C63  2  0A                   .BYTE   MT_WALL           ; 10 wall
-001C64  2  0B                   .BYTE   MT_DOOR           ; 11 door
-001C65  2  0C                   .BYTE   MT_TREAS          ; 12 treas
-001C66  2  0D                   .BYTE   MT_UPSTAIR        ; 13 upstair
-001C67  2  0E                   .BYTE   MT_SHOP           ; 14 shop
-001C68  2  2B                   .BYTE   MT_PLAZA          ; 15 hills  -> mosaic paving
-001C69  2  09                   .BYTE   MT_FLOOR          ; 16 marsh
+001C59  2  09                   .BYTE   MT_FLOOR        ; 0  grass
+001C5A  2  2A                   .BYTE   MT_FLOWERS      ; 1  forest -> a flower bed
+001C5B  2  29                   .BYTE   MT_BARRELS      ; 2  mount  -> barrels on the quay
+001C5C  2  15                   .BYTE   MT_EAST_WATER   ; 3  water
+001C5D  2  09                   .BYTE   MT_FLOOR        ; 4  town
+001C5E  2  09                   .BYTE   MT_FLOOR        ; 5  dung
+001C5F  2  09                   .BYTE   MT_FLOOR        ; 6  castle
+001C60  2  16                   .BYTE   MT_EAST_ROAD    ; 7  road
+001C61  2  20                   .BYTE   MT_IN_BRIDGE    ; 8  bridge
+001C62  2  09                   .BYTE   MT_FLOOR        ; 9  floor
+001C63  2  0A                   .BYTE   MT_WALL         ; 10 wall
+001C64  2  0B                   .BYTE   MT_DOOR         ; 11 door
+001C65  2  0C                   .BYTE   MT_TREAS        ; 12 treas
+001C66  2  0D                   .BYTE   MT_UPSTAIR      ; 13 upstair
+001C67  2  0E                   .BYTE   MT_SHOP         ; 14 shop
+001C68  2  2B                   .BYTE   MT_PLAZA        ; 15 hills  -> mosaic paving
+001C69  2  09                   .BYTE   MT_FLOOR        ; 16 marsh
 001C6A  2               ; style 1: Valehaven: lawns, timber and plaster, mill pond
-001C6A  2  17                   .BYTE   MT_VALE_FLOOR     ; 0  grass
-001C6B  2  2A                   .BYTE   MT_FLOWERS        ; 1  forest -> a flower bed
-001C6C  2  2D                   .BYTE   MT_TREE           ; 2  mount  -> an orchard tree
-001C6D  2  1B                   .BYTE   MT_VALE_WATER     ; 3  water
-001C6E  2  17                   .BYTE   MT_VALE_FLOOR     ; 4  town
-001C6F  2  17                   .BYTE   MT_VALE_FLOOR     ; 5  dung
-001C70  2  17                   .BYTE   MT_VALE_FLOOR     ; 6  castle
-001C71  2  1C                   .BYTE   MT_VALE_ROAD      ; 7  road
-001C72  2  20                   .BYTE   MT_IN_BRIDGE      ; 8  bridge
-001C73  2  17                   .BYTE   MT_VALE_FLOOR     ; 9  floor
-001C74  2  18                   .BYTE   MT_VALE_WALL      ; 10 wall
-001C75  2  19                   .BYTE   MT_VALE_DOOR      ; 11 door
-001C76  2  0C                   .BYTE   MT_TREAS          ; 12 treas
-001C77  2  0D                   .BYTE   MT_UPSTAIR        ; 13 upstair
-001C78  2  1A                   .BYTE   MT_VALE_SHOP      ; 14 shop
-001C79  2  2E                   .BYTE   MT_FIELD          ; 15 hills  -> crop rows
-001C7A  2  17                   .BYTE   MT_VALE_FLOOR     ; 16 marsh
+001C6A  2  17                   .BYTE   MT_VALE_FLOOR   ; 0  grass
+001C6B  2  2A                   .BYTE   MT_FLOWERS      ; 1  forest -> a flower bed
+001C6C  2  2D                   .BYTE   MT_TREE         ; 2  mount  -> an orchard tree
+001C6D  2  1B                   .BYTE   MT_VALE_WATER   ; 3  water
+001C6E  2  17                   .BYTE   MT_VALE_FLOOR   ; 4  town
+001C6F  2  17                   .BYTE   MT_VALE_FLOOR   ; 5  dung
+001C70  2  17                   .BYTE   MT_VALE_FLOOR   ; 6  castle
+001C71  2  1C                   .BYTE   MT_VALE_ROAD    ; 7  road
+001C72  2  20                   .BYTE   MT_IN_BRIDGE    ; 8  bridge
+001C73  2  17                   .BYTE   MT_VALE_FLOOR   ; 9  floor
+001C74  2  18                   .BYTE   MT_VALE_WALL    ; 10 wall
+001C75  2  19                   .BYTE   MT_VALE_DOOR    ; 11 door
+001C76  2  0C                   .BYTE   MT_TREAS        ; 12 treas
+001C77  2  0D                   .BYTE   MT_UPSTAIR      ; 13 upstair
+001C78  2  1A                   .BYTE   MT_VALE_SHOP    ; 14 shop
+001C79  2  2E                   .BYTE   MT_FIELD        ; 15 hills  -> crop rows
+001C7A  2  17                   .BYTE   MT_VALE_FLOOR   ; 16 marsh
 001C7B  2               ; style 2: dungeon (LOC_DUNG): dark flagstones, purple rock, black water
-001C7B  2  1D                   .BYTE   MT_DUNG_FLOOR     ; 0  grass
-001C7C  2  1D                   .BYTE   MT_DUNG_FLOOR     ; 1  forest
-001C7D  2  31                   .BYTE   MT_DUNG_PILLAR    ; 2  mount  -> a broken column
-001C7E  2  1F                   .BYTE   MT_DUNG_WATER     ; 3  water
-001C7F  2  1D                   .BYTE   MT_DUNG_FLOOR     ; 4  town
-001C80  2  1D                   .BYTE   MT_DUNG_FLOOR     ; 5  dung
-001C81  2  1D                   .BYTE   MT_DUNG_FLOOR     ; 6  castle
-001C82  2  1D                   .BYTE   MT_DUNG_FLOOR     ; 7  road
-001C83  2  20                   .BYTE   MT_IN_BRIDGE      ; 8  bridge
-001C84  2  1D                   .BYTE   MT_DUNG_FLOOR     ; 9  floor
-001C85  2  1E                   .BYTE   MT_DUNG_WALL      ; 10 wall
-001C86  2  23                   .BYTE   MT_CAST_DOOR      ; 11 door
-001C87  2  0C                   .BYTE   MT_TREAS          ; 12 treas
-001C88  2  0D                   .BYTE   MT_UPSTAIR        ; 13 upstair
-001C89  2  0E                   .BYTE   MT_SHOP           ; 14 shop
-001C8A  2  1D                   .BYTE   MT_DUNG_FLOOR     ; 15 hills
-001C8B  2  33                   .BYTE   MT_BONES          ; 16 marsh  -> old bones
+001C7B  2  1D                   .BYTE   MT_DUNG_FLOOR   ; 0  grass
+001C7C  2  1D                   .BYTE   MT_DUNG_FLOOR   ; 1  forest
+001C7D  2  31                   .BYTE   MT_DUNG_PILLAR  ; 2  mount  -> a broken column
+001C7E  2  1F                   .BYTE   MT_DUNG_WATER   ; 3  water
+001C7F  2  1D                   .BYTE   MT_DUNG_FLOOR   ; 4  town
+001C80  2  1D                   .BYTE   MT_DUNG_FLOOR   ; 5  dung
+001C81  2  1D                   .BYTE   MT_DUNG_FLOOR   ; 6  castle
+001C82  2  1D                   .BYTE   MT_DUNG_FLOOR   ; 7  road
+001C83  2  20                   .BYTE   MT_IN_BRIDGE    ; 8  bridge
+001C84  2  1D                   .BYTE   MT_DUNG_FLOOR   ; 9  floor
+001C85  2  1E                   .BYTE   MT_DUNG_WALL    ; 10 wall
+001C86  2  23                   .BYTE   MT_CAST_DOOR    ; 11 door
+001C87  2  0C                   .BYTE   MT_TREAS        ; 12 treas
+001C88  2  0D                   .BYTE   MT_UPSTAIR      ; 13 upstair
+001C89  2  0E                   .BYTE   MT_SHOP         ; 14 shop
+001C8A  2  1D                   .BYTE   MT_DUNG_FLOOR   ; 15 hills
+001C8B  2  33                   .BYTE   MT_BONES        ; 16 marsh  -> old bones
 001C8C  2               ; style 3: castle (LOC_CASTLE): checks, dark ashlar, the royal carpet
-001C8C  2  21                   .BYTE   MT_CAST_FLOOR     ; 0  grass
-001C8D  2  17                   .BYTE   MT_VALE_FLOOR     ; 1  forest -> courtyard lawn
-001C8E  2  2F                   .BYTE   MT_PILLAR         ; 2  mount  -> a column
-001C8F  2  32                   .BYTE   MT_THRONE         ; 3  water  -> the throne
-001C90  2  21                   .BYTE   MT_CAST_FLOOR     ; 4  town
-001C91  2  21                   .BYTE   MT_CAST_FLOOR     ; 5  dung
-001C92  2  21                   .BYTE   MT_CAST_FLOOR     ; 6  castle
-001C93  2  24                   .BYTE   MT_CAST_ROAD      ; 7  road
-001C94  2  20                   .BYTE   MT_IN_BRIDGE      ; 8  bridge
-001C95  2  21                   .BYTE   MT_CAST_FLOOR     ; 9  floor
-001C96  2  22                   .BYTE   MT_CAST_WALL      ; 10 wall
-001C97  2  23                   .BYTE   MT_CAST_DOOR      ; 11 door
-001C98  2  0C                   .BYTE   MT_TREAS          ; 12 treas
-001C99  2  0D                   .BYTE   MT_UPSTAIR        ; 13 upstair
-001C9A  2  0E                   .BYTE   MT_SHOP           ; 14 shop
-001C9B  2  2A                   .BYTE   MT_FLOWERS        ; 15 hills  -> a flower bed
-001C9C  2  21                   .BYTE   MT_CAST_FLOOR     ; 16 marsh
+001C8C  2  21                   .BYTE   MT_CAST_FLOOR   ; 0  grass
+001C8D  2  17                   .BYTE   MT_VALE_FLOOR   ; 1  forest -> courtyard lawn
+001C8E  2  2F                   .BYTE   MT_PILLAR       ; 2  mount  -> a column
+001C8F  2  32                   .BYTE   MT_THRONE       ; 3  water  -> the throne
+001C90  2  21                   .BYTE   MT_CAST_FLOOR   ; 4  town
+001C91  2  21                   .BYTE   MT_CAST_FLOOR   ; 5  dung
+001C92  2  21                   .BYTE   MT_CAST_FLOOR   ; 6  castle
+001C93  2  24                   .BYTE   MT_CAST_ROAD    ; 7  road
+001C94  2  20                   .BYTE   MT_IN_BRIDGE    ; 8  bridge
+001C95  2  21                   .BYTE   MT_CAST_FLOOR   ; 9  floor
+001C96  2  22                   .BYTE   MT_CAST_WALL    ; 10 wall
+001C97  2  23                   .BYTE   MT_CAST_DOOR    ; 11 door
+001C98  2  0C                   .BYTE   MT_TREAS        ; 12 treas
+001C99  2  0D                   .BYTE   MT_UPSTAIR      ; 13 upstair
+001C9A  2  0E                   .BYTE   MT_SHOP         ; 14 shop
+001C9B  2  2A                   .BYTE   MT_FLOWERS      ; 15 hills  -> a flower bed
+001C9C  2  21                   .BYTE   MT_CAST_FLOOR   ; 16 marsh
 001C9D  2               ; style 4: shrine (LOC_SHRINE): white marble, pillars, the bright pool
-001C9D  2  25                   .BYTE   MT_SHR_FLOOR      ; 0  grass
-001C9E  2  25                   .BYTE   MT_SHR_FLOOR      ; 1  forest
-001C9F  2  30                   .BYTE   MT_SHR_PILLAR     ; 2  mount  -> a marble column
-001CA0  2  27                   .BYTE   MT_SHR_WATER      ; 3  water
-001CA1  2  25                   .BYTE   MT_SHR_FLOOR      ; 4  town
-001CA2  2  25                   .BYTE   MT_SHR_FLOOR      ; 5  dung
-001CA3  2  25                   .BYTE   MT_SHR_FLOOR      ; 6  castle
-001CA4  2  25                   .BYTE   MT_SHR_FLOOR      ; 7  road
-001CA5  2  20                   .BYTE   MT_IN_BRIDGE      ; 8  bridge
-001CA6  2  25                   .BYTE   MT_SHR_FLOOR      ; 9  floor
-001CA7  2  26                   .BYTE   MT_SHR_WALL       ; 10 wall
-001CA8  2  23                   .BYTE   MT_CAST_DOOR      ; 11 door
-001CA9  2  0C                   .BYTE   MT_TREAS          ; 12 treas
-001CAA  2  28                   .BYTE   MT_SHR_UP         ; 13 upstair
-001CAB  2  0E                   .BYTE   MT_SHOP           ; 14 shop
-001CAC  2  2C                   .BYTE   MT_SHR_MOSAIC     ; 15 hills  -> the mosaic ring
-001CAD  2  25                   .BYTE   MT_SHR_FLOOR      ; 16 marsh
+001C9D  2  25                   .BYTE   MT_SHR_FLOOR    ; 0  grass
+001C9E  2  25                   .BYTE   MT_SHR_FLOOR    ; 1  forest
+001C9F  2  30                   .BYTE   MT_SHR_PILLAR   ; 2  mount  -> a marble column
+001CA0  2  27                   .BYTE   MT_SHR_WATER    ; 3  water
+001CA1  2  25                   .BYTE   MT_SHR_FLOOR    ; 4  town
+001CA2  2  25                   .BYTE   MT_SHR_FLOOR    ; 5  dung
+001CA3  2  25                   .BYTE   MT_SHR_FLOOR    ; 6  castle
+001CA4  2  25                   .BYTE   MT_SHR_FLOOR    ; 7  road
+001CA5  2  20                   .BYTE   MT_IN_BRIDGE    ; 8  bridge
+001CA6  2  25                   .BYTE   MT_SHR_FLOOR    ; 9  floor
+001CA7  2  26                   .BYTE   MT_SHR_WALL     ; 10 wall
+001CA8  2  23                   .BYTE   MT_CAST_DOOR    ; 11 door
+001CA9  2  0C                   .BYTE   MT_TREAS        ; 12 treas
+001CAA  2  28                   .BYTE   MT_SHR_UP       ; 13 upstair
+001CAB  2  0E                   .BYTE   MT_SHOP         ; 14 shop
+001CAC  2  2C                   .BYTE   MT_SHR_MOSAIC   ; 15 hills  -> the mosaic ring
+001CAD  2  25                   .BYTE   MT_SHR_FLOOR    ; 16 marsh
 001CAE  2               ; style 5: the Barrow (LOC_BARROW): dark earth, old grey stones, the
 001CAE  2               ; tomb's paving, broken columns, bones
-001CAE  2  34                   .BYTE   MT_BAR_FLOOR      ; 0  grass
-001CAF  2  34                   .BYTE   MT_BAR_FLOOR      ; 1  forest
-001CB0  2  37                   .BYTE   MT_BAR_PILLAR     ; 2  mount  -> a grey column
-001CB1  2  1F                   .BYTE   MT_DUNG_WATER     ; 3  water
-001CB2  2  34                   .BYTE   MT_BAR_FLOOR      ; 4  town
-001CB3  2  34                   .BYTE   MT_BAR_FLOOR      ; 5  dung
-001CB4  2  34                   .BYTE   MT_BAR_FLOOR      ; 6  castle
-001CB5  2  34                   .BYTE   MT_BAR_FLOOR      ; 7  road
-001CB6  2  20                   .BYTE   MT_IN_BRIDGE      ; 8  bridge
-001CB7  2  34                   .BYTE   MT_BAR_FLOOR      ; 9  floor
-001CB8  2  35                   .BYTE   MT_BAR_WALL       ; 10 wall
-001CB9  2  23                   .BYTE   MT_CAST_DOOR      ; 11 door
-001CBA  2  0C                   .BYTE   MT_TREAS          ; 12 treas
-001CBB  2  0D                   .BYTE   MT_UPSTAIR        ; 13 upstair
-001CBC  2  0E                   .BYTE   MT_SHOP           ; 14 shop
-001CBD  2  2B                   .BYTE   MT_PLAZA          ; 15 hills  -> the tomb's paving
-001CBE  2  36                   .BYTE   MT_BAR_BONES      ; 16 marsh  -> old bones
+001CAE  2  34                   .BYTE   MT_BAR_FLOOR    ; 0  grass
+001CAF  2  34                   .BYTE   MT_BAR_FLOOR    ; 1  forest
+001CB0  2  37                   .BYTE   MT_BAR_PILLAR   ; 2  mount  -> a grey column
+001CB1  2  1F                   .BYTE   MT_DUNG_WATER   ; 3  water
+001CB2  2  34                   .BYTE   MT_BAR_FLOOR    ; 4  town
+001CB3  2  34                   .BYTE   MT_BAR_FLOOR    ; 5  dung
+001CB4  2  34                   .BYTE   MT_BAR_FLOOR    ; 6  castle
+001CB5  2  34                   .BYTE   MT_BAR_FLOOR    ; 7  road
+001CB6  2  20                   .BYTE   MT_IN_BRIDGE    ; 8  bridge
+001CB7  2  34                   .BYTE   MT_BAR_FLOOR    ; 9  floor
+001CB8  2  35                   .BYTE   MT_BAR_WALL     ; 10 wall
+001CB9  2  23                   .BYTE   MT_CAST_DOOR    ; 11 door
+001CBA  2  0C                   .BYTE   MT_TREAS        ; 12 treas
+001CBB  2  0D                   .BYTE   MT_UPSTAIR      ; 13 upstair
+001CBC  2  0E                   .BYTE   MT_SHOP         ; 14 shop
+001CBD  2  2B                   .BYTE   MT_PLAZA        ; 15 hills  -> the tomb's paving
+001CBE  2  36                   .BYTE   MT_BAR_BONES    ; 16 marsh  -> old bones
 001CBF  2               
 001CBF  2               ;----------------------------------------------------------------
 001CBF  2               ; Tile variant table  (tile code -> alternate metatile, or 0)
@@ -4573,7 +4573,7 @@ Current file: wyrmhold.asm
 00338E  2  A9 02                LDA     #$02
 003390  2  8D 0E A0             STA     VRAM_TEXT+VREG_MULTI
 003393  2  8D 0B A0             STA     VRAM_TEXT+VREG_MIXED
-003396  2  8D 01 A0             STA     VRAM_TEXT+VREG_PAGE     ; 2 = page 2
+003396  2  8D 01 A0             STA     VRAM_TEXT+VREG_PAGE; 2 = page 2
 003399  2  A9 01                LDA     #$01
 00339B  2  8D 05 A0             STA     VRAM_TEXT+VREG_TEXT
 00339E  2  4C F5 32             JMP     cg_exit
@@ -4582,7 +4582,7 @@ Current file: wyrmhold.asm
 0033A3  2  8D 73 7A             STA     pg2
 0033A6  2  20 E6 32             JSR     cg_enter
 0033A9  2  A9 01                LDA     #$01
-0033AB  2  8D 01 A0             STA     VRAM_TEXT+VREG_PAGE     ; 1 = page 1
+0033AB  2  8D 01 A0             STA     VRAM_TEXT+VREG_PAGE; 1 = page 1
 0033AE  2  4C 48 33             JMP     map_mode_on
 0033B1  2               
 0033B1  2               ;----------------------------------------------------------------
@@ -4760,7 +4760,7 @@ Current file: wyrmhold.asm
 0034B2  2  BD DA 34             LDA     row80+1,X
 0034B5  2  69 A0                ADC     #>VRAM_TEXT
 0034B7  2  8D C8 34             STA     @t+2
-0034BA  2  69 08                ADC     #>(VRAM_COLOR-VRAM_TEXT)        ; C=0: no overflow
+0034BA  2  69 08                ADC     #>(VRAM_COLOR-VRAM_TEXT); C=0: no overflow
 0034BC  2  8D CE 34             STA     @c+2
 0034BF  2  20 6C 34             JSR     vid_enter2
 0034C2  2  BA                   TSX
@@ -4777,31 +4777,31 @@ Current file: wyrmhold.asm
 0034D7  2  68                   PLA
 0034D8  2  60                   RTS
 0034D9  2               
-0034D9  2               row80:                          ; row * 80 for each screen row
+0034D9  2               row80:  ; row * 80 for each screen row
 0034D9  2  00 00 50 00          .REPEAT SCRH, I
 0034DD  2  A0 00 F0 00  
 0034E1  2  40 01 90 01  
-003509  2                       .WORD   I*SCRW
-003509  2                       .ENDREP
+003509  2                           .WORD   I*SCRW
+003509  2                           .ENDREP
 003509  2               
 003509  2               ;----------------------------------------------------------------
 003509  2               ; prmsg - print a 0-terminated string via firmware chrout.
 003509  2               ;   IN: A=lo, Y=hi of string address.  Uses CURCOLOR for color.
 003509  2               ;----------------------------------------------------------------
 003509  2               prmsg:
-003509  2  85 1C                STA     strp
-00350B  2  84 1D                STY     strp+1
-00350D  2  A0 00                LDY     #0
+003509  2  85 1C                    STA     strp
+00350B  2  84 1D                    STY     strp+1
+00350D  2  A0 00                    LDY     #0
 00350F  2               @pl:
-00350F  2  B1 1C                LDA     (strp),Y
-003511  2  F0 08                BEQ     @done
-003513  2  5A                   PHY
-003514  2  20 8F 34             JSR     putc
-003517  2  7A                   PLY
-003518  2  C8                   INY
-003519  2  D0 F4                BNE     @pl
+00350F  2  B1 1C                    LDA     (strp),Y
+003511  2  F0 08                    BEQ     @done
+003513  2  5A                       PHY
+003514  2  20 8F 34                 JSR     putc
+003517  2  7A                       PLY
+003518  2  C8                       INY
+003519  2  D0 F4                    BNE     @pl
 00351B  2               @done:
-00351B  2  60                   RTS
+00351B  2  60                       RTS
 00351C  2               
 00351C  2               ;----------------------------------------------------------------
 00351C  2               ; terrain_mt - metatile for tile tgttile at (tgtx,tgty).  Indoors:
@@ -4810,100 +4810,100 @@ Current file: wyrmhold.asm
 00351C  2               ; (checkerboard; water: alternate rows), its variant.
 00351C  2               ;   OUT: A = metatile.  Trashes X, tmp1.
 00351C  2               ;----------------------------------------------------------------
-00351C  2                       .assert LOC_WORLD = 0, error, "terrain_mt tests loc with BEQ"
-00351C  2                       .assert TOWN_EASTMERE = 0 && TOWN_VALEHAVEN = 1, error, "town styles are 0-1"
-00351C  2                       .assert LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4 && LOC_BARROW = 5, error, "interior styles 2-5 are loc"
-00351C  2                       .assert INT_STYLES*17 <= 256, error, "interior_tile_mt is indexed by X"
+00351C  2                           .ASSERT LOC_WORLD = 0, error, "terrain_mt tests loc with BEQ"
+00351C  2                           .ASSERT TOWN_EASTMERE = 0 && TOWN_VALEHAVEN = 1, error, "town styles are 0-1"
+00351C  2                           .ASSERT LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4 && LOC_BARROW = 5, error, "interior styles 2-5 are loc"
+00351C  2                           .ASSERT INT_STYLES*17 <= 256, error, "interior_tile_mt is indexed by X"
 00351C  2               terrain_mt:
-00351C  2  A6 2E                LDX     tgttile
-00351E  2  AD 04 77             LDA     loc
-003521  2  F0 1A                BEQ     @outside
-003523  2  C9 01                CMP     #LOC_TOWN
-003525  2  D0 03                BNE     @style          ; dungeon, castle, shrine, barrow: style = loc
-003527  2  AD 05 77             LDA     town_id
+00351C  2  A6 2E                    LDX     tgttile
+00351E  2  AD 04 77                 LDA     loc
+003521  2  F0 1A                    BEQ     @outside
+003523  2  C9 01                    CMP     #LOC_TOWN
+003525  2  D0 03                    BNE     @style          ; dungeon, castle, shrine, barrow: style = loc
+003527  2  AD 05 77                 LDA     town_id
 00352A  2               @style:
-00352A  2  85 21                STA     tmp1            ; X = style*17 + tile
-00352C  2  0A                   ASL     A
-00352D  2  0A                   ASL     A
-00352E  2  0A                   ASL     A
-00352F  2  0A                   ASL     A               ; style <= 5: C=0 after
-003530  2  65 21                ADC     tmp1
-003532  2  85 21                STA     tmp1
-003534  2  8A                   TXA
-003535  2  18                   CLC
-003536  2  65 21                ADC     tmp1
-003538  2  AA                   TAX
-003539  2  BD 59 1C             LDA     interior_tile_mt,X
-00353C  2  60                   RTS
+00352A  2  85 21                    STA     tmp1            ; X = style*17 + tile
+00352C  2  0A                       ASL     A
+00352D  2  0A                       ASL     A
+00352E  2  0A                       ASL     A
+00352F  2  0A                       ASL     A               ; style <= 5: C=0 after
+003530  2  65 21                    ADC     tmp1
+003532  2  85 21                    STA     tmp1
+003534  2  8A                       TXA
+003535  2  18                       CLC
+003536  2  65 21                    ADC     tmp1
+003538  2  AA                       TAX
+003539  2  BD 59 1C                 LDA     interior_tile_mt,X
+00353C  2  60                       RTS
 00353D  2               @outside:
-00353D  2  BD BF 1C             LDA     tile_variant,X
-003540  2  F0 10                BEQ     @base           ; this terrain has no variant
-003542  2  48                   PHA
-003543  2  A5 2D                LDA     tgty
-003545  2  E0 03                CPX     #T_WATER        ; flowing water: by row only, so each row is
-003547  2  F0 02                BEQ     @rowonly        ; one art and its waves drift on across the
-003549  2  45 2C                EOR     tgtx            ; tiles (a checkerboard cut them at every edge)
+00353D  2  BD BF 1C                 LDA     tile_variant,X
+003540  2  F0 10                    BEQ     @base           ; this terrain has no variant
+003542  2  48                       PHA
+003543  2  A5 2D                    LDA     tgty
+003545  2  E0 03                    CPX     #T_WATER        ; flowing water: by row only, so each row is
+003547  2  F0 02                    BEQ     @rowonly        ; one art and its waves drift on across the
+003549  2  45 2C                    EOR     tgtx            ; tiles (a checkerboard cut them at every edge)
 00354B  2               @rowonly:
-00354B  2  29 01                AND     #$01
-00354D  2  F0 02                BEQ     @basep          ; hash keeps the base art
-00354F  2  68                   PLA
-003550  2  60                   RTS
+00354B  2  29 01                    AND     #$01
+00354D  2  F0 02                    BEQ     @basep          ; hash keeps the base art
+00354F  2  68                       PLA
+003550  2  60                       RTS
 003551  2               @basep:
-003551  2  68                   PLA
+003551  2  68                       PLA
 003552  2               @base:
-003552  2  8A                   TXA                     ; terrain code = its metatile
-003553  2  60                   RTS
+003552  2  8A                       TXA                     ; terrain code = its metatile
+003553  2  60                       RTS
 003554  2               
 003554  2               ;----------------------------------------------------------------
 003554  2               ; blit_mt - draw terrain metatile X with its top-left cell at column
 003554  2               ; Y of the row set up by rowbase (the second row is Y+80).
 003554  2               ;   MUST be called inside vid_enter/vid_exit.  Trashes A,Y.
 003554  2               ;----------------------------------------------------------------
-003554  2                       .MACRO  MTCELL k
-003554  2                       LDA     mt_data+(k)*MT_MAX,X
-003554  2                       STA     (vptr),Y
-003554  2                       LDA     mt_data+(8+k)*MT_MAX,X
-003554  2                       STA     (cptr),Y
-003554  2                       LDA     mt_data+(16+k)*MT_MAX,X
-003554  2                       STA     (c2ptr),Y
-003554  2                       .ENDMACRO
+003554  2                           .MACRO  MTCELL k
+003554  2                           LDA     mt_data+(k)*MT_MAX,X
+003554  2                           STA     (vptr),Y
+003554  2                           LDA     mt_data+(8+k)*MT_MAX,X
+003554  2                           STA     (cptr),Y
+003554  2                           LDA     mt_data+(16+k)*MT_MAX,X
+003554  2                           STA     (c2ptr),Y
+003554  2                           .ENDMACRO
 003554  2               
 003554  2               blit_mt:
-003554  2  BD 5C 7B 91          MTCELL  0
+003554  2  BD 5C 7B 91              MTCELL  0
 003558  2  14 BD 5C 7D  
 00355C  2  91 16 BD 5C  
-003563  2  C8                   INY
-003564  2  BD 9C 7B 91          MTCELL  1
+003563  2  C8                       INY
+003564  2  BD 9C 7B 91              MTCELL  1
 003568  2  14 BD 9C 7D  
 00356C  2  91 16 BD 9C  
-003573  2  C8                   INY
-003574  2  BD DC 7B 91          MTCELL  2
+003573  2  C8                       INY
+003574  2  BD DC 7B 91              MTCELL  2
 003578  2  14 BD DC 7D  
 00357C  2  91 16 BD DC  
-003583  2  C8                   INY
-003584  2  BD 1C 7C 91          MTCELL  3
+003583  2  C8                       INY
+003584  2  BD 1C 7C 91              MTCELL  3
 003588  2  14 BD 1C 7E  
 00358C  2  91 16 BD 1C  
-003593  2  98                   TYA
-003594  2  18                   CLC
-003595  2  69 4D                ADC     #SCRW-3
-003597  2  A8                   TAY
-003598  2  BD 5C 7C 91          MTCELL  4
+003593  2  98                       TYA
+003594  2  18                       CLC
+003595  2  69 4D                    ADC     #SCRW-3
+003597  2  A8                       TAY
+003598  2  BD 5C 7C 91              MTCELL  4
 00359C  2  14 BD 5C 7E  
 0035A0  2  91 16 BD 5C  
-0035A7  2  C8                   INY
-0035A8  2  BD 9C 7C 91          MTCELL  5
+0035A7  2  C8                       INY
+0035A8  2  BD 9C 7C 91              MTCELL  5
 0035AC  2  14 BD 9C 7E  
 0035B0  2  91 16 BD 9C  
-0035B7  2  C8                   INY
-0035B8  2  BD DC 7C 91          MTCELL  6
+0035B7  2  C8                       INY
+0035B8  2  BD DC 7C 91              MTCELL  6
 0035BC  2  14 BD DC 7E  
 0035C0  2  91 16 BD DC  
-0035C7  2  C8                   INY
-0035C8  2  BD 1C 7D 91          MTCELL  7
+0035C7  2  C8                       INY
+0035C8  2  BD 1C 7D 91              MTCELL  7
 0035CC  2  14 BD 1C 7F  
 0035D0  2  91 16 BD 1C  
-0035D7  2  60                   RTS
+0035D7  2  60                       RTS
 0035D8  2               
 0035D8  1                       .INCLUDE "gfx.asm"
 0035D8  2               ;______________________________________________________________________________
@@ -4939,11 +4939,11 @@ Current file: wyrmhold.asm
 0035D8  2               GC_GLYPH        = $02
 0035D8  2               MT_BYTES        = MT_FIELDS*MT_MAX
 0035D8  2               
-0035D8  2                       .assert GS_MT_OFF = GS_COUNT*8, error, "set table must follow the set's glyphs"
-0035D8  2                       .assert (GS_MT_OFF .mod 256) = 0, error, "gfx_use_set copies whole pages of glyphs"
-0035D8  2                       .assert GS_MT_OFF+MT_BYTES <= $1000, error, "a glyph set must fit one 4K page"
-0035D8  2                       .assert GS_FIRST+GS_COUNT = 256, error, "glyph sets end at glyph 255"
-0035D8  2                       .assert GS_WORLD = LOC_WORLD, error, "render_view uses loc as the set number outdoors"
+0035D8  2                       .ASSERT GS_MT_OFF = GS_COUNT*8, error, "set table must follow the set's glyphs"
+0035D8  2                       .ASSERT (GS_MT_OFF .mod 256) = 0, error, "gfx_use_set copies whole pages of glyphs"
+0035D8  2                       .ASSERT GS_MT_OFF+MT_BYTES <= $1000, error, "a glyph set must fit one 4K page"
+0035D8  2                       .ASSERT GS_FIRST+GS_COUNT = 256, error, "glyph sets end at glyph 255"
+0035D8  2                       .ASSERT GS_WORLD = LOC_WORLD, error, "render_view uses loc as the set number outdoors"
 0035D8  2               
 0035D8  2               ;----------------------------------------------------------------
 0035D8  2               ; gfx_check - stop with a message before touching the screen if
@@ -5435,7 +5435,7 @@ Current file: wyrmhold.asm
 0038EB  2               ; asset store (GS_ANIM_OFF: count, 16 glyph numbers, ANIM_FRAMES
 0038EB  2               ; frames of count*8 bytes) into the character generator.
 0038EB  2               ;----------------------------------------------------------------
-0038EB  2               ANIM_BLOCK      = VRAM_MC2+GS_ANIM_OFF  ; with the set's page in bank B
+0038EB  2               ANIM_BLOCK      = VRAM_MC2+GS_ANIM_OFF; with the set's page in bank B
 0038EB  2               
 0038EB  2               anim_tick:
 0038EB  2  AD 72 7A             LDA     cur_set
@@ -5454,7 +5454,7 @@ Current file: wyrmhold.asm
 003909  2  1A                   INC     A
 00390A  2  29 07                AND     #ANIM_FRAMES-1
 00390C  2  8D 06 7B             STA     an_f
-00390F  2  A9 10                LDA     #<(ANIM_BLOCK+16)       ; ptr = frames + an_f * an_n * 8
+00390F  2  A9 10                LDA     #<(ANIM_BLOCK+16); ptr = frames + an_f * an_n * 8
 003911  2  85 10                STA     ptr
 003913  2  A9 BA                LDA     #>(ANIM_BLOCK+16)
 003915  2  85 11                STA     ptr+1
@@ -5499,7 +5499,7 @@ Current file: wyrmhold.asm
 003953  2  4C 73 32             JMP     vid_exit        ; bank B back to text page 1, task 0
 003956  2               @none:
 003956  2  60                   RTS
-003957  2                       .assert (ANIM_FRAMES & (ANIM_FRAMES-1)) = 0, error, "anim_tick wraps an_f with a mask"
+003957  2                       .ASSERT (ANIM_FRAMES & (ANIM_FRAMES-1)) = 0, error, "anim_tick wraps an_f with a mask"
 003957  2               
 003957  2               gfx_magic:
 003957  2  57 59 52 4D          .BYTE   "WYRMGFX", GFX_VERSION
@@ -5569,17 +5569,17 @@ Current file: wyrmhold.asm
 003A0F  2               FRAME_UNITS     = 25            ; MCTEST: 1512 delay units/s = 25 per 60 Hz frame
 003A0F  2               FX_FLASH        = $70           ; hit flash: color offset 7 (flags bits 7-4)
 003A0F  2               
-003A0F  2                       .assert SPN_MON0+MAXMON <= SPN_RULER, error, "monster sprites overlap the king"
-003A0F  2                       .assert SPN_FOLK0+FOLK_MAX < SPN_LANE0, error, "townsfolk overlap the fire lane"
-003A0F  2                       .assert SP_HERO_D2 = SP_HERO_D1+1 && SP_HERO_U1 = SP_HERO_D1+2 && SP_HERO_S1 = SP_HERO_D1+4, error, "hero patterns out of order"
-003A0F  2                       .assert SP_BREATH2 = SP_BREATH+1 && SP_SLASH2 = SP_SLASH+1 && SP_SPARKLE2 = SP_SPARKLE+1, error, "effect frame 2 must follow frame 1"
-003A0F  2                       .assert SP_DRAGON2_TL = SP_DRAGON_TL+4 && SP_DRAGON_BR = SP_DRAGON_TL+3, error, "dragon quarters out of order"
-003A0F  2                       .assert SP_FOLK_WOMAN = SP_FOLK_MAN+3 && SP_FOLK_GUARD = SP_FOLK_MAN+6, error, "townsfolk patterns out of order"
-003A0F  2                       .assert SP_ORC_U = SP_ORC+1 && SP_ORC_S = SP_ORC+2 && SP_SNAKE_S = SP_SNAKE+2, error, "monster views: front, back, side"
-003A0F  2                       .assert SP_SKELETON_S = SP_SKELETON+2 && SP_THIEF_S = SP_THIEF+2, error, "monster views: front, back, side"
-003A0F  2                       .assert SP_TROLL_S = SP_TROLL+2 && SP_WARDEN_S = SP_WARDEN+2, error, "monster views: front, back, side"
-003A0F  2                       .assert SP_FOLK_MAN_S = SP_FOLK_MAN+2 && SP_FOLK_WOMAN_S = SP_FOLK_WOMAN+2 && SP_FOLK_GUARD_S = SP_FOLK_GUARD+2, error, "townsfolk views: front, back, side"
-003A0F  2                       .assert FACE_DOWN = 0 && FACE_UP = 1 && FACE_RIGHT = 2 && FACE_LEFT = 3, error, "face_off / face_flip order"
+003A0F  2                       .ASSERT SPN_MON0+MAXMON <= SPN_RULER, error, "monster sprites overlap the king"
+003A0F  2                       .ASSERT SPN_FOLK0+FOLK_MAX < SPN_LANE0, error, "townsfolk overlap the fire lane"
+003A0F  2                       .ASSERT SP_HERO_D2 = SP_HERO_D1+1 && SP_HERO_U1 = SP_HERO_D1+2 && SP_HERO_S1 = SP_HERO_D1+4, error, "hero patterns out of order"
+003A0F  2                       .ASSERT SP_BREATH2 = SP_BREATH+1 && SP_SLASH2 = SP_SLASH+1 && SP_SPARKLE2 = SP_SPARKLE+1, error, "effect frame 2 must follow frame 1"
+003A0F  2                       .ASSERT SP_DRAGON2_TL = SP_DRAGON_TL+4 && SP_DRAGON_BR = SP_DRAGON_TL+3, error, "dragon quarters out of order"
+003A0F  2                       .ASSERT SP_FOLK_WOMAN = SP_FOLK_MAN+3 && SP_FOLK_GUARD = SP_FOLK_MAN+6, error, "townsfolk patterns out of order"
+003A0F  2                       .ASSERT SP_ORC_U = SP_ORC+1 && SP_ORC_S = SP_ORC+2 && SP_SNAKE_S = SP_SNAKE+2, error, "monster views: front, back, side"
+003A0F  2                       .ASSERT SP_SKELETON_S = SP_SKELETON+2 && SP_THIEF_S = SP_THIEF+2, error, "monster views: front, back, side"
+003A0F  2                       .ASSERT SP_TROLL_S = SP_TROLL+2 && SP_WARDEN_S = SP_WARDEN+2, error, "monster views: front, back, side"
+003A0F  2                       .ASSERT SP_FOLK_MAN_S = SP_FOLK_MAN+2 && SP_FOLK_WOMAN_S = SP_FOLK_WOMAN+2 && SP_FOLK_GUARD_S = SP_FOLK_GUARD+2, error, "townsfolk views: front, back, side"
+003A0F  2                       .ASSERT FACE_DOWN = 0 && FACE_UP = 1 && FACE_RIGHT = 2 && FACE_LEFT = 3, error, "face_off / face_flip order"
 003A0F  2               
 003A0F  2               ;----------------------------------------------------------------
 003A0F  2               ; spr_init - after gfx_load: clear the sprite table, pattern base
@@ -5616,7 +5616,7 @@ Current file: wyrmhold.asm
 003A48  2  20 E6 32             JSR     cg_enter
 003A4B  2  A9 02                LDA     #$02
 003A4D  2  8D 16 A0             STA     VRAM_TEXT+VREG_SPRITES
-003A50  2  9C 11 A0             STZ     VRAM_TEXT+VREG_SCXL     ; scroll home, no mask
+003A50  2  9C 11 A0             STZ     VRAM_TEXT+VREG_SCXL; scroll home, no mask
 003A53  2  9C 12 A0             STZ     VRAM_TEXT+VREG_SCXH
 003A56  2  9C 13 A0             STZ     VRAM_TEXT+VREG_SCY
 003A59  2  9C 14 A0             STZ     VRAM_TEXT+VREG_SCMASK
@@ -6109,7 +6109,7 @@ Current file: wyrmhold.asm
 003DA8  2               @left:
 003DA8  2  A9 03                LDA     #FACE_LEFT
 003DAA  2  60                   RTS
-003DAB  2               abs8:                           ; A = |A| (flags from the last load)
+003DAB  2               abs8:   ; A = |A| (flags from the last load)
 003DAB  2  10 03                BPL     @p
 003DAD  2  49 FF                EOR     #$FF
 003DAF  2  1A                   INC     A
@@ -6534,7 +6534,7 @@ Current file: wyrmhold.asm
 004057  2  60                   RTS
 004058  2               SHAKE_N         = 6
 004058  2               shk_dx:
-004058  2  02 00 02 00          .BYTE   2, 0, 2, 0, 2, 0        ; ends at 0,0: back in place
+004058  2  02 00 02 00          .BYTE   2, 0, 2, 0, 2, 0; ends at 0,0: back in place
 00405C  2  02 00        
 00405E  2               shk_dy:
 00405E  2  00 02 02 00          .BYTE   0, 2, 2, 0, 2, 0
@@ -6564,7 +6564,7 @@ Current file: wyrmhold.asm
 004070  2               IDLE_FLOW       = 16            ; water: 2 pixels every quarter second
 004070  2               IDLE_BOB        = 32            ; about half a second
 004070  2               IDLE_STEP       = 8             ; townsfolk clock: 3-8 ticks a step
-004070  2                       .assert (IDLE_STEP & (IDLE_STEP-1)) = 0 && (IDLE_BOB & (IDLE_BOB-1)) = 0, error, "idle masks"
+004070  2                       .ASSERT (IDLE_STEP & (IDLE_STEP-1)) = 0 && (IDLE_BOB & (IDLE_BOB-1)) = 0, error, "idle masks"
 004070  2               idle_tick:
 004070  2  20 B2 40             JSR     frame_wait
 004073  2  EE 0A 7B             INC     idle_t
@@ -6633,8 +6633,8 @@ Current file: wyrmhold.asm
 0040C0  2               ;  The positions shown last are kept in opx/opy, omon_*, ofolk_*.
 0040C0  2               ;______________________________________________________________________________
 0040C0  2               
-0040C0  2                       .assert MT_MAX = 64, error, "mt_cell: 8 metatile fields = $200 bytes"
-0040C0  2                       .assert VPW = SCRW && VPH = 20, error, "the ring is the full 80x20 map area"
+0040C0  2                       .ASSERT MT_MAX = 64, error, "mt_cell: 8 metatile fields = $200 bytes"
+0040C0  2                       .ASSERT VPW = SCRW && VPH = 20, error, "the ring is the full 80x20 map area"
 0040C0  2               
 0040C0  2               ;----------------------------------------------------------------
 0040C0  2               ; render_view - draw the map for the current state (see above), place
@@ -7336,16 +7336,16 @@ Current file: wyrmhold.asm
 004509  2               ; byte: sprite flag bits 7-4, added to every pixel) - more faces from the
 004509  2               ; two portraits, no new art.  Each offset keeps every pixel of its
 004509  2               ; portrait off 0 (validate.py).
-004509  2               DLG_KING        = SP_PORT_KING_TL               ; King Aldren
-004509  2               DLG_FOLK        = SP_PORT_FOLK_TL               ; Eastmere folk
-004509  2               DLG_VALE        = SP_PORT_FOLK_TL + $9000       ; Valehaven folk: white-haired
-004509  2               DLG_SPIRIT      = SP_PORT_FOLK_TL + $E000       ; the Drowned Priestess: pale
-004509  2               DLG_WIGHT       = SP_PORT_KING_TL + $D000       ; the Barrow King: grave-green
+004509  2               DLG_KING        = SP_PORT_KING_TL; King Aldren
+004509  2               DLG_FOLK        = SP_PORT_FOLK_TL; Eastmere folk
+004509  2               DLG_VALE        = SP_PORT_FOLK_TL + $9000; Valehaven folk: white-haired
+004509  2               DLG_SPIRIT      = SP_PORT_FOLK_TL + $E000; the Drowned Priestess: pale
+004509  2               DLG_WIGHT       = SP_PORT_KING_TL + $D000; the Barrow King: grave-green
 004509  2               DLG_X           = 8             ; portrait: two columns in from the left
 004509  2               DLG_Y           = 94            ; (64x64 steps), sitting on the text rows
 004509  2               DLG_TEXT        = 4             ; text column
 004509  2               DLG_NAMEMAX     = 24            ; "Name: " must start the line within this
-004509  2                       .assert SP_PORT_KING_BR = SP_PORT_KING_TL+3 && SP_PORT_FOLK_BR = SP_PORT_FOLK_TL+3, error, "portraits: four quarters"
+004509  2                       .ASSERT SP_PORT_KING_BR = SP_PORT_KING_TL+3 && SP_PORT_FOLK_BR = SP_PORT_FOLK_TL+3, error, "portraits: four quarters"
 004509  2               dialog:
 004509  2  8D 36 77             STA     dlg_l1
 00450C  2  8C 37 77             STY     dlg_l1+1
@@ -7553,7 +7553,7 @@ Current file: wyrmhold.asm
 0046A6  2               spk_l2:
 0046A6  2  81 73 16 74          .WORD   s_spirit2, s_key2, 0, s_crown2
 0046AA  2  00 00 BB 76  
-0046AE  2                       .assert spk_tint - spk_who = SPK_COUNT && spk_l2 - spk_l1 = 2*SPK_COUNT, error, "a speech per SPK_*"
+0046AE  2                       .ASSERT spk_tint - spk_who = SPK_COUNT && spk_l2 - spk_l1 = 2*SPK_COUNT, error, "a speech per SPK_*"
 0046AE  2               
 0046AE  2               ;----------------------------------------------------------------
 0046AE  2               ; msg_redraw - blit both message buffers to the message rows via
@@ -8298,8 +8298,8 @@ Current file: wyrmhold.asm
 004C48  2               hn_hi:
 004C48  2  4C 4C 4C 4C          .BYTE   >hn_cache, >hn_cairn, >hn_stone, >hn_key, >hn_crown
 004C4C  2  4C           
-004C4D  2                       .assert hn_lo - hn_mask = HN_COUNT && hn_hi - hn_lo = HN_COUNT, error, "a name per note"
-004C4D  2               hn_n:                           ; notes printed so far
+004C4D  2                       .ASSERT hn_lo - hn_mask = HN_COUNT && hn_hi - hn_lo = HN_COUNT, error, "a name per note"
+004C4D  2               hn_n:   ; notes printed so far
 004C4D  2  00                   .BYTE   0
 004C4E  2               hn_i:
 004C4E  2  00                   .BYTE   0
@@ -10293,7 +10293,7 @@ Current file: wyrmhold.asm
 005B51  2  20 7A 12             JSR     sfx_door
 005B54  2  A9 00                LDA     #BREATH_NONE
 005B56  2  8D 0D 77             STA     boss_breath_dir
-005B59  2  A9 00                LDA     #LOC_WORLD          ; owmap is kept (decoded once)
+005B59  2  A9 00                LDA     #LOC_WORLD      ; owmap is kept (decoded once)
 005B5B  2  8D 04 77             STA     loc
 005B5E  2  AD 09 77             LDA     owretx
 005B61  2  8D F6 76             STA     px
@@ -10659,7 +10659,7 @@ Current file: wyrmhold.asm
 005DD3  2               ; easy_half - A = a blow's damage: halved, rounded up (so at least 1),
 005DD3  2               ; on a gentle quest (DISC_GENTLE, bit 7: BIT reads it).  Keeps X,Y.
 005DD3  2               ;----------------------------------------------------------------
-005DD3  2                       .assert DISC_GENTLE = $80, error, "easy_half tests DISC_GENTLE with BIT/BPL"
+005DD3  2                       .ASSERT DISC_GENTLE = $80, error, "easy_half tests DISC_GENTLE with BIT/BPL"
 005DD3  2               easy_half:
 005DD3  2  2C 06 77             BIT     discovery_flags
 005DD6  2  10 03                BPL     @r
@@ -11729,7 +11729,7 @@ Current file: wyrmhold.asm
 006968  2  21 6B 6B 6B          .WORD   vr0b, vr1b, vr2b, vr3b, vr4b, vr5b
 00696C  2  B3 6B F8 6B  
 006970  2  3F 6C 7F 6C  
-006974  2                       .assert * - town_rumors2 = 24, error, "the second rumor table: 2 towns x 6 stages"
+006974  2                       .ASSERT * - town_rumors2 = 24, error, "the second rumor table: 2 towns x 6 stages"
 006974  2               talk_alt:                       ; which voice spoke last (not saved)
 006974  2  00                   .BYTE   0
 006975  2               er0b:
@@ -12354,25 +12354,25 @@ Current file: wyrmhold.asm
 007713  1  00                   .BYTE   0
 007714  1               
 007714  1               ; sound driver (sound.asm): music voices A, B, C
-007714  1               mu_on:                          ; voice playing
+007714  1               mu_on:  ; voice playing
 007714  1  xx xx xx             .RES    3
-007717  1               mu_lo:                          ; read pointer
+007717  1               mu_lo:  ; read pointer
 007717  1  xx xx xx             .RES    3
 00771A  1               mu_hi:
 00771A  1  xx xx xx             .RES    3
-00771D  1               mu_blo:                         ; loop start
+00771D  1               mu_blo: ; loop start
 00771D  1  xx xx xx             .RES    3
 007720  1               mu_bhi:
 007720  1  xx xx xx             .RES    3
-007723  1               mu_cnt:                         ; frames left of the note
+007723  1               mu_cnt: ; frames left of the note
 007723  1  xx xx xx             .RES    3
-007726  1               mu_vol:                         ; the voice's volume (bit 4: envelope)
+007726  1               mu_vol: ; the voice's volume (bit 4: envelope)
 007726  1  xx xx xx             .RES    3
-007729  1               mu_plo:                         ; the note's period
+007729  1               mu_plo: ; the note's period
 007729  1  xx xx xx             .RES    3
 00772C  1               mu_phi:
 00772C  1  xx xx xx             .RES    3
-00772F  1               mu_snd:                         ; volume of the note (0 = rest)
+00772F  1               mu_snd: ; volume of the note (0 = rest)
 00772F  1  xx xx xx             .RES    3
 007732  1               mu_spd:
 007732  1  01                   .BYTE   1
@@ -12410,12 +12410,12 @@ Current file: wyrmhold.asm
 007746  1               end_song:
 007746  1  00                   .BYTE   0
 007747  1               ; the title (title.asm)
-007747  1               ttl_fl:                         ; ttl_putf's sprite flags
+007747  1               ttl_fl: ; ttl_putf's sprite flags
 007747  1  00                   .BYTE   0
 007748  1               ; the saved journey (save.asm)
-007748  1               ow_sum:                         ; sum of the decoded overworld
+007748  1               ow_sum: ; sum of the decoded overworld
 007748  1  00 00                .WORD   0
-00774A  1               sv_ok:                          ; gfx_buf holds a good save
+00774A  1               sv_ok:  ; gfx_buf holds a good save
 00774A  1  00                   .BYTE   0
 00774B  1               ttl_t:
 00774B  1  00                   .BYTE   0
@@ -12423,11 +12423,11 @@ Current file: wyrmhold.asm
 00774C  1  00                   .BYTE   0
 00774D  1               ttl_lvl:
 00774D  1  00                   .BYTE   0
-00774E  1               ttl_x:                          ; the dragon's x (signed)
+00774E  1               ttl_x:  ; the dragon's x (signed)
 00774E  1  00 00                .WORD   0
 007750  1               ttl_y:
 007750  1  00                   .BYTE   0
-007751  1               ttl_px:                         ; ttl_put's position
+007751  1               ttl_px: ; ttl_put's position
 007751  1  00 00                .WORD   0
 007753  1               ttl_py:
 007753  1  00                   .BYTE   0
@@ -12441,7 +12441,7 @@ Current file: wyrmhold.asm
 007757  1  FF                   .BYTE   $FF
 007758  1               mus_t:
 007758  1  00                   .BYTE   0
-007759  1               mc_n:                           ; mus_copy's count
+007759  1               mc_n:   ; mus_copy's count
 007759  1  00 00                .WORD   0
 00775B  1               mus_sbuf:                       ; the region's song
 00775B  1  xx xx xx xx          .RES    MUS_SONG_MAX
@@ -12460,7 +12460,7 @@ Current file: wyrmhold.asm
 0079AA  1  00                   .BYTE   0
 0079AB  1               sx_hi:
 0079AB  1  00                   .BYTE   0
-0079AC  1               sx_cnt:                         ; frames left of the step (0 = none)
+0079AC  1               sx_cnt: ; frames left of the step (0 = none)
 0079AC  1  00                   .BYTE   0
 0079AD  1               sx_mask:
 0079AD  1  00                   .BYTE   0
@@ -12555,11 +12555,11 @@ Current file: wyrmhold.asm
 007A77  1  00                   .BYTE   0
 007A78  1               spr_flags:
 007A78  1  00                   .BYTE   0
-007A79  1               spr_fl:                         ; shadow of each sprite's flags byte
+007A79  1               spr_fl: ; shadow of each sprite's flags byte
 007A79  1  xx xx xx xx          .RES    SPN_COUNT
 007A7D  1  xx xx xx xx  
 007A81  1  xx xx xx xx  
-007A99  1               spr_dx:                         ; pixel nudge for spr_at (signed)
+007A99  1               spr_dx: ; pixel nudge for spr_at (signed)
 007A99  1  00                   .BYTE   0
 007A9A  1               spr_dy:
 007A9A  1  00                   .BYTE   0
@@ -12656,21 +12656,21 @@ Current file: wyrmhold.asm
 007B18  1  00                   .BYTE   0
 007B19  1               
 007B19  1               ; map view and glides (scroll.asm): ring position, what was shown last
-007B19  1               cam_ok:                         ; 0: next render_view draws everything
+007B19  1               cam_ok: ; 0: next render_view draws everything
 007B19  1  00                   .BYTE   0
 007B1A  1               cam_loc:
 007B1A  1  00                   .BYTE   0
 007B1B  1               map_dirty:                      ; a map tile changed (settile)
 007B1B  1  00                   .BYTE   0
-007B1C  1               scr_c:                          ; ring column at screen column 0 (0-79)
+007B1C  1               scr_c:  ; ring column at screen column 0 (0-79)
 007B1C  1  00                   .BYTE   0
-007B1D  1               scr_r2:                         ; scroll Y / 4 (0-39)
+007B1D  1               scr_r2: ; scroll Y / 4 (0-39)
 007B1D  1  00                   .BYTE   0
-007B1E  1               cam_dx:                         ; the hero's step this turn
+007B1E  1               cam_dx: ; the hero's step this turn
 007B1E  1  00                   .BYTE   0
 007B1F  1               cam_dy:
 007B1F  1  00                   .BYTE   0
-007B20  1               tw_r:                           ; tween: pixels still to go (12, 8, 4, 0)
+007B20  1               tw_r:   ; tween: pixels still to go (12, 8, 4, 0)
 007B20  1  00                   .BYTE   0
 007B21  1               tw_x:
 007B21  1  00                   .BYTE   0
@@ -12798,8 +12798,8 @@ Current file: wyrmhold.asm
 008595  1               ; copies it into msgbuf) - padded up to $A000 so it stays in this one
 008595  1               ; absolute segment.  tools/validate.py checks what goes in it.
 008595  1               ;----------------------------------------------------------------
-008595  1                       .assert tea_end <= $A000, error, "the program runs into the $A000 window"
-008595  1  xx xx xx xx          .RES    $A000 - tea_end         ; zeros in the .COM file
+008595  1                       .ASSERT tea_end <= $A000, error, "the program runs into the $A000 window"
+008595  1  xx xx xx xx          .RES    $A000 - tea_end ; zeros in the .COM file
 008599  1  xx xx xx xx  
 00859D  1  xx xx xx xx  
 00A000  1               high_start:
@@ -13402,7 +13402,7 @@ Current file: wyrmhold.asm
 00B588  2  65 6E 20 53  
 00B5BC  2               
 00B5BC  1               high_end:
-00B5BC  1                       .assert high_end <= $B800, error, "high.asm runs into DOS/65 at $B800"
-00B5BC  1                       .EXPORT tea_end, high_end       ; listed in wyrmhold.map
+00B5BC  1                       .ASSERT high_end <= $B800, error, "high.asm runs into DOS/65 at $B800"
+00B5BC  1                       .EXPORT tea_end, high_end; listed in wyrmhold.map
 00B5BC  1               
 00B5BC  1                       .END

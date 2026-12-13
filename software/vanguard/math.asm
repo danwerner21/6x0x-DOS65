@@ -190,7 +190,7 @@ bearing:
         CMP     at_ay
         BEQ     @steep
         BCS     @flat
-@steep:                         ; |dx| <= |dy|: atan(|dx| / |dy|) from the y axis
+@steep: ; |dx| <= |dy|: atan(|dx| / |dy|) from the y axis
         LDX     at_ax
         LDA     at_ay
         JSR     @ratio
@@ -279,7 +279,7 @@ project:
 @far:
         JMP     @no
 @ahead:
-        LDA     p_fwd              ; fu = p_fwd / 128
+        LDA     p_fwd           ; fu = p_fwd / 128
         ASL     A
         LDA     p_fwd+1
         ROL     A

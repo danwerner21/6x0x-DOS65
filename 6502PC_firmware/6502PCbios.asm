@@ -48,7 +48,7 @@ COLD_START:
         STA     CONSOLE         ;
         .ENDIF
 
-        .IFDEF VIDEO
+        .IFDEF  VIDEO
         LDA     #19             ; SET CONSOLE VIDEO
         STA     CONSOLE         ;
         .ENDIF
@@ -80,7 +80,7 @@ COLD_START:
         LDA     #$00            ;
         STA     INBUFFER        ; MAKE SURE INPUT BUFFER IS EMPTY
 
-        .IFDEF VIDEO
+        .IFDEF  VIDEO
         JMP     BOOT
         .ENDIF
 
@@ -125,7 +125,7 @@ NINTERRUPT:
         .INCLUDE "bios_serial.asm"
         .INCLUDE "bios_ide.asm"
 
-        .IFDEF ESP
+        .IFDEF  ESP
         .INCLUDE "bios_esp.asm"
         .ENDIF
 
@@ -138,7 +138,7 @@ NINTERRUPT:
 ;______________________________________________________________
 IOF_OUTCH:
 
-        .IFDEF ESP
+        .IFDEF  ESP
         PHA
         JMP     ESPVIDEOOUT
         PLA
@@ -154,7 +154,7 @@ IOF_CONIN:
         LDA     CONSOLE
         CMP     #$09
         BNE     :+
-        .IFDEF ESP
+        .IFDEF  ESP
         JMP     ESPPS2IN
         .ENDIF
 :
@@ -170,7 +170,7 @@ IOF_CONINW:
         LDA     CONSOLE
         CMP     #$09
         BNE     :+
-        .IFDEF ESP
+        .IFDEF  ESP
         JMP     ESPPS2INW
         .ENDIF
 :

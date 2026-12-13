@@ -769,8 +769,10 @@ flak_step:
 ; by type: what flak does to it (0 nothing, 1 a raider, 2 something
 ; small), and its score (BCD hundreds)
 ;                NONE SHELL FLAK BOMBER BOMB BLAST DRONE HEAD
-fk_kind:  .BYTE  0,   0,    0,   1,     2,   0,    1,    2
-fk_score: .BYTE  0,   0,    0,   $01,   $01, 0,    $03,  $02
+fk_kind:
+        .BYTE   0,   0,    0,   1,     2,   0,    1,    2
+fk_score:
+        .BYTE   0,   0,    0,   $01,   $01, 0,    $03,  $02
         .ASSERT OT_BOMBER = 3 && OT_BOMB = 4 && OT_DRONE = 6 && OT_HEAD = 7, error, "fk_ tables by type"
 
 ; kill - slot Y, destroyed by flak: it goes up in a blast.  Keeps X, Y.
@@ -1369,7 +1371,7 @@ spawn_drone:
 ; standing: down at hv (faster in later waves), across a little either
 ; way, so it starts that far the other way.  C set if no room.
 ;----------------------------------------------------------------
-HEAD_FALL       = GROUND_Y - (HEAD_Y0 - 256)    ; steps it falls
+HEAD_FALL       = GROUND_Y - (HEAD_Y0 - 256); steps it falls
 spawn_head:
         JSR     new_slot
         BCC     @ok
@@ -1444,10 +1446,13 @@ spawn_head:
         RTS
 
 ; warheads' speed down by the level (from level 3), and frames to fall
-hv_lo:  .LOBYTES $C0, $E0, $100, $120, $140
-hv_hi:  .HIBYTES $C0, $E0, $100, $120, $140
-HV_N = * - hv_hi
-hv_n:   .BYTE   HEAD_FALL*256/$C0, HEAD_FALL*256/$E0, HEAD_FALL*256/$100
+hv_lo:
+        .LOBYTES $C0, $E0, $100, $120, $140
+hv_hi:
+        .HIBYTES $C0, $E0, $100, $120, $140
+HV_N            = * - hv_hi
+hv_n:
+        .BYTE   HEAD_FALL*256/$C0, HEAD_FALL*256/$E0, HEAD_FALL*256/$100
         .BYTE   HEAD_FALL*256/$120, HEAD_FALL*256/$140
         .ASSERT HEAD_FALL*256/$C0 < 256, error, "a warhead falls within 255 frames"
 

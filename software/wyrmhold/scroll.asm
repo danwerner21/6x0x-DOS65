@@ -21,8 +21,8 @@
 ;  The positions shown last are kept in opx/opy, omon_*, ofolk_*.
 ;______________________________________________________________________________
 
-        .assert MT_MAX = 64, error, "mt_cell: 8 metatile fields = $200 bytes"
-        .assert VPW = SCRW && VPH = 20, error, "the ring is the full 80x20 map area"
+        .ASSERT MT_MAX = 64, error, "mt_cell: 8 metatile fields = $200 bytes"
+        .ASSERT VPW = SCRW && VPH = 20, error, "the ring is the full 80x20 map area"
 
 ;----------------------------------------------------------------
 ; render_view - draw the map for the current state (see above), place

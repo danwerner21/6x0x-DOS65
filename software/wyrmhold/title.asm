@@ -18,8 +18,8 @@ TTL_DRAGON_Y    = 92            ; over the road and the river
 TTL_DRAGON_X0   = -200          ; starts off the left edge (a pause)
 TTL_DRAGON_X1   = 336           ; gone past the right edge: again
 SPF_TTL         = $09           ; shown, double size
-        .assert SP_LOGO_D = SP_LOGO_W+7, error, "logo letters W Y R M H O L D in order"
-        .assert SP_DRAGON2_TL = SP_DRAGON_TL+4, error, "dragon frames: 4 quarters each"
+        .ASSERT SP_LOGO_D = SP_LOGO_W+7, error, "logo letters W Y R M H O L D in order"
+        .ASSERT SP_DRAGON2_TL = SP_DRAGON_TL+4, error, "dragon frames: 4 quarters each"
 
 ;----------------------------------------------------------------
 ; ttl_scene - draw the title with the map colors black (the caller
@@ -167,7 +167,7 @@ ttl_dragon:
         CPX     #4
         BNE     @q
         RTS
-ttl_qx:                         ; quarters TL TR BL BR, 32 steps each
+ttl_qx: ; quarters TL TR BL BR, 32 steps each
         .BYTE   0, 32, 0, 32    ; (double size)
 ttl_qy:
         .BYTE   0, 0, 32, 32

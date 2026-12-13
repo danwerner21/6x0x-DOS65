@@ -31,11 +31,11 @@ GC_VRAM         = $01
 GC_GLYPH        = $02
 MT_BYTES        = MT_FIELDS*MT_MAX
 
-        .assert GS_MT_OFF = GS_COUNT*8, error, "set table must follow the set's glyphs"
-        .assert (GS_MT_OFF .mod 256) = 0, error, "gfx_use_set copies whole pages of glyphs"
-        .assert GS_MT_OFF+MT_BYTES <= $1000, error, "a glyph set must fit one 4K page"
-        .assert GS_FIRST+GS_COUNT = 256, error, "glyph sets end at glyph 255"
-        .assert GS_WORLD = LOC_WORLD, error, "render_view uses loc as the set number outdoors"
+        .ASSERT GS_MT_OFF = GS_COUNT*8, error, "set table must follow the set's glyphs"
+        .ASSERT (GS_MT_OFF .mod 256) = 0, error, "gfx_use_set copies whole pages of glyphs"
+        .ASSERT GS_MT_OFF+MT_BYTES <= $1000, error, "a glyph set must fit one 4K page"
+        .ASSERT GS_FIRST+GS_COUNT = 256, error, "glyph sets end at glyph 255"
+        .ASSERT GS_WORLD = LOC_WORLD, error, "render_view uses loc as the set number outdoors"
 
 ;----------------------------------------------------------------
 ; gfx_check - stop with a message before touching the screen if
@@ -527,7 +527,7 @@ fade_in:
 ; asset store (GS_ANIM_OFF: count, 16 glyph numbers, ANIM_FRAMES
 ; frames of count*8 bytes) into the character generator.
 ;----------------------------------------------------------------
-ANIM_BLOCK      = VRAM_MC2+GS_ANIM_OFF  ; with the set's page in bank B
+ANIM_BLOCK      = VRAM_MC2+GS_ANIM_OFF; with the set's page in bank B
 
 anim_tick:
         LDA     cur_set
@@ -546,7 +546,7 @@ anim_tick:
         INC     A
         AND     #ANIM_FRAMES-1
         STA     an_f
-        LDA     #<(ANIM_BLOCK+16)       ; ptr = frames + an_f * an_n * 8
+        LDA     #<(ANIM_BLOCK+16); ptr = frames + an_f * an_n * 8
         STA     ptr
         LDA     #>(ANIM_BLOCK+16)
         STA     ptr+1
@@ -591,7 +591,7 @@ anim_tick:
         JMP     vid_exit        ; bank B back to text page 1, task 0
 @none:
         RTS
-        .assert (ANIM_FRAMES & (ANIM_FRAMES-1)) = 0, error, "anim_tick wraps an_f with a mask"
+        .ASSERT (ANIM_FRAMES & (ANIM_FRAMES-1)) = 0, error, "anim_tick wraps an_f with a mask"
 
 gfx_magic:
         .BYTE   "WYRMGFX", GFX_VERSION

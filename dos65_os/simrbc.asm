@@ -87,7 +87,7 @@ boot:
         CPX     #$10
         BNE     :-
 
-        LDA     #23            ; Mapped Video INITIALIZE
+        LDA     #23             ; Mapped Video INITIALIZE
         STA     farfunct
         JSR     DO_FARCALL
 

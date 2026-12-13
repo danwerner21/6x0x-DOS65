@@ -58,7 +58,7 @@ and the chasing viruses get slightly faster, and with 15 left both step up again
 
 On the build machine, run `make` in this folder. It uses ca65, ld65, srec_cat and
 cpmcp, the same chain as Wyrmhold, and copies `BITSWEEP.COM` into
-`bin/6502PC/DOS65_6502PC.IMG`.
+`bin/6502PC/DOS65_6502PC.IMG`. It also copies `BITSWEEP.COM` to `bin/6502PC`. `make pretty` reformats the source with pretty6502.
 
 The art lives in `art/` as plain text:
 

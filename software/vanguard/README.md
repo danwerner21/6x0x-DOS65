@@ -135,7 +135,7 @@ current drive.
 ## Building
 
 `make` assembles with ca65/ld65 and copies `VANGUARD.COM` onto the DOS/65
-disk image. The art lives in `art/`. `tools/shapes.py` makes
+disk image and to `bin/6502PC`. `make pretty` reformats the source with pretty6502. The art lives in `art/`. `tools/shapes.py` makes
 `art/sprites.txt` from `art/ships.txt`, and `tools/pack.py` makes `data.inc` (the instruments' font comes from `art/hud.txt`, the map's tiles from `art/map.txt`).
 `data.inc` is committed, so the build machine does not need Python;
 `make data` regenerates it. `tools/screens.py` redraws the mock-up screens

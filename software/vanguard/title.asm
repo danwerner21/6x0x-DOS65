@@ -196,9 +196,11 @@ logo_write:
         BPL     @l
         RTS
 
-logo_wave:      .BYTE   10, 11, 12, 13, 14, 13, 12, 11
-logo_pat:       .BYTE   SP_LOGOV, SP_LOGOA, SP_LOGON, SP_LOGOG
-                .BYTE   SP_LOGOU, SP_LOGOA, SP_LOGOR, SP_LOGOD
+logo_wave:
+        .BYTE   10, 11, 12, 13, 14, 13, 12, 11
+logo_pat:
+        .BYTE   SP_LOGOV, SP_LOGOA, SP_LOGON, SP_LOGOG
+        .BYTE   SP_LOGOU, SP_LOGOA, SP_LOGOR, SP_LOGOD
 
 ;----------------------------------------------------------------
 ; The demo: a real game, silent, flown by demo_ai
@@ -381,7 +383,11 @@ demo_ai:
 @x:
         RTS
 
-s_intro1:       .BYTE   "COMMAND THE PATROL CRUISER VANGUARD AND HOLD THE FRONTIER",0
-s_intro2:       .BYTE   "GUARD FOUR OUTPOSTS - JUMP TO MEET THE RAIDERS - DOCK AT THE DEPOT TO REPAIR",0
-s_press:        .BYTE   "PRESS SPACE OR FIRE TO LAUNCH  -  ESC QUITS",0
-s_demo:         .BYTE   "- DEMO -   PRESS SPACE OR FIRE TO LAUNCH   -   ESC QUITS",0
+s_intro1:
+        .BYTE   "COMMAND THE PATROL CRUISER VANGUARD AND HOLD THE FRONTIER",0
+s_intro2:
+        .BYTE   "GUARD FOUR OUTPOSTS - JUMP TO MEET THE RAIDERS - DOCK AT THE DEPOT TO REPAIR",0
+s_press:
+        .BYTE   "PRESS SPACE OR FIRE TO LAUNCH  -  ESC QUITS",0
+s_demo:
+        .BYTE   "- DEMO -   PRESS SPACE OR FIRE TO LAUNCH   -   ESC QUITS",0

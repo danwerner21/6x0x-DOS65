@@ -45,17 +45,17 @@ SPARK_MAX       = SPN_LANE0-SPN_SPARK0
 FRAME_UNITS     = 25            ; MCTEST: 1512 delay units/s = 25 per 60 Hz frame
 FX_FLASH        = $70           ; hit flash: color offset 7 (flags bits 7-4)
 
-        .assert SPN_MON0+MAXMON <= SPN_RULER, error, "monster sprites overlap the king"
-        .assert SPN_FOLK0+FOLK_MAX < SPN_LANE0, error, "townsfolk overlap the fire lane"
-        .assert SP_HERO_D2 = SP_HERO_D1+1 && SP_HERO_U1 = SP_HERO_D1+2 && SP_HERO_S1 = SP_HERO_D1+4, error, "hero patterns out of order"
-        .assert SP_BREATH2 = SP_BREATH+1 && SP_SLASH2 = SP_SLASH+1 && SP_SPARKLE2 = SP_SPARKLE+1, error, "effect frame 2 must follow frame 1"
-        .assert SP_DRAGON2_TL = SP_DRAGON_TL+4 && SP_DRAGON_BR = SP_DRAGON_TL+3, error, "dragon quarters out of order"
-        .assert SP_FOLK_WOMAN = SP_FOLK_MAN+3 && SP_FOLK_GUARD = SP_FOLK_MAN+6, error, "townsfolk patterns out of order"
-        .assert SP_ORC_U = SP_ORC+1 && SP_ORC_S = SP_ORC+2 && SP_SNAKE_S = SP_SNAKE+2, error, "monster views: front, back, side"
-        .assert SP_SKELETON_S = SP_SKELETON+2 && SP_THIEF_S = SP_THIEF+2, error, "monster views: front, back, side"
-        .assert SP_TROLL_S = SP_TROLL+2 && SP_WARDEN_S = SP_WARDEN+2, error, "monster views: front, back, side"
-        .assert SP_FOLK_MAN_S = SP_FOLK_MAN+2 && SP_FOLK_WOMAN_S = SP_FOLK_WOMAN+2 && SP_FOLK_GUARD_S = SP_FOLK_GUARD+2, error, "townsfolk views: front, back, side"
-        .assert FACE_DOWN = 0 && FACE_UP = 1 && FACE_RIGHT = 2 && FACE_LEFT = 3, error, "face_off / face_flip order"
+        .ASSERT SPN_MON0+MAXMON <= SPN_RULER, error, "monster sprites overlap the king"
+        .ASSERT SPN_FOLK0+FOLK_MAX < SPN_LANE0, error, "townsfolk overlap the fire lane"
+        .ASSERT SP_HERO_D2 = SP_HERO_D1+1 && SP_HERO_U1 = SP_HERO_D1+2 && SP_HERO_S1 = SP_HERO_D1+4, error, "hero patterns out of order"
+        .ASSERT SP_BREATH2 = SP_BREATH+1 && SP_SLASH2 = SP_SLASH+1 && SP_SPARKLE2 = SP_SPARKLE+1, error, "effect frame 2 must follow frame 1"
+        .ASSERT SP_DRAGON2_TL = SP_DRAGON_TL+4 && SP_DRAGON_BR = SP_DRAGON_TL+3, error, "dragon quarters out of order"
+        .ASSERT SP_FOLK_WOMAN = SP_FOLK_MAN+3 && SP_FOLK_GUARD = SP_FOLK_MAN+6, error, "townsfolk patterns out of order"
+        .ASSERT SP_ORC_U = SP_ORC+1 && SP_ORC_S = SP_ORC+2 && SP_SNAKE_S = SP_SNAKE+2, error, "monster views: front, back, side"
+        .ASSERT SP_SKELETON_S = SP_SKELETON+2 && SP_THIEF_S = SP_THIEF+2, error, "monster views: front, back, side"
+        .ASSERT SP_TROLL_S = SP_TROLL+2 && SP_WARDEN_S = SP_WARDEN+2, error, "monster views: front, back, side"
+        .ASSERT SP_FOLK_MAN_S = SP_FOLK_MAN+2 && SP_FOLK_WOMAN_S = SP_FOLK_WOMAN+2 && SP_FOLK_GUARD_S = SP_FOLK_GUARD+2, error, "townsfolk views: front, back, side"
+        .ASSERT FACE_DOWN = 0 && FACE_UP = 1 && FACE_RIGHT = 2 && FACE_LEFT = 3, error, "face_off / face_flip order"
 
 ;----------------------------------------------------------------
 ; spr_init - after gfx_load: clear the sprite table, pattern base
@@ -92,7 +92,7 @@ spr_off:
         JSR     cg_enter
         LDA     #$02
         STA     VRAM_TEXT+VREG_SPRITES
-        STZ     VRAM_TEXT+VREG_SCXL     ; scroll home, no mask
+        STZ     VRAM_TEXT+VREG_SCXL; scroll home, no mask
         STZ     VRAM_TEXT+VREG_SCXH
         STZ     VRAM_TEXT+VREG_SCY
         STZ     VRAM_TEXT+VREG_SCMASK
@@ -585,7 +585,7 @@ mon_face:
 @left:
         LDA     #FACE_LEFT
         RTS
-abs8:                           ; A = |A| (flags from the last load)
+abs8:   ; A = |A| (flags from the last load)
         BPL     @p
         EOR     #$FF
         INC     A
@@ -1004,7 +1004,7 @@ fx_shake:
         RTS
 SHAKE_N         = 6
 shk_dx:
-        .BYTE   2, 0, 2, 0, 2, 0        ; ends at 0,0: back in place
+        .BYTE   2, 0, 2, 0, 2, 0; ends at 0,0: back in place
 shk_dy:
         .BYTE   0, 2, 2, 0, 2, 0
 
@@ -1032,7 +1032,7 @@ frames_wait:
 IDLE_FLOW       = 16            ; water: 2 pixels every quarter second
 IDLE_BOB        = 32            ; about half a second
 IDLE_STEP       = 8             ; townsfolk clock: 3-8 ticks a step
-        .assert (IDLE_STEP & (IDLE_STEP-1)) = 0 && (IDLE_BOB & (IDLE_BOB-1)) = 0, error, "idle masks"
+        .ASSERT (IDLE_STEP & (IDLE_STEP-1)) = 0 && (IDLE_BOB & (IDLE_BOB-1)) = 0, error, "idle masks"
 idle_tick:
         JSR     frame_wait
         INC     idle_t

@@ -198,7 +198,8 @@ CAST_X          = 104
 ; PREVIEW HORNET1 104 92
 ; PREVIEW QUEEN1 104 116
 ; PREVIEW SHIP1 104 142
-cast_y:         .BYTE   68, 92, 116
+cast_y:
+        .BYTE   68, 92, 116
 
 ; intro_step - draw the logo in, a column a frame; then make it shimmer
 intro_step:
@@ -259,7 +260,8 @@ intro_step:
 @off:
         JMP     vid_off
 
-shimmer:        .BYTE   $04, $05, $06, $07      ; white, yellow, orange, red
+shimmer:
+        .BYTE   $04, $05, $06, $07; white, yellow, orange, red
 
 ; logo_row_ptrs - vptr / cptr / c2ptr to logo row Y's first tile.  Keeps Y.
 logo_row_ptrs:
@@ -280,93 +282,93 @@ logo_row_ptrs:
 
 logo_rlo:
         .REPEAT LOGO_ROWS, I
-        .BYTE   <(WIN+(LOGO_TOP+I)*80+LOGO_COL)
-        .ENDREP
+            .BYTE   <(WIN+(LOGO_TOP+I)*80+LOGO_COL)
+            .ENDREP
 logo_rhi:
-        .REPEAT LOGO_ROWS, I
-        .BYTE   >(WIN+(LOGO_TOP+I)*80+LOGO_COL)
-        .ENDREP
+            .REPEAT LOGO_ROWS, I
+                .BYTE   >(WIN+(LOGO_TOP+I)*80+LOGO_COL)
+                .ENDREP
 logo_idx:
-        .REPEAT LOGO_ROWS, I
-        .BYTE   I*LOGO_W
-        .ENDREP
+                .REPEAT LOGO_ROWS, I
+                    .BYTE   I*LOGO_W
+                    .ENDREP
 
 ; tile_text - 0-terminated string strp at tile col X, row Y, color
 ; txt_color, in the small tile font (cells mapped)
 tile_text:
-        JSR     txt_addr        ; vptr / cptr; c2ptr is $1000 above vptr
-        LDA     vptr
-        STA     c2ptr
-        LDA     vptr+1
-        CLC
-        ADC     #>(WINB-WIN)
-        STA     c2ptr+1
-        LDY     #0
+                    JSR     txt_addr        ; vptr / cptr; c2ptr is $1000 above vptr
+                    LDA     vptr
+                    STA     c2ptr
+                    LDA     vptr+1
+                    CLC
+                    ADC     #>(WINB-WIN)
+                    STA     c2ptr+1
+                    LDY     #0
 @l:
-        LDA     (strp),Y
-        BEQ     @d
-        SEC
-        SBC     #32
-        CMP     #64
-        BCC     @m
-        LDA     #0              ; outside 32-95: a space
+                    LDA     (strp),Y
+                    BEQ     @d
+                    SEC
+                    SBC     #32
+                    CMP     #64
+                    BCC     @m
+                    LDA     #0              ; outside 32-95: a space
 @m:
-        TAX
-        LDA     font_map,X
-        STA     (vptr),Y
-        LDA     txt_color
-        STA     (cptr),Y
-        LDA     #0
-        STA     (c2ptr),Y
-        INY
-        BNE     @l
+                    TAX
+                    LDA     font_map,X
+                    STA     (vptr),Y
+                    LDA     txt_color
+                    STA     (cptr),Y
+                    LDA     #0
+                    STA     (c2ptr),Y
+                    INY
+                    BNE     @l
 @d:
-        RTS
+                    RTS
 
 ;----------------------------------------------------------------
 ; The demo: a swarm flies in and the computer flies the ship
 ;----------------------------------------------------------------
 demo_show:
-        SETW16  title_t, DEMO_FRAMES
-        JSR     title_quiet
-        STZ     stars_hold
-        JSR     draw_stars
-        JSR     title_text
-        JSR     txt_on
-        TEXTAT  36, ROW_INFO, s_demo, TC_LABEL
-        JSR     vid_off
-        SETW16  ship_x, SHIP_X0 ; a ship, as ship_spawn but quietly
-        STZ     ship_dead
-        LDA     #1
-        STA     ship_vis
-        STA     lives
-        STZ     mv_dir
-        STZ     ready_t
-        LDA     title_type      ; each kind of wave in turn
-        STA     wave_type
-        INC     A
-        CMP     #NTITLETYPES
-        BCC     @t
-        LDA     #0
+                    SETW16  title_t, DEMO_FRAMES
+                    JSR     title_quiet
+                    STZ     stars_hold
+                    JSR     draw_stars
+                    JSR     title_text
+                    JSR     txt_on
+                    TEXTAT  36, ROW_INFO, s_demo, TC_LABEL
+                    JSR     vid_off
+                    SETW16  ship_x, SHIP_X0 ; a ship, as ship_spawn but quietly
+                    STZ     ship_dead
+                    LDA     #1
+                    STA     ship_vis
+                    STA     lives
+                    STZ     mv_dir
+                    STZ     ready_t
+                    LDA     title_type      ; each kind of wave in turn
+                    STA     wave_type
+                    INC     A
+                    CMP     #NTITLETYPES
+                    BCC     @t
+                    LDA     #0
 @t:
-        STA     title_type
-        JSR     wave_setup
-        JMP     pace_reset
+                    STA     title_type
+                    JSR     wave_setup
+                    JMP     pace_reset
 
 ; demo_over - Z set when the demo is done: the ship lost (and its
 ; explosion over), the wave cleared, or time up
 demo_over:
-        LDA     bugs_left
-        BEQ     @done
-        LDA     ship_dead
-        BEQ     @t
-        LDA     death_t
-        BEQ     @done
+                    LDA     bugs_left
+                    BEQ     @done
+                    LDA     ship_dead
+                    BEQ     @t
+                    LDA     death_t
+                    BEQ     @done
 @t:
-        JMP     title_tick
+                    JMP     title_tick
 @done:
-        LDA     #0
-        RTS
+                    LDA     #0
+                    RTS
 
 ;----------------------------------------------------------------
 ; demo_ai - the computer's turn at the controls (after title_input, so
@@ -375,147 +377,156 @@ demo_over:
 ; Otherwise: under the nearest bug, and fire when lined up.
 ;----------------------------------------------------------------
 demo_ai:
-        LDA     ship_dead
-        BEQ     @go
-        RTS
+                    LDA     ship_dead
+                    BEQ     @go
+                    RTS
 @go:
-        LDA     #255
-        STA     ai_best
-        STA     ai_tgt
-        LDX     #O_STING
+                    LDA     #255
+                    STA     ai_best
+                    STA     ai_tgt
+                    LDX     #O_STING
 @s:
-        LDA     ostate,X
-        BEQ     @sn
-        JSR     ai_danger
-        BCS     @flee
+                    LDA     ostate,X
+                    BEQ     @sn
+                    JSR     ai_danger
+                    BCS     @flee
 @sn:
-        INX
-        CPX     #O_STING+NSTING
-        BNE     @s
-        LDX     #NBUGS-1
+                    INX
+                    CPX     #O_STING+NSTING
+                    BNE     @s
+                    LDX     #NBUGS-1
 @b:
-        LDA     ostate,X
-        BEQ     @bn
-        LDA     oy_hi,X
-        BNE     @bn             ; above the screen
-        LDA     ostate,X
-        CMP     #BS_PEEL
-        BCC     @tg
-        CMP     #BS_RETURN
-        BEQ     @tg
-        JSR     ai_danger       ; flying: a danger when close
-        BCS     @flee
+                    LDA     ostate,X
+                    BEQ     @bn
+                    LDA     oy_hi,X
+                    BNE     @bn             ; above the screen
+                    LDA     ostate,X
+                    CMP     #BS_PEEL
+                    BCC     @tg
+                    CMP     #BS_RETURN
+                    BEQ     @tg
+                    JSR     ai_danger       ; flying: a danger when close
+                    BCS     @flee
 @tg:
-        JSR     dx_ship         ; the nearest across is the target
-        CMP     ai_best
-        BCS     @bn
-        STA     ai_best
-        STX     ai_tgt
+                    JSR     dx_ship         ; the nearest across is the target
+                    CMP     ai_best
+                    BCS     @bn
+                    STA     ai_best
+                    STX     ai_tgt
 @bn:
-        DEX
-        BPL     @b
-        STZ     mv_dir
-        LDX     ai_tgt
-        BMI     @r              ; nothing about
-        JSR     dx_ship
-        STA     tmp1
-        LDA     #1              ; target to the right: go right
-        BCS     @d
-        LDA     #$FF
+                    DEX
+                    BPL     @b
+                    STZ     mv_dir
+                    LDX     ai_tgt
+                    BMI     @r              ; nothing about
+                    JSR     dx_ship
+                    STA     tmp1
+                    LDA     #1              ; target to the right: go right
+                    BCS     @d
+                    LDA     #$FF
 @d:
-        LDY     tmp1
-        CPY     #3
-        BCS     @mv
-        LDA     #0              ; close enough: stay
+                    LDY     tmp1
+                    CPY     #3
+                    BCS     @mv
+                    LDA     #0              ; close enough: stay
 @mv:
-        STA     mv_dir
-        LDA     tmp1            ; lined up: fire
-        CMP     #8
-        BCS     @r
-        LDA     #1
-        STA     k_fire
+                    STA     mv_dir
+                    LDA     tmp1            ; lined up: fire
+                    CMP     #8
+                    BCS     @r
+                    LDA     #1
+                    STA     k_fire
 @r:
-        RTS
+                    RTS
 @flee:
-        LDA     shield_t        ; shield ready and the danger close: up
-        ORA     shield_cd
-        ORA     shield_cd+1
-        BNE     @away
-        LDA     oy_lo,X
-        CMP     #108
-        BCC     @away
-        LDA     #1
-        STA     k_shield
-        STZ     mv_dir
-        RTS
+                    LDA     shield_t        ; shield ready and the danger close: up
+                    ORA     shield_cd
+                    ORA     shield_cd+1
+                    BNE     @away
+                    LDA     oy_lo,X
+                    CMP     #108
+                    BCC     @away
+                    LDA     #1
+                    STA     k_shield
+                    STZ     mv_dir
+                    RTS
 @away:
-        JSR     dx_ship
-        LDA     #$FF            ; it is to the right: go left
-        BCS     @fl
-        LDA     #1
+                    JSR     dx_ship
+                    LDA     #$FF            ; it is to the right: go left
+                    BCS     @fl
+                    LDA     #1
 @fl:
-        STA     mv_dir
-        RTS
+                    STA     mv_dir
+                    RTS
 
 ; ai_danger - object X on screen, low down and within 22 steps across of
 ; the ship?  C set if so.  Keeps X.
 ai_danger:
-        LDA     oy_hi,X
-        BNE     @no
-        LDA     oy_lo,X
-        CMP     #84
-        BCC     @no
-        CMP     #156
-        BCS     @no
-        JSR     dx_ship
-        CMP     #22
-        BCC     @yes
+                    LDA     oy_hi,X
+                    BNE     @no
+                    LDA     oy_lo,X
+                    CMP     #84
+                    BCC     @no
+                    CMP     #156
+                    BCS     @no
+                    JSR     dx_ship
+                    CMP     #22
+                    BCC     @yes
 @no:
-        CLC
-        RTS
+                    CLC
+                    RTS
 @yes:
-        SEC
-        RTS
+                    SEC
+                    RTS
 
 ; dx_ship - A = |object X's x - ship_x| (255 if farther), C set if the
 ; object is right of the ship (or level).  Keeps X.
 dx_ship:
-        SEC
-        LDA     ox_lo,X
-        SBC     ship_x
-        STA     tmp0
-        LDA     ox_hi,X
-        SBC     ship_x+1
-        BMI     @neg
-        BEQ     @p
-        LDA     #255
-        SEC
-        RTS
+                    SEC
+                    LDA     ox_lo,X
+                    SBC     ship_x
+                    STA     tmp0
+                    LDA     ox_hi,X
+                    SBC     ship_x+1
+                    BMI     @neg
+                    BEQ     @p
+                    LDA     #255
+                    SEC
+                    RTS
 @p:
-        LDA     tmp0
-        SEC
-        RTS
+                    LDA     tmp0
+                    SEC
+                    RTS
 @neg:
-        CMP     #$FF
-        BNE     @far
-        LDA     tmp0
-        BEQ     @far            ; -256
-        EOR     #$FF
-        INC     A
-        CLC
-        RTS
+                    CMP     #$FF
+                    BNE     @far
+                    LDA     tmp0
+                    BEQ     @far            ; -256
+                    EOR     #$FF
+                    INC     A
+                    CLC
+                    RTS
 @far:
-        LDA     #255
-        CLC
-        RTS
+                    LDA     #255
+                    CLC
+                    RTS
 
-s_demo:         .BYTE   "- DEMO -",0
+s_demo:
+                    .BYTE   "- DEMO -",0
 
-t_story1:       .BYTE   "A SWARM OF SPACE BUGS IS FALLING ON THE COLONY WORLDS.",0
-t_story2:       .BYTE   "ONE GUNSHIP STANDS IN THE WAY. HOLD THE LINE!",0
-t_mite:         .BYTE   "MITE       30 POINTS     60 WHEN DIVING",0
-t_hornet:       .BYTE   "HORNET     50 POINTS    100 WHEN DIVING",0
-t_queen:        .BYTE   "QUEEN     150 POINTS    400 WHEN DIVING",0
-t_queen2:       .BYTE   "ARMOURED - TAKES TWO HITS",0
-t_ship1:        .BYTE   "YOUR GUNSHIP: ONE SHOT AT A TIME",0
-t_ship2:        .BYTE   "UP RAISES THE SHIELD - NO FIRING BEHIND IT",0
+t_story1:
+                    .BYTE   "A SWARM OF SPACE BUGS IS FALLING ON THE COLONY WORLDS.",0
+t_story2:
+                    .BYTE   "ONE GUNSHIP STANDS IN THE WAY. HOLD THE LINE!",0
+t_mite:
+                    .BYTE   "MITE       30 POINTS     60 WHEN DIVING",0
+t_hornet:
+                    .BYTE   "HORNET     50 POINTS    100 WHEN DIVING",0
+t_queen:
+                    .BYTE   "QUEEN     150 POINTS    400 WHEN DIVING",0
+t_queen2:
+                    .BYTE   "ARMOURED - TAKES TWO HITS",0
+t_ship1:
+                    .BYTE   "YOUR GUNSHIP: ONE SHOT AT A TIME",0
+t_ship2:
+                    .BYTE   "UP RAISES THE SHIELD - NO FIRING BEHIND IT",0

@@ -1,8 +1,10 @@
-.PHONY: all data clean
+.PHONY: all data clean pretty
 
 PYTHON ?= python3
 IMG = ../../bin/6502PC/DOS65_6502PC.IMG
+BIN = ../../bin/6502PC
 SRCS = vanguard.asm defines.asm math.asm video.asm sound.asm objects.asm game.asm frontier.asm music.asm title.asm scores.asm data.inc
+ASMS = $(filter %.asm,$(SRCS))
 ART = art/palette.txt art/sprites.txt art/hud.txt art/map.txt
 
 all: vanguard.com
@@ -27,6 +29,13 @@ vanguard.com: vanguard.out
 	@rm -f vanguardA.s
 	@cpmrm -f wbw_hd512 $(IMG) 0:VANGUARD.COM
 	cpmcp -f wbw_hd512 $(IMG) vanguard.com 0:VANGUARD.COM
+	cp vanguard.com $(BIN)/VANGUARD.COM
 
 clean:
 	@rm -f *.o *.out *.com *.map *.lst *.s19 *.s
+
+# reformat the sources (the originals are kept in ./backup)
+pretty:
+	mkdir -p ./backup
+	cp $(ASMS) ./backup
+	for f in $(ASMS); do pretty6502 -p1 -a0 -du -mu -l ./backup/$$f $$f || exit 1; done

@@ -614,7 +614,7 @@ vr5:
 town_rumors2:
         .WORD   er0b, er1b, er2b, er3b, er4b, er5b
         .WORD   vr0b, vr1b, vr2b, vr3b, vr4b, vr5b
-        .assert * - town_rumors2 = 24, error, "the second rumor table: 2 towns x 6 stages"
+        .ASSERT * - town_rumors2 = 24, error, "the second rumor table: 2 towns x 6 stages"
 talk_alt:                       ; which voice spoke last (not saved)
         .BYTE   0
 er0b:

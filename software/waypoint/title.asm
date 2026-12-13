@@ -182,7 +182,8 @@ logo_write:
         BPL     @l
         RTS
 
-logo_wave:      .BYTE   10, 11, 12, 13, 14, 13, 12, 11
+logo_wave:
+        .BYTE   10, 11, 12, 13, 14, 13, 12, 11
         .ASSERT SP_LOGOT = SP_LOGOW+7, error, "the logo's letters in a row"
 
 ;----------------------------------------------------------------
@@ -478,7 +479,11 @@ clamp_t16:
         INC     A
         RTS
 
-s_intro1:       .BYTE   "FLY SUPPLIES BETWEEN THE OUTPOSTS OF THREE FRONTIER MOONS",0
-s_intro2:       .BYTE   "LAND UNDER THE GREEN BEACON: UPRIGHT, SLOWLY, BOTH FEET ON THE PAD",0
-s_press:        .BYTE   "PRESS SPACE OR FIRE TO FLY  -  ESC QUITS",0
-s_demo:         .BYTE   "- DEMO -   PRESS SPACE OR FIRE TO FLY   -   ESC QUITS",0
+s_intro1:
+        .BYTE   "FLY SUPPLIES BETWEEN THE OUTPOSTS OF THREE FRONTIER MOONS",0
+s_intro2:
+        .BYTE   "LAND UNDER THE GREEN BEACON: UPRIGHT, SLOWLY, BOTH FEET ON THE PAD",0
+s_press:
+        .BYTE   "PRESS SPACE OR FIRE TO FLY  -  ESC QUITS",0
+s_demo:
+        .BYTE   "- DEMO -   PRESS SPACE OR FIRE TO FLY   -   ESC QUITS",0

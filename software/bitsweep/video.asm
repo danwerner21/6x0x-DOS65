@@ -807,13 +807,16 @@ restore_all:
 
 row80_lo:
         .REPEAT 24, I
-        .BYTE   <(I*80)
-        .ENDREP
+            .BYTE   <(I*80)
+            .ENDREP
 row80_hi:
-        .REPEAT 24, I
-        .BYTE   >(I*80)
-        .ENDREP
+            .REPEAT 24, I
+                .BYTE   >(I*80)
+                .ENDREP
 
-s_score:        .BYTE   "SCORE",0
-s_high:         .BYTE   "HIGH",0
-s_level:        .BYTE   "LEVEL",0
+s_score:
+                .BYTE   "SCORE",0
+s_high:
+                .BYTE   "HIGH",0
+s_level:
+                .BYTE   "LEVEL",0

@@ -51,13 +51,20 @@ mus_start:
         JMP     psgwr
 
 ;                 START          TITLE          OVER           DAWN
-song_b_lo:  .BYTE <start_bass,   <title_bass,   <over_bass,    <dawn_bass
-song_b_hi:  .BYTE >start_bass,   >title_bass,   >over_bass,    >dawn_bass
-song_t_lo:  .BYTE <start_tune,   <title_tune,   <over_tune,    <dawn_tune
-song_t_hi:  .BYTE >start_tune,   >title_tune,   >over_tune,    >dawn_tune
-song_loop:  .BYTE 0,             1,             0,             0
-song_top:   .BYTE 12,            10,            11,            12
-song_floor: .BYTE 6,             5,             5,             6
+song_b_lo:
+        .BYTE   <start_bass,   <title_bass,   <over_bass,    <dawn_bass
+song_b_hi:
+        .BYTE   >start_bass,   >title_bass,   >over_bass,    >dawn_bass
+song_t_lo:
+        .BYTE   <start_tune,   <title_tune,   <over_tune,    <dawn_tune
+song_t_hi:
+        .BYTE   >start_tune,   >title_tune,   >over_tune,    >dawn_tune
+song_loop:
+        .BYTE   0,             1,             0,             0
+song_top:
+        .BYTE   12,            10,            11,            12
+song_floor:
+        .BYTE   6,             5,             5,             6
 
 ; mus_tick - once a frame while a tune plays (from snd_tick)
 mus_tick:
@@ -165,7 +172,8 @@ voice:
 @r:
         RTS
 
-mv_ptrofs:      .BYTE   0, 2
+mv_ptrofs:
+        .BYTE   0, 2
 
         .DEFINE N(m) (m-35)
 
@@ -179,8 +187,8 @@ start_bass:
         .BYTE   $FF
 
 ; "Night Watch": the title loop, 8 bars of 4 beats, a beat = 20 frames
-SQ = 20
-SE = 10
+SQ              = 20
+SE              = 10
 title_tune:
         .BYTE   N(76),SQ, N(72),SE, N(69),SE, N(71),SQ, N(72),SQ
         .BYTE   N(74),SQ, N(72),SE, N(71),SE, N(69),2*SQ

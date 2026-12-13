@@ -1,26 +1,16 @@
 # 6x0x-DOS65
-## DOS/65 port for the retrobrewcomputers.org 6x0x sbc
+## DOS/65 for the Retrobrew Computers 6x0x, the 6502PC, the Nhyodyne and the Duodyne
 
 [DOS/65 IS A PRODUCT OF RICHARD A. LEARY.](http://www.z80.eu/dos65.html)
 
 DOS/65 software and documentation are provided as shareware for non-profit, educational, or private use. Any other use is prohibited without approval of Richard A. Leary.
 
-Conversion for the Retrobrew Computers 6x0x by Dan Werner
+Ported to the Retrobrew Computers 6x0x, and since to the 6502PC, Nhyodyne and Duodyne, by Dan Werner
 
 Please note that this version of DOS/65 uses the ROMWBW track/sector mapping and is thus not compatible with disk images created with the old distribution.  Please backup your data prior to installing this version.
 
 
 ## todo:
-1. add dbasic docs
-1. add xmr & xms docs
-1. add FORMAT.COM docs
-1. add NVSET.COM docs
-1. add RTC.COM docs
-1. add SEDIT.COM docs
-1. add ZIP.COM (Infocom ZMachine interpreter) docs
-1. add memory map to readme
-1. add console redirection to readme
-1. add building a custom rom image to readme
 1. add images of backplane in an atx case
 1. add 6x0x backplane repo to wiki
 1. MD support FOR 6X0X
@@ -41,10 +31,9 @@ Please note that this version of DOS/65 uses the ROMWBW track/sector mapping and
 
 
 ## BUGS
-1. sedit does not paint properly on console (colors)
 1. DSKY GETKEY DISPLAY BUG
 1. POSSIBLE? FD0 Software bug (fd1 works fine . . )
-1. sedit needs to be terminal independent and has bugs
+1. sedit needs to be terminal independent 
 
 ---
 
@@ -61,14 +50,14 @@ Please note that this version of DOS/65 uses the ROMWBW track/sector mapping and
 ### Jumper Settings
 For the 6x0x
 See the Retrobrew computers Wiki [here](https://retrobrewcomputers.org/doku.php?id=boards:sbc:6x0x-atx-6u:start) for instructions on setting the jumpers for your particular hardware configuration.   Note that as this version of DOS/65 uses the MMU, it is important that:
- * there can be is no jumper on K17
- * XJ6 must be is jumpered from 1 to 3 (no pin 2)
+ * there must be no jumper on K17
+ * XJ6 must be jumpered from 1 to 3 (no pin 2)
  * xk1 is on 5&6
  * pin 2 of xk2 must be jumpered to GND (not 1 or 3)
 
  Also, to utilize floppy drives with DOS/65 the CPU must be running at 2Mhz or better.
 
-For the other platforms, see the appropriate hardware documendation
+For the other platforms, see the appropriate hardware documentation
 
 ### BRINGING UP THE SYSTEM
 #### Program the rom image on to EPROM or EEPROM from the bin folder in this repo
@@ -118,7 +107,7 @@ For #2 or #3, you must download the Propeller Tool from Parallax (free). This to
 ```
 (note that the register values and hardware initialization messages may be different for your build)
 
-At this juncture it is convenient (but not essential) to redirect the console to the serial port so that all operations can be done from your attached PC. (9600 baud, 8 bit, no stop bit, no parity)
+At this juncture it is convenient (but not essential) to redirect the console to the serial port so that all operations can be done from your attached PC. (9600 baud, 8 data bits, no parity, 1 stop bit)
 
 To do this type:
 ```
@@ -130,7 +119,7 @@ at the monitor prompt, then you can continue to interact with the 6x0x system us
 
 
 #### Clear the Boot Device
-DOS/65 is a bit sensitive to garbage that is in the boot and directory areas of it's storage devices.  Therefore it is important to have a way to clear these areas.   The CLRDIR program included in this repo provides a program to accomplish this task.
+DOS/65 is a bit sensitive to garbage that is in the boot and directory areas of its storage devices.  Therefore it is important to have a way to clear these areas.   The CLRDIR program included in this repo provides a program to accomplish this task.
 
 You can skip this step (and all of the OS load steps) if you imaged your media with one of the predefined images that are included in the BIN folders.  If you use a disk image, just type "B <ENTER>" at the prompt to boot your system.
 
@@ -138,7 +127,7 @@ To load the clrdir program into RAM, type:
 ```
 L <press the enter key>
 ```
-The 6x0x will appear to freeze, but it is actually waiting for a Motorola “S19” file to be sent to the serial port from your PC.  From a terminal program on your PC (9600 baud, 8 bit, no stop bit, no parity), do a file dump of the “clrdir.s19” from the bin folder of this repo.  You may need to tell your terminal program to insert a delay between characters and between lines in order to ensure that you do not send the characters too quickly.  On my TeraTerm, 5ms between characters and 10ms between lines seems to work out about right.  If the file transfer is working normally, you should see the s19 file echoed to your pc terminal window.   You should not see any “?” characters in the stream, if you do, there was a checksum error and you need to increase your delay settings.   When the transfer is complete the 6x0x screen should return to the “.” Prompt.  Note that some terminal programs will insert some extra control characters after sending S19 files.  It will probably be necessary to hit "enter" after any of the file transmissions referenced in this document complete, just to be sure you have a clean prompt with no extra characters.
+The 6x0x will appear to freeze, but it is actually waiting for a Motorola “S19” file to be sent to the serial port from your PC.  From a terminal program on your PC (9600 baud, 8 data bits, no parity, 1 stop bit), do a file dump of the “clrdir.s19” from the bin folder of this repo.  You may need to tell your terminal program to insert a delay between characters and between lines in order to ensure that you do not send the characters too quickly.  On my TeraTerm, 5ms between characters and 10ms between lines seems to work out about right.  If the file transfer is working normally, you should see the s19 file echoed to your pc terminal window.   You should not see any “?” characters in the stream, if you do, there was a checksum error and you need to increase your delay settings.   When the transfer is complete the 6x0x screen should return to the “.” Prompt.  Note that some terminal programs will insert some extra control characters after sending S19 files.  It will probably be necessary to hit "enter" after any of the file transmissions referenced in this document complete, just to be sure you have a clean prompt with no extra characters.
 
 To start clrdir type:
 ```
@@ -225,9 +214,9 @@ S
 ```
 (make sure it is in caps) to write the running image to the SD card and . . .  That's it!  you should now be able to power off your 6x0x system and boot DOS/65 from the SD card by typing:
 ```
-BOOT 0
+B 00 40
 ```
-From the system monitor's prompt.
+from the system monitor's prompt (unit 0 of the SD card; see [Monitor Commands](#monitor-commands)).
 
 
 #### load the OS into RAM (Others)
@@ -265,7 +254,7 @@ SAVE 17 A:XMR.COM
 
 #### Load the remaining DOS/65 utilities to the SD Card
 
-Now that we have the capibility of doing a direct X-Modem transfer, we can use the XMR.COM program to quickly and easily recieve files using a terminal program.
+Now that we have the capability of doing a direct X-Modem transfer, we can use the XMR.COM program to quickly and easily receive files using a terminal program.
 
 To use the XMR program simply type:
 
@@ -297,32 +286,168 @@ then use your terminal software to upload the following utilities (one at a time
 * ZIPTEST.Z3
 * SPSC.COM (FOR 6502PC WITH MEMORY MAPPED VIDEO)
 * SPSCANSI.COM (SPEEDSCRIPT FOR 6502PC WITH SERIAL ANSI/VT100 CONSOLE)
-* DBASICMM.COM (FOR 6502PC WITH MEMORY MAPPED VIDEO)
+* DBASICMP.COM (FOR 6502PC WITH MEMORY MAPPED VIDEO)
+* PASCAL.COM, PRUN.COM (PASCAL/65 COMPILER AND P-CODE RUNTIME)
+* WYRMHOLD.COM, WYRMHOLD.GFX (FOR 6502PC WITH ISA VIDEO AND SOUND CARDS)
+* BITSWEEP.COM (FOR 6502PC WITH ISA VIDEO AND SOUND CARDS)
+* SWARMFAL.COM (FOR 6502PC WITH ISA VIDEO AND SOUND CARDS)
+* WAYPOINT.COM (FOR 6502PC WITH ISA VIDEO AND SOUND CARDS)
+* VANGUARD.COM (FOR 6502PC WITH ISA VIDEO AND SOUND CARDS)
+* SKYWATCH.COM (FOR 6502PC WITH ISA VIDEO AND SOUND CARDS)
+
+### Documentation
+
+The `dos65_docs` folder holds the original DOS/65 manuals (PDF) and guides to the programs added for this port:
+
+* [UTILITIES.md](dos65_docs/UTILITIES.md): XMR and XMS (XMODEM file transfer), FORMAT, NVSET, RTC, SEDIT, ZIP (the Infocom story interpreter) and ASSIGN
+* [DBASIC.md](dos65_docs/DBASIC.md): DBASIC, Enhanced BASIC with DOS/65 disk, file, printer, clock, sound and graphics commands
+* [VIDEO_PROGRAMMERS_REFERENCE.md](dos65_docs/VIDEO_PROGRAMMERS_REFERENCE.md): programming the 6502PC's ISA video card
+* [SOUND_PROGRAMMERS_REFERENCE.md](dos65_docs/SOUND_PROGRAMMERS_REFERENCE.md): programming the 6502PC's sound card (AY-3-8910 PSG)
+
+### Software for the 6502PC
+
+The `software` folder also holds a word processor, a Pascal compiler and a set of original games for the 6502PC. Each one's own README has the full instructions. `make` builds them and copies them onto the 6502PC disk image (`bin/6502PC/DOS65_6502PC.IMG`). Pascal/65 and the five arcade games below also copy their .COM files into `bin/6502PC`.
+
+#### SpeedScript
+
+| Program | Folder | Description |
+|---|---|---|
+| SPSC | [software/speedscript](software/speedscript) | SpeedScript, the small word processor first published in COMPUTE!, ported from the Commodore 64 version to the 6502PC with the memory-mapped video card (80 columns). |
+| SPSCANSI | [software/speedscript](software/speedscript) | The same SpeedScript built for a serial ANSI/VT100 terminal as the console. |
+
+#### Pascal/65
+
+| Program | Folder | Description |
+|---|---|---|
+| PASCAL, PRUN | [software/pascal](software/pascal) | A Pascal compiler that produces P-code, and the runtime that runs it. See the [user manual](software/pascal/USER_MANUAL.md). |
+
+#### Games
+
+The games need the 6502PC with the ISA video card and the PSG sound card. A joystick on the sound card's port is optional.
+
+| Program | Folder | Description |
+|---|---|---|
+| WYRMHOLD | [software/wyrmhold](software/wyrmhold) | A top-down fantasy role-playing game: explore a scrolling overworld, two towns and three dungeons, and end the dragon beneath the eastern peaks. Needs WYRMHOLD.GFX on the same disk. |
+| BITSWEEP | [software/bitsweep](software/bitsweep) | A maze game: a repair robot sweeps the data bits off a circuit board while four viruses hunt it. |
+| SWARMFAL | [software/swarmfall](software/swarmfall) | A space shooter: hold the bottom of the screen against a swarm of diving space bugs. |
+| WAYPOINT | [software/waypoint](software/waypoint) | A lander game: fly supplies between landing pads across three moons, against gravity and with limited fuel. |
+| VANGUARD | [software/vanguard](software/vanguard) | Starship command: hold a frontier of sixteen sectors against raiders with the patrol cruiser *Vanguard*, using a scanner, a forward view and a sector map. |
+| SKYWATCH | [software/skywatch](software/skywatch) | Air defence: one gun battery and four towns in a valley; set where each shell bursts to bring down bombers, drones and warheads, wave after wave, through the night. |
+
+Each arcade game has a title page with a demo. Swarmfall, Waypoint, Vanguard and Skywatch also keep their high scores in a `.HI` file on the current drive.
 
 ### Monitor Commands
-The 6x0x system utilzes the "SUPERMON" monitor program written by Jim Butterfield, with an extra command or two.
-Complete instructions on how to use supermon along with the original source code can be found [here](https://github.com/danwerner21/supermon64)
 
-Additional Commands are as follows:
- command | description
------------------------ | ----------------------------
-L | Load a Motorola format image
-B YY XX | Load DOS/65 image from UNIT YY ON device X and boot it
-| | 40= SD CARD
-| | ZZ= FLOPPY
-| | 3D= IDE
+Each system's ROM starts in a machine language monitor. The 6x0x, the 6502PC, the Nhyodyne and the Duodyne 6502 board use versions of Jim Butterfield's SUPERMON; complete instructions and the original source are [here](https://github.com/danwerner21/supermon64). The Duodyne 65816 board uses Supermon 816 by BCS Technology. Numbers are typed in hex.
+
+These commands are the same on every system:
+
+ Command | Description
+------- | -----------
+A | Assemble (`.` also works, except on the 65816)
+C | Compare two memory ranges
+D | Disassemble
+F | Fill memory
+G | Go: run code at an address
+H | Hunt (search) memory
+J | Run code as a subroutine
+L | Load a Motorola S19 file sent to the serial port
+M | Display memory
+R | Display the registers
+T | Transfer (copy) memory
+\> | Modify memory, for example `>003A 04`
+; | Modify the registers
+$ + & % | Convert a number from hex, decimal, octal or binary (on the 65816, octal is `@`)
+
+From DOS/65, `GO $FFF3` runs the ROM's S19 loader without going back to the monitor.
+
+#### 6x0x
+
+ Command | Description
+------- | -----------
+B uu dd | Boot DOS/65 from unit `uu` of device `dd`: it reads the boot sector into `$0400` and runs it. Devices: `3D` IDE, `40` SD card, `43` floppy. For example, `B 00 40` boots from the SD card.
+
+#### 6502PC
+
+ Command | Description
+------- | -----------
+B | Boot DOS/65 from the boot area of the IDE disk: it loads the boot image into `$0800-$7FFF` and runs it.
+W | Write the image in `$0800-$7FFF` (for example, `pcdos65.s19` just loaded with `L`) to the boot area of the IDE disk. It asks for `Y` to confirm.
+
+#### Nhyodyne
+
+ Command | Description
+------- | -----------
+B uu dd | Boot DOS/65 from unit `uu` of device `dd`, as on the 6x0x. Devices: `3D` IDE, `40` the memory disk, `43` floppy.
+
+#### Duodyne
+
+The Duodyne monitors have no working boot command (on the 6502 board, `B`, `W` and `Z` are reserved for boot, write-OS and clear-directory, but give an error for now). DOS/65 is started with `DUODOS65.COM`, in `bin/duodyne` and `bin/duodyne02`.
+
+On the 65816 board, Supermon 816 takes 24-bit addresses (bank and address, for example `M 002000 0020FF`). Any number can be typed with a radix symbol (`$` hex, `+` decimal, `@` octal, `%` binary); hex is the default.
+
+### Console Redirection
+
+The console is the device DOS/65 uses for its prompt, for keyboard input and for program output. On the 6x0x, the 6502PC and the Nhyodyne, the byte at `$003A` (`CONSOLE`) selects it. It holds the number of the first BIOS function of the console's driver, and every console call is passed on to that driver, so changing the byte switches the console at once.
+
+ Value | 6x0x | 6502PC | Nhyodyne
+------ | ---- | ------ | --------
+04 | serial port 1 | serial port 1 | serial port 1 (the default)
+09 | the Propeller console: video and PS/2 keyboard (the default) | the ESP32 console: video and keyboard | -
+0E | - | ESP32 video, keyboard on the keyboard controller | -
+13 | - | the ISA video card and its keyboard | -
+
+To switch the console from the monitor prompt, change the byte with the `>` command, for example to the serial port:
+```
+>003A 04
+```
+The serial port runs at 9600 baud, 8 bits, no parity, 1 stop bit.
+
+The console in use at power-on is set:
+* on the **6x0x**, by the NVRAM in the DS1302 clock chip. Use [NVSET](dos65_docs/UTILITIES.md#nvset-clock-and-start-up-settings) to choose the internal console or serial port 1;
+* on the **6502PC**, by the ROM: the BIOS is built for the serial port, the ESP32 or the video card (see below);
+* on the **Nhyodyne** and **Duodyne**, it is the serial port. (On the Duodyne the console byte is at `$060F` on the 6502 board.)
+
+The [XMR and XMS](dos65_docs/UTILITIES.md#xmr-and-xms-xmodem-file-transfer) file transfer programs always use the serial port, whatever the console is.
 
 ### Building a Custom ROM Image
- To Do
- Edit the bios_options file to select configuration options.
+
+Everything is built with `make`, from the top of the repository or from a single folder. The tools needed are [cc65](https://cc65.github.io/) (ca65 and ld65), [SRecord](https://srecord.sourceforge.net/) (srec_cat), and cpmtools (cpmcp and cpmrm, using the `wbw_hd512` format in each folder's `diskdefs`) to copy programs onto the disk images. `make pretty` reformats the sources with pretty6502.
+
+Each system's firmware is in its own folder, and its build copies the results into that system's `bin` folder:
+
+* **6x0x** (`6x0x_firmware`): `make` builds `rom.hex` into `bin/6x0x`. Build options are in `bios_options.asm`; at present the only option is `DSKYOSC`, the oscillator frequency of a DSKY Next Generation. The start-up console and the DSKY type are not build options; they are kept in NVRAM and set with NVSET.
+* **6502PC** (`6502PC_firmware`): the BIOS is assembled three ways: for a serial console (the default), with `-D ESP` for the ESP32 console, and with `-D VIDEO` for the ISA video card. `rom.hex` is made of the serial build and the video build. To use the ESP32 build instead of the video one, swap the two `srec_cat ... rom.h2` lines in the `rom.hex` rule of the Makefile. The same folder builds the DOS/65 drivers and `pcdos65.s19`, the loadable OS image.
+* **Nhyodyne** (`nhyodyne_firmware`): builds `dos65.com`, the drivers (`dos65drv.sys`) and the MBC ROM image (`mbcrom.bin`) into `bin/nhyodyne`.
+* **Duodyne** (`duodyne_firmware` for the 65816, `duodyne02_firmware` for the 6502): builds the ROM images and the DOS/65 loader into `bin/duodyne` and `bin/duodyne02`.
+
+DOS/65 itself (`dos65_os`) is built for each memory layout: at `$B800` for the 6x0x and the 6502PC, and at `$D000` for the Nhyodyne and Duodyne.
+
+Drives and slices do not need a custom ROM. The device, unit and slice behind each drive letter can be changed while DOS/65 is running with [ASSIGN](dos65_docs/UTILITIES.md#assign-drive-assignments).
 
 ### Memory Map
 
+The memory map as a program sees it on the **6x0x** and the **6502PC** (DOS/65 at `$B800`). On the Nhyodyne and Duodyne, DOS/65 starts at `$D000`, so programs have up to `$CFFF`.
+
  From | To | Description
------- | ----------------------- | ----------------------------
-0000 | 00FF | Zero Page
-0100 | 01FF | Stack Page
-0200 | 02FF |
+------ | ---- | ----------------------------
+0000 | 00FF | Zero page. DOS/65 and the BIOS use `$02-$45` and `$EC-$F5`; `$32` is the FARCALL function number and `$3A` the console. The rest is free for programs.
+0100 | 0102 | Warm boot: `JMP` back to DOS/65
+0103 | 0105 | PEM entry: `JSR $0103` with the function number in X
+0106 | 0106 | I/O status
+0107 | 0127 | Default FCB (the first file name on the command line)
+0128 | 01A7 | Default disk buffer
+01A8 | 01FF | 6502 stack
+0200 | 02FF | Memory move and paging routines, driver storage
+0300 | 03FF | Monitor input buffer
+0400 | 05FF | Disk host buffer
+0600 | 07FF | Driver working storage (disk, DSKY, video cursor)
+0800 | B7FF | Transient program area (TEA): `.COM` programs load and run at `$0800`
+B800 | D8xx | DOS/65: CCM (command processor), PEM and SIM
+E000 | EFFF | I/O. 6x0x: the I/O space at `$E000`, MMU registers at `$EA00`. 6502PC: the ISA bus (the sound card's 8255 is at `$E230`), and the on-board devices at `$EF00` (serial port at `$EF84`, MMU at `$EFD0-$EFE7`)
+F000 | FFFF | ROM: the monitor and BIOS. `$FFF0` DO_FARCALL (BIOS functions, number in `$32`), `$FFF3` the S19 loader, `$FFF6` SETPAGE (6502PC), `$FFFA` the 6502 vectors
+
+The BIOS drivers are not in this map: they sit at `$C000` in a second MMU task (task 1), which DO_FARCALL switches to for the length of each call.
 
 
 ### DS1302 NVRAM Memory Map

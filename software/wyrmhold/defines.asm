@@ -108,22 +108,22 @@ P_BONE          = 15            ; bone, bright text          FFFFDB
 
 ; Text colors in the Wyrmhold 16 palette.  (Map colors come from the
 ; art: art/tiles.txt.)
-C_PANEL         = COLOR(P_BONE,   P_INK)  ; end screens
-C_MSG           = COLOR(P_BONE,   P_INK)  ; newest message (row 23)
-C_MSGOLD        = COLOR(P_STONE,  P_INK)  ; older message (row 22)
+C_PANEL         = COLOR(P_BONE,   P_INK); end screens
+C_MSG           = COLOR(P_BONE,   P_INK); newest message (row 23)
+C_MSGOLD        = COLOR(P_STONE,  P_INK); older message (row 22)
 C_TITLE         = COLOR(P_GOLD,   P_INK)
-C_BLANK         = COLOR(P_STONE,  P_INK)  ; light grey on black when built-in
+C_BLANK         = COLOR(P_STONE,  P_INK); light grey on black when built-in
 
 ; HUD (rows 20-21) on a night-blue bar
 HUDBG           = P_NIGHT
-C_HUD           = COLOR(P_STONE,  HUDBG)  ; labels
-C_HUDVAL        = COLOR(P_BONE,   HUDBG)  ; values
-C_HUDLOC        = COLOR(P_GOLD,   HUDBG)  ; location name
-C_HUDHINT       = COLOR(P_SHALLOW,HUDBG)  ; terrain hints, "Healthy"
-C_STATUSWARN    = COLOR(P_GOLD,   HUDBG)  ; poison / HP low / food low
+C_HUD           = COLOR(P_STONE,  HUDBG); labels
+C_HUDVAL        = COLOR(P_BONE,   HUDBG); values
+C_HUDLOC        = COLOR(P_GOLD,   HUDBG); location name
+C_HUDHINT       = COLOR(P_SHALLOW,HUDBG); terrain hints, "Healthy"
+C_STATUSWARN    = COLOR(P_GOLD,   HUDBG); poison / HP low / food low
 C_HPBAR         = COLOR(P_CRIMSON,HUDBG)
-C_HUD_HEART     = COLOR(P_CRIMSON,HUDBG)  ; HUD icons
-C_HUD_GOLD      = COLOR(P_GOLD,   HUDBG)  ; star, coin, key
+C_HUD_HEART     = COLOR(P_CRIMSON,HUDBG); HUD icons
+C_HUD_GOLD      = COLOR(P_GOLD,   HUDBG); star, coin, key
 C_HUD_BREAD     = COLOR(P_SKIN,   HUDBG)
 C_HUD_POTION    = COLOR(P_SHALLOW,HUDBG)
 C_HUD_SWORD     = COLOR(P_FOAM,   HUDBG)
@@ -137,9 +137,9 @@ C_SHOPBRD       = COLOR(P_FOAM,   P_SEA)
 C_SHOPTTL       = COLOR(P_GOLD,   P_SEA)
 C_SHOPTXT       = COLOR(P_BONE,   P_SEA)
 C_SHOPST        = COLOR(P_MEADOW, P_SEA)
-C_FRAME         = COLOR(P_GOLD,   P_SEA)  ; page 2 double frame
-C_SHOPICON      = COLOR(P_FOAM,   P_SEA)  ; sword, shield
-C_P2BG          = COLOR(P_PLUM,   P_INK)  ; page 2 stipple around it
+C_FRAME         = COLOR(P_GOLD,   P_SEA); page 2 double frame
+C_SHOPICON      = COLOR(P_FOAM,   P_SEA); sword, shield
+C_P2BG          = COLOR(P_PLUM,   P_INK); page 2 stipple around it
 
 
 ;----------------------------------------------------------------
@@ -263,35 +263,35 @@ DRAGON_SITE_X   = 51
 DRAGON_SITE_Y   = 33
 
 ; overworld regions, selected by latitude
-REGION_NORTHREACH = 0          ; rows 0..20
-REGION_VALE       = 1          ; rows 21..43
-REGION_SUNKEN     = 2          ; rows 44..63
-NUM_REGIONS       = 3
-REGION_ROW_VALE   = 21
+REGION_NORTHREACH = 0           ; rows 0..20
+REGION_VALE     = 1             ; rows 21..43
+REGION_SUNKEN   = 2             ; rows 44..63
+NUM_REGIONS     = 3
+REGION_ROW_VALE = 21
 REGION_ROW_SUNKEN = 44
-REGION_ENC_SIZE   = 8          ; weighted entries per regional table
-REGION_LATE_OFS   = NUM_REGIONS*REGION_ENC_SIZE
+REGION_ENC_SIZE = 8             ; weighted entries per regional table
+REGION_LATE_OFS = NUM_REGIONS*REGION_ENC_SIZE
 
 ; handcrafted overworld discoveries and persistent flag bits
-DISC_CACHE       = $01
-DISC_CAIRN       = $02
-DISC_WAYSTONE    = $04
+DISC_CACHE      = $01
+DISC_CAIRN      = $02
+DISC_WAYSTONE   = $04
 DISC_LAIR_CHEST0 = $08          ; the lair's chests, once opened (lair_chest_*)
 DISC_LAIR_CHEST1 = $10
-LAIR_CHESTS      = 2
-DISC_BARROW      = $20          ; the Barrow King slain, the First King's crown taken
-DISC_GENTLE      = $80          ; a gentle quest (title E): bit 7, so BIT tests it
+LAIR_CHESTS     = 2
+DISC_BARROW     = $20           ; the Barrow King slain, the First King's crown taken
+DISC_GENTLE     = $80           ; a gentle quest (title E): bit 7, so BIT tests it
                                 ; (combat.asm easy_half; set once, at the start)
-CACHE_X          = 18
-CACHE_Y          = 4
-CAIRN_X          = 13
-CAIRN_Y          = 25
-WAYSTONE_X       = 24
-WAYSTONE_Y       = 38
-SHORTCUT_A_X     = 19          ; risky reed ford, west (shrine island)
-SHORTCUT_A_Y     = 56
-SHORTCUT_B_X     = 22          ; risky reed ford, east (the road side)
-SHORTCUT_B_Y     = 56
+CACHE_X         = 18
+CACHE_Y         = 4
+CAIRN_X         = 13
+CAIRN_Y         = 25
+WAYSTONE_X      = 24
+WAYSTONE_Y      = 38
+SHORTCUT_A_X    = 19            ; risky reed ford, west (shrine island)
+SHORTCUT_A_Y    = 56
+SHORTCUT_B_X    = 22            ; risky reed ford, east (the road side)
+SHORTCUT_B_Y    = 56
 SHORTCUT_HP_COST = 6
 SHORTCUT_FOOD_COST = 20
 

@@ -225,7 +225,7 @@ Current file: 6502PCbios.asm
 00F018  1                       STA     CONSOLE         ;
 00F018  1                       .ENDIF
 00F018  1               
-00F018  1                       .IFDEF VIDEO
+00F018  1                       .IFDEF  VIDEO
 00F018  1  A9 13                LDA     #19             ; SET CONSOLE VIDEO
 00F01A  1  85 3A                STA     CONSOLE         ;
 00F01C  1                       .ENDIF
@@ -257,7 +257,7 @@ Current file: 6502PCbios.asm
 00F03F  1  A9 00                LDA     #$00            ;
 00F041  1  8D 00 03             STA     INBUFFER        ; MAKE SURE INPUT BUFFER IS EMPTY
 00F044  1               
-00F044  1                       .IFDEF VIDEO
+00F044  1                       .IFDEF  VIDEO
 00F044  1  4C A1 FB             JMP     BOOT
 00F047  1                       .ENDIF
 00F047  1               
@@ -2859,7 +2859,7 @@ Current file: 6502PCbios.asm
 00FCE5  2                       .ENDIF
 00FCE5  2               
 00FCE5  1               
-00FCE5  1                       .IFDEF ESP
+00FCE5  1                       .IFDEF  ESP
 00FCE5  1                       .INCLUDE "bios_esp.asm"
 00FCE5  1                       .ENDIF
 00FCE5  1               
@@ -2977,7 +2977,7 @@ Current file: 6502PCbios.asm
 00FD53  1               ;______________________________________________________________
 00FD53  1               IOF_OUTCH:
 00FD53  1               
-00FD53  1                       .IFDEF ESP
+00FD53  1                       .IFDEF  ESP
 00FD53  1                       PHA
 00FD53  1                       JMP     ESPVIDEOOUT
 00FD53  1                       PLA
@@ -2993,7 +2993,7 @@ Current file: 6502PCbios.asm
 00FD56  1  A5 3A                LDA     CONSOLE
 00FD58  1  C9 09                CMP     #$09
 00FD5A  1  D0 00                BNE     :+
-00FD5C  1                       .IFDEF ESP
+00FD5C  1                       .IFDEF  ESP
 00FD5C  1                       JMP     ESPPS2IN
 00FD5C  1                       .ENDIF
 00FD5C  1               :
@@ -3009,7 +3009,7 @@ Current file: 6502PCbios.asm
 00FD5F  1  A5 3A                LDA     CONSOLE
 00FD61  1  C9 09                CMP     #$09
 00FD63  1  D0 00                BNE     :+
-00FD65  1                       .IFDEF ESP
+00FD65  1                       .IFDEF  ESP
 00FD65  1                       JMP     ESPPS2INW
 00FD65  1                       .ENDIF
 00FD65  1               :

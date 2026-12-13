@@ -49,13 +49,20 @@ mus_start:
         JMP     psgwr
 
 ;                 START          TITLE          OVER
-song_b_lo:  .BYTE <start_bass,   <title_bass,   <over_bass
-song_b_hi:  .BYTE >start_bass,   >title_bass,   >over_bass
-song_t_lo:  .BYTE <start_tune,   <title_tune,   <over_tune
-song_t_hi:  .BYTE >start_tune,   >title_tune,   >over_tune
-song_loop:  .BYTE 0,             1,             0
-song_top:   .BYTE 12,            10,            11
-song_floor: .BYTE 6,             5,             5
+song_b_lo:
+        .BYTE   <start_bass,   <title_bass,   <over_bass
+song_b_hi:
+        .BYTE   >start_bass,   >title_bass,   >over_bass
+song_t_lo:
+        .BYTE   <start_tune,   <title_tune,   <over_tune
+song_t_hi:
+        .BYTE   >start_tune,   >title_tune,   >over_tune
+song_loop:
+        .BYTE   0,             1,             0
+song_top:
+        .BYTE   12,            10,            11
+song_floor:
+        .BYTE   6,             5,             5
 
 ; mus_tick - once a frame while a tune plays (from snd_tick)
 mus_tick:
@@ -163,7 +170,8 @@ voice:
 @r:
         RTS
 
-mv_ptrofs:      .BYTE   0, 2
+mv_ptrofs:
+        .BYTE   0, 2
 
         .DEFINE N(m) (m-35)
 
@@ -178,8 +186,8 @@ start_bass:
 
 ; "Frontier Watch": the title loop, a march of 8 bars of 4 beats, an
 ; eighth = 8 frames
-VE = 8
-VQ = 16
+VE              = 8
+VQ              = 16
 title_tune:
         .BYTE   N(74),VQ, N(69),VE, N(74),VE, N(77),VQ, N(76),VQ
         .BYTE   N(74),2*VQ, N(72),VQ, N(69),VQ

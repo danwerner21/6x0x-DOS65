@@ -244,9 +244,11 @@ logo_write:
         BPL     @l
         RTS
 
-logo_wave:      .BYTE   10, 11, 12, 13, 14, 13, 12, 11
-logo_pat:       .BYTE   SP_LOGOS, SP_LOGOK, SP_LOGOY, SP_LOGOW
-                .BYTE   SP_LOGOA, SP_LOGOT, SP_LOGOC, SP_LOGOH
+logo_wave:
+        .BYTE   10, 11, 12, 13, 14, 13, 12, 11
+logo_pat:
+        .BYTE   SP_LOGOS, SP_LOGOK, SP_LOGOY, SP_LOGOW
+        .BYTE   SP_LOGOA, SP_LOGOT, SP_LOGOC, SP_LOGOH
 
 ;----------------------------------------------------------------
 ; The demo: a real game from wave DEMO_WAVE, silent, played by demo_ai
@@ -496,6 +498,9 @@ da_clamp:
         .ASSERT AIM_XMAX >= 256 && AIM_XMAX < 512, error, "da_clamp: AIM_XMAX's high byte is 1"
         .ASSERT AIM_YMAX < 128, error, "demo_ai: y differences fit a signed byte"
 
-s_intro:        .BYTE   "THE SHELL BURSTS AT THE MARKER - CATCH THE RAIDERS IN ITS FLAK",0
-s_press:        .BYTE   "PRESS SPACE OR FIRE TO MAN THE GUN  -  ESC QUITS",0
-s_demo:         .BYTE   "- DEMO -   PRESS SPACE OR FIRE TO MAN THE GUN   -   ESC QUITS    ",0
+s_intro:
+        .BYTE   "THE SHELL BURSTS AT THE MARKER - CATCH THE RAIDERS IN ITS FLAK",0
+s_press:
+        .BYTE   "PRESS SPACE OR FIRE TO MAN THE GUN  -  ESC QUITS",0
+s_demo:
+        .BYTE   "- DEMO -   PRESS SPACE OR FIRE TO MAN THE GUN   -   ESC QUITS    ",0

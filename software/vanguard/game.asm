@@ -294,7 +294,8 @@ player_step:
 @r:
         RTS
 
-spd_k:          .BYTE   0, 2, 3, 5, 6
+spd_k:
+        .BYTE   0, 2, 3, 5, 6
         .ASSERT SPEED_MAX = 4, error, "spd_k has five speeds"
 
 fire_beam:
@@ -342,12 +343,18 @@ power_next:
         JMP     sfx_play
 
 ; by power mode:  balanced, shields, weapons
-pm_cost:        .BYTE   BEAM_COST, BEAM_COST+8, BEAM_COST-6     ; beam energy
-pm_wait:        .BYTE   BEAM_WAIT, BEAM_WAIT+3, BEAM_WAIT-2     ; frames between
-pm_dmg:         .BYTE   1, 1, 2                                 ; beam hits
-pm_mask:        .BYTE   7, 3, $FF                               ; shield refill (step 5: was 3, 1)
-pm_say_lo:      .BYTE   <s_pbal, <s_pshl, <s_pwpn
-pm_say_hi:      .BYTE   >s_pbal, >s_pshl, >s_pwpn
+pm_cost:
+        .BYTE   BEAM_COST, BEAM_COST+8, BEAM_COST-6; beam energy
+pm_wait:
+        .BYTE   BEAM_WAIT, BEAM_WAIT+3, BEAM_WAIT-2; frames between
+pm_dmg:
+        .BYTE   1, 1, 2         ; beam hits
+pm_mask:
+        .BYTE   7, 3, $FF       ; shield refill (step 5: was 3, 1)
+pm_say_lo:
+        .BYTE   <s_pbal, <s_pshl, <s_pwpn
+pm_say_hi:
+        .BYTE   >s_pbal, >s_pshl, >s_pwpn
         .ASSERT NMODES = 3, error, "pm_* have three modes"
 
 fire_torp:
@@ -691,7 +698,7 @@ keys_code:
         .BYTE   $F8, 'A', 'a', $F9, 'D', 'd', $F6, 'W', 'w', $F7, 'S', 's'
         .BYTE   ' ', 'T', 't', $0D, 'P', 'p', $1B, 'E', 'e'
         .BYTE   'M', 'm', 'J', 'j'
-KEYS_N = * - keys_code
+KEYS_N          = * - keys_code
 keys_act:
         .BYTE   0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3
         .BYTE   4, 5, 5, 5, 6, 6, 7, 8, 8
@@ -847,12 +854,21 @@ rand:
 ;----------------------------------------------------------------
 ; Strings
 ;----------------------------------------------------------------
-s_pbal:         .BYTE   "POWER BALANCED",0
-s_pshl:         .BYTE   "POWER TO SHIELDS - FASTER REFILL, COSTLIER BEAM",0
-s_pwpn:         .BYTE   "POWER TO WEAPONS - DOUBLE BEAM, NO SHIELD REFILL",0
-s_clear:        .BYTE   "SECTOR CLEAR   +500",0
-s_lost:         .BYTE   "THE VANGUARD IS LOST",0
-s_ready:        .BYTE   "SPARE SHIP READY",0
-s_over:         .BYTE   "GAME  OVER",0
-s_fallen:       .BYTE   "THE FRONTIER HAS FALLEN - GAME OVER",0
-s_paused:       .BYTE   "PAUSED - PRESS P TO GO ON",0
+s_pbal:
+        .BYTE   "POWER BALANCED",0
+s_pshl:
+        .BYTE   "POWER TO SHIELDS - FASTER REFILL, COSTLIER BEAM",0
+s_pwpn:
+        .BYTE   "POWER TO WEAPONS - DOUBLE BEAM, NO SHIELD REFILL",0
+s_clear:
+        .BYTE   "SECTOR CLEAR   +500",0
+s_lost:
+        .BYTE   "THE VANGUARD IS LOST",0
+s_ready:
+        .BYTE   "SPARE SHIP READY",0
+s_over:
+        .BYTE   "GAME  OVER",0
+s_fallen:
+        .BYTE   "THE FRONTIER HAS FALLEN - GAME OVER",0
+s_paused:
+        .BYTE   "PAUSED - PRESS P TO GO ON",0

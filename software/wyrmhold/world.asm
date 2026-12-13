@@ -24,114 +24,114 @@
 INT_STYLES      = 6
 interior_tile_mt:
 ; style 0: Eastmere: brown flagstones, pale stone, harbor water
-        .BYTE   MT_FLOOR          ; 0  grass
-        .BYTE   MT_FLOWERS        ; 1  forest -> a flower bed
-        .BYTE   MT_BARRELS        ; 2  mount  -> barrels on the quay
-        .BYTE   MT_EAST_WATER     ; 3  water
-        .BYTE   MT_FLOOR          ; 4  town
-        .BYTE   MT_FLOOR          ; 5  dung
-        .BYTE   MT_FLOOR          ; 6  castle
-        .BYTE   MT_EAST_ROAD      ; 7  road
-        .BYTE   MT_IN_BRIDGE      ; 8  bridge
-        .BYTE   MT_FLOOR          ; 9  floor
-        .BYTE   MT_WALL           ; 10 wall
-        .BYTE   MT_DOOR           ; 11 door
-        .BYTE   MT_TREAS          ; 12 treas
-        .BYTE   MT_UPSTAIR        ; 13 upstair
-        .BYTE   MT_SHOP           ; 14 shop
-        .BYTE   MT_PLAZA          ; 15 hills  -> mosaic paving
-        .BYTE   MT_FLOOR          ; 16 marsh
+        .BYTE   MT_FLOOR        ; 0  grass
+        .BYTE   MT_FLOWERS      ; 1  forest -> a flower bed
+        .BYTE   MT_BARRELS      ; 2  mount  -> barrels on the quay
+        .BYTE   MT_EAST_WATER   ; 3  water
+        .BYTE   MT_FLOOR        ; 4  town
+        .BYTE   MT_FLOOR        ; 5  dung
+        .BYTE   MT_FLOOR        ; 6  castle
+        .BYTE   MT_EAST_ROAD    ; 7  road
+        .BYTE   MT_IN_BRIDGE    ; 8  bridge
+        .BYTE   MT_FLOOR        ; 9  floor
+        .BYTE   MT_WALL         ; 10 wall
+        .BYTE   MT_DOOR         ; 11 door
+        .BYTE   MT_TREAS        ; 12 treas
+        .BYTE   MT_UPSTAIR      ; 13 upstair
+        .BYTE   MT_SHOP         ; 14 shop
+        .BYTE   MT_PLAZA        ; 15 hills  -> mosaic paving
+        .BYTE   MT_FLOOR        ; 16 marsh
 ; style 1: Valehaven: lawns, timber and plaster, mill pond
-        .BYTE   MT_VALE_FLOOR     ; 0  grass
-        .BYTE   MT_FLOWERS        ; 1  forest -> a flower bed
-        .BYTE   MT_TREE           ; 2  mount  -> an orchard tree
-        .BYTE   MT_VALE_WATER     ; 3  water
-        .BYTE   MT_VALE_FLOOR     ; 4  town
-        .BYTE   MT_VALE_FLOOR     ; 5  dung
-        .BYTE   MT_VALE_FLOOR     ; 6  castle
-        .BYTE   MT_VALE_ROAD      ; 7  road
-        .BYTE   MT_IN_BRIDGE      ; 8  bridge
-        .BYTE   MT_VALE_FLOOR     ; 9  floor
-        .BYTE   MT_VALE_WALL      ; 10 wall
-        .BYTE   MT_VALE_DOOR      ; 11 door
-        .BYTE   MT_TREAS          ; 12 treas
-        .BYTE   MT_UPSTAIR        ; 13 upstair
-        .BYTE   MT_VALE_SHOP      ; 14 shop
-        .BYTE   MT_FIELD          ; 15 hills  -> crop rows
-        .BYTE   MT_VALE_FLOOR     ; 16 marsh
+        .BYTE   MT_VALE_FLOOR   ; 0  grass
+        .BYTE   MT_FLOWERS      ; 1  forest -> a flower bed
+        .BYTE   MT_TREE         ; 2  mount  -> an orchard tree
+        .BYTE   MT_VALE_WATER   ; 3  water
+        .BYTE   MT_VALE_FLOOR   ; 4  town
+        .BYTE   MT_VALE_FLOOR   ; 5  dung
+        .BYTE   MT_VALE_FLOOR   ; 6  castle
+        .BYTE   MT_VALE_ROAD    ; 7  road
+        .BYTE   MT_IN_BRIDGE    ; 8  bridge
+        .BYTE   MT_VALE_FLOOR   ; 9  floor
+        .BYTE   MT_VALE_WALL    ; 10 wall
+        .BYTE   MT_VALE_DOOR    ; 11 door
+        .BYTE   MT_TREAS        ; 12 treas
+        .BYTE   MT_UPSTAIR      ; 13 upstair
+        .BYTE   MT_VALE_SHOP    ; 14 shop
+        .BYTE   MT_FIELD        ; 15 hills  -> crop rows
+        .BYTE   MT_VALE_FLOOR   ; 16 marsh
 ; style 2: dungeon (LOC_DUNG): dark flagstones, purple rock, black water
-        .BYTE   MT_DUNG_FLOOR     ; 0  grass
-        .BYTE   MT_DUNG_FLOOR     ; 1  forest
-        .BYTE   MT_DUNG_PILLAR    ; 2  mount  -> a broken column
-        .BYTE   MT_DUNG_WATER     ; 3  water
-        .BYTE   MT_DUNG_FLOOR     ; 4  town
-        .BYTE   MT_DUNG_FLOOR     ; 5  dung
-        .BYTE   MT_DUNG_FLOOR     ; 6  castle
-        .BYTE   MT_DUNG_FLOOR     ; 7  road
-        .BYTE   MT_IN_BRIDGE      ; 8  bridge
-        .BYTE   MT_DUNG_FLOOR     ; 9  floor
-        .BYTE   MT_DUNG_WALL      ; 10 wall
-        .BYTE   MT_CAST_DOOR      ; 11 door
-        .BYTE   MT_TREAS          ; 12 treas
-        .BYTE   MT_UPSTAIR        ; 13 upstair
-        .BYTE   MT_SHOP           ; 14 shop
-        .BYTE   MT_DUNG_FLOOR     ; 15 hills
-        .BYTE   MT_BONES          ; 16 marsh  -> old bones
+        .BYTE   MT_DUNG_FLOOR   ; 0  grass
+        .BYTE   MT_DUNG_FLOOR   ; 1  forest
+        .BYTE   MT_DUNG_PILLAR  ; 2  mount  -> a broken column
+        .BYTE   MT_DUNG_WATER   ; 3  water
+        .BYTE   MT_DUNG_FLOOR   ; 4  town
+        .BYTE   MT_DUNG_FLOOR   ; 5  dung
+        .BYTE   MT_DUNG_FLOOR   ; 6  castle
+        .BYTE   MT_DUNG_FLOOR   ; 7  road
+        .BYTE   MT_IN_BRIDGE    ; 8  bridge
+        .BYTE   MT_DUNG_FLOOR   ; 9  floor
+        .BYTE   MT_DUNG_WALL    ; 10 wall
+        .BYTE   MT_CAST_DOOR    ; 11 door
+        .BYTE   MT_TREAS        ; 12 treas
+        .BYTE   MT_UPSTAIR      ; 13 upstair
+        .BYTE   MT_SHOP         ; 14 shop
+        .BYTE   MT_DUNG_FLOOR   ; 15 hills
+        .BYTE   MT_BONES        ; 16 marsh  -> old bones
 ; style 3: castle (LOC_CASTLE): checks, dark ashlar, the royal carpet
-        .BYTE   MT_CAST_FLOOR     ; 0  grass
-        .BYTE   MT_VALE_FLOOR     ; 1  forest -> courtyard lawn
-        .BYTE   MT_PILLAR         ; 2  mount  -> a column
-        .BYTE   MT_THRONE         ; 3  water  -> the throne
-        .BYTE   MT_CAST_FLOOR     ; 4  town
-        .BYTE   MT_CAST_FLOOR     ; 5  dung
-        .BYTE   MT_CAST_FLOOR     ; 6  castle
-        .BYTE   MT_CAST_ROAD      ; 7  road
-        .BYTE   MT_IN_BRIDGE      ; 8  bridge
-        .BYTE   MT_CAST_FLOOR     ; 9  floor
-        .BYTE   MT_CAST_WALL      ; 10 wall
-        .BYTE   MT_CAST_DOOR      ; 11 door
-        .BYTE   MT_TREAS          ; 12 treas
-        .BYTE   MT_UPSTAIR        ; 13 upstair
-        .BYTE   MT_SHOP           ; 14 shop
-        .BYTE   MT_FLOWERS        ; 15 hills  -> a flower bed
-        .BYTE   MT_CAST_FLOOR     ; 16 marsh
+        .BYTE   MT_CAST_FLOOR   ; 0  grass
+        .BYTE   MT_VALE_FLOOR   ; 1  forest -> courtyard lawn
+        .BYTE   MT_PILLAR       ; 2  mount  -> a column
+        .BYTE   MT_THRONE       ; 3  water  -> the throne
+        .BYTE   MT_CAST_FLOOR   ; 4  town
+        .BYTE   MT_CAST_FLOOR   ; 5  dung
+        .BYTE   MT_CAST_FLOOR   ; 6  castle
+        .BYTE   MT_CAST_ROAD    ; 7  road
+        .BYTE   MT_IN_BRIDGE    ; 8  bridge
+        .BYTE   MT_CAST_FLOOR   ; 9  floor
+        .BYTE   MT_CAST_WALL    ; 10 wall
+        .BYTE   MT_CAST_DOOR    ; 11 door
+        .BYTE   MT_TREAS        ; 12 treas
+        .BYTE   MT_UPSTAIR      ; 13 upstair
+        .BYTE   MT_SHOP         ; 14 shop
+        .BYTE   MT_FLOWERS      ; 15 hills  -> a flower bed
+        .BYTE   MT_CAST_FLOOR   ; 16 marsh
 ; style 4: shrine (LOC_SHRINE): white marble, pillars, the bright pool
-        .BYTE   MT_SHR_FLOOR      ; 0  grass
-        .BYTE   MT_SHR_FLOOR      ; 1  forest
-        .BYTE   MT_SHR_PILLAR     ; 2  mount  -> a marble column
-        .BYTE   MT_SHR_WATER      ; 3  water
-        .BYTE   MT_SHR_FLOOR      ; 4  town
-        .BYTE   MT_SHR_FLOOR      ; 5  dung
-        .BYTE   MT_SHR_FLOOR      ; 6  castle
-        .BYTE   MT_SHR_FLOOR      ; 7  road
-        .BYTE   MT_IN_BRIDGE      ; 8  bridge
-        .BYTE   MT_SHR_FLOOR      ; 9  floor
-        .BYTE   MT_SHR_WALL       ; 10 wall
-        .BYTE   MT_CAST_DOOR      ; 11 door
-        .BYTE   MT_TREAS          ; 12 treas
-        .BYTE   MT_SHR_UP         ; 13 upstair
-        .BYTE   MT_SHOP           ; 14 shop
-        .BYTE   MT_SHR_MOSAIC     ; 15 hills  -> the mosaic ring
-        .BYTE   MT_SHR_FLOOR      ; 16 marsh
+        .BYTE   MT_SHR_FLOOR    ; 0  grass
+        .BYTE   MT_SHR_FLOOR    ; 1  forest
+        .BYTE   MT_SHR_PILLAR   ; 2  mount  -> a marble column
+        .BYTE   MT_SHR_WATER    ; 3  water
+        .BYTE   MT_SHR_FLOOR    ; 4  town
+        .BYTE   MT_SHR_FLOOR    ; 5  dung
+        .BYTE   MT_SHR_FLOOR    ; 6  castle
+        .BYTE   MT_SHR_FLOOR    ; 7  road
+        .BYTE   MT_IN_BRIDGE    ; 8  bridge
+        .BYTE   MT_SHR_FLOOR    ; 9  floor
+        .BYTE   MT_SHR_WALL     ; 10 wall
+        .BYTE   MT_CAST_DOOR    ; 11 door
+        .BYTE   MT_TREAS        ; 12 treas
+        .BYTE   MT_SHR_UP       ; 13 upstair
+        .BYTE   MT_SHOP         ; 14 shop
+        .BYTE   MT_SHR_MOSAIC   ; 15 hills  -> the mosaic ring
+        .BYTE   MT_SHR_FLOOR    ; 16 marsh
 ; style 5: the Barrow (LOC_BARROW): dark earth, old grey stones, the
 ; tomb's paving, broken columns, bones
-        .BYTE   MT_BAR_FLOOR      ; 0  grass
-        .BYTE   MT_BAR_FLOOR      ; 1  forest
-        .BYTE   MT_BAR_PILLAR     ; 2  mount  -> a grey column
-        .BYTE   MT_DUNG_WATER     ; 3  water
-        .BYTE   MT_BAR_FLOOR      ; 4  town
-        .BYTE   MT_BAR_FLOOR      ; 5  dung
-        .BYTE   MT_BAR_FLOOR      ; 6  castle
-        .BYTE   MT_BAR_FLOOR      ; 7  road
-        .BYTE   MT_IN_BRIDGE      ; 8  bridge
-        .BYTE   MT_BAR_FLOOR      ; 9  floor
-        .BYTE   MT_BAR_WALL       ; 10 wall
-        .BYTE   MT_CAST_DOOR      ; 11 door
-        .BYTE   MT_TREAS          ; 12 treas
-        .BYTE   MT_UPSTAIR        ; 13 upstair
-        .BYTE   MT_SHOP           ; 14 shop
-        .BYTE   MT_PLAZA          ; 15 hills  -> the tomb's paving
-        .BYTE   MT_BAR_BONES      ; 16 marsh  -> old bones
+        .BYTE   MT_BAR_FLOOR    ; 0  grass
+        .BYTE   MT_BAR_FLOOR    ; 1  forest
+        .BYTE   MT_BAR_PILLAR   ; 2  mount  -> a grey column
+        .BYTE   MT_DUNG_WATER   ; 3  water
+        .BYTE   MT_BAR_FLOOR    ; 4  town
+        .BYTE   MT_BAR_FLOOR    ; 5  dung
+        .BYTE   MT_BAR_FLOOR    ; 6  castle
+        .BYTE   MT_BAR_FLOOR    ; 7  road
+        .BYTE   MT_IN_BRIDGE    ; 8  bridge
+        .BYTE   MT_BAR_FLOOR    ; 9  floor
+        .BYTE   MT_BAR_WALL     ; 10 wall
+        .BYTE   MT_CAST_DOOR    ; 11 door
+        .BYTE   MT_TREAS        ; 12 treas
+        .BYTE   MT_UPSTAIR      ; 13 upstair
+        .BYTE   MT_SHOP         ; 14 shop
+        .BYTE   MT_PLAZA        ; 15 hills  -> the tomb's paving
+        .BYTE   MT_BAR_BONES    ; 16 marsh  -> old bones
 
 ;----------------------------------------------------------------
 ; Tile variant table  (tile code -> alternate metatile, or 0)

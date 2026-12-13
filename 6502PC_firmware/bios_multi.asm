@@ -677,7 +677,7 @@ KBD_DEC5:                       ; MAP SCANCODE TO KEYCODE
         BEQ     KBD_DEC5C       ; NOPE, MOVE ON
 
 ; PERFORM EXTENDED KEY MAPPING
-        LDX     #$00             ; GET SCANCODE
+        LDX     #$00            ; GET SCANCODE
 KBD_DEC5A:
         LDA     KBD_MAPEXT,X    ; GET FIRST BYTE OF PAIR FROM EXT MAP TABLE
         INX
@@ -1011,9 +1011,9 @@ KBD_MAPNUMPAD:                  ; KEYCODE TRANSLATION FROM NUMPAD RANGE TO STD A
 
 
 KBD_BUFFERPTR:
-        .BYTE $00
+        .BYTE   $00
 KBD_BUFFER:
-        .BYTE $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+        .BYTE   $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 
 ;
 ;

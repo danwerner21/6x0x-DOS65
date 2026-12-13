@@ -170,7 +170,8 @@ hs_dma:
         LDX     #PEM_SETDMA
         JMP     PEM
 
-hs_magic:       .BYTE   "SKYWTHI", HS_VERSION
+hs_magic:
+        .BYTE   "SKYWTHI", HS_VERSION
 hs_fcb_init:
         .BYTE   0               ; current drive
         .BYTE   "SKYWATCH"      ; name
@@ -297,289 +298,295 @@ ln_bcd:
         RTS
 
 TC_ENTRY        = TC_INFO       ; the line being entered: cyan
-rk_txt:         .BYTE   "1ST2ND3RD4TH5TH"
-hs_color:       .BYTE   TC_LABEL, TC_DIGIT, TC_DIGIT, TC_DIGIT, TC_DIGIT
+rk_txt:
+        .BYTE   "1ST2ND3RD4TH5TH"
+hs_color:
+        .BYTE   TC_LABEL, TC_DIGIT, TC_DIGIT, TC_DIGIT, TC_DIGIT
 hs_rows:
         .REPEAT HS_N, I
-        .BYTE   HS_ROW0 + 2*I
-        .ENDREP
-t_top:          .BYTE   "TOP GUNNERS",0
+            .BYTE   HS_ROW0 + 2*I
+            .ENDREP
+t_top:
+            .BYTE   "TOP GUNNERS",0
 
 ;----------------------------------------------------------------
 ; scores_show - the title's high score page
 ;----------------------------------------------------------------
 scores_show:
-        SETW16  title_t, SCORES_FRAMES
-        JSR     mode_text
-        JSR     txt_on
-        TEXTAT  32, 2, t_name, TC_INFO
-        LDA     #$FF
-        JSR     hs_draw
-        TEXTAT  16, 20, s_press, TC_MSG
-        TEXTAT  14, 22, s_keys, TC_HELP
-        JSR     vid_off
-        JMP     pace_reset
+            SETW16  title_t, SCORES_FRAMES
+            JSR     mode_text
+            JSR     txt_on
+            TEXTAT  32, 2, t_name, TC_INFO
+            LDA     #$FF
+            JSR     hs_draw
+            TEXTAT  16, 20, s_press, TC_MSG
+            TEXTAT  14, 22, s_keys, TC_HELP
+            JSR     vid_off
+            JMP     pace_reset
 
 ;----------------------------------------------------------------
 ; keep_high - after a game: a score that makes the table is entered
 ;----------------------------------------------------------------
 keep_high:
-        LDX     #0              ; the first line the score beats
+            LDX     #0              ; the first line the score beats
 @f:
-        TXA
-        ASL     A
-        STA     tmp0
-        TXA
-        ADC     tmp0            ; x3
-        TAY
-        LDA     score+2
-        CMP     hs_score+2,Y
-        BCC     @n
-        BNE     @in
-        LDA     score+1
-        CMP     hs_score+1,Y
-        BCC     @n
-        BNE     @in
-        LDA     score
-        CMP     hs_score,Y
-        BEQ     @n              ; a tie stays below
-        BCS     @in
+            TXA
+            ASL     A
+            STA     tmp0
+            TXA
+            ADC     tmp0            ; x3
+            TAY
+            LDA     score+2
+            CMP     hs_score+2,Y
+            BCC     @n
+            BNE     @in
+            LDA     score+1
+            CMP     hs_score+1,Y
+            BCC     @n
+            BNE     @in
+            LDA     score
+            CMP     hs_score,Y
+            BEQ     @n              ; a tie stays below
+            BCS     @in
 @n:
-        INX
-        CPX     #HS_N
-        BNE     @f
-        RTS
+            INX
+            CPX     #HS_N
+            BNE     @f
+            RTS
 ; it goes in at line X: the lines below move down
 @in:
-        STX     hs_hl
-        STY     ent_ofs
-        TYA
-        CLC
-        ADC     #3
-        STA     tmp0
-        LDX     #HS_N*3-1
+            STX     hs_hl
+            STY     ent_ofs
+            TYA
+            CLC
+            ADC     #3
+            STA     tmp0
+            LDX     #HS_N*3-1
 @sh:
-        CPX     tmp0
-        BCC     @put
-        LDA     hs_score-3,X
-        STA     hs_score,X
-        LDA     hs_name-3,X
-        STA     hs_name,X
-        DEX
-        BRA     @sh
+            CPX     tmp0
+            BCC     @put
+            LDA     hs_score-3,X
+            STA     hs_score,X
+            LDA     hs_name-3,X
+            STA     hs_name,X
+            DEX
+            BRA     @sh
 @put:
-        LDX     ent_ofs
-        LDA     score
-        STA     hs_score,X
-        LDA     score+1
-        STA     hs_score+1,X
-        LDA     score+2
-        STA     hs_score+2,X
-        LDA     #'A'
-        STA     hs_name,X
-        LDA     #' '
-        STA     hs_name+1,X
-        STA     hs_name+2,X
-        STZ     ent_pos
-        JSR     hs_top
+            LDX     ent_ofs
+            LDA     score
+            STA     hs_score,X
+            LDA     score+1
+            STA     hs_score+1,X
+            LDA     score+2
+            STA     hs_score+2,X
+            LDA     #'A'
+            STA     hs_name,X
+            LDA     #' '
+            STA     hs_name+1,X
+            STA     hs_name+2,X
+            STZ     ent_pos
+            JSR     hs_top
 ; the entry page
-        JSR     mode_text
-        JSR     txt_on
-        TEXTAT  32, 2, t_name, TC_INFO
-        TEXTAT  16, 20, s_newhi, TC_MSG
-        TEXTAT  15, 22, s_enthelp, TC_HELP
-        LDA     hs_hl
-        JSR     hs_draw
-        JSR     vid_off
-        LDA     #SONG_START
-        JSR     mus_start
-        JSR     joy_read        ; a button still held does not count
-        STA     joy_prev
-        SETW16  title_t, ENTRY_FRAMES
-        JSR     pace_reset
+            JSR     mode_text
+            JSR     txt_on
+            TEXTAT  32, 2, t_name, TC_INFO
+            TEXTAT  16, 20, s_newhi, TC_MSG
+            TEXTAT  15, 22, s_enthelp, TC_HELP
+            LDA     hs_hl
+            JSR     hs_draw
+            JSR     vid_off
+            LDA     #SONG_START
+            JSR     mus_start
+            JSR     joy_read        ; a button still held does not count
+            STA     joy_prev
+            SETW16  title_t, ENTRY_FRAMES
+            JSR     pace_reset
 @loop:
-        JSR     ent_input
-        BCS     @done
-        JSR     txt_on          ; the line being entered
-        LDX     hs_hl
-        JSR     hs_row
-        JSR     vid_off
-        JSR     frame_end
-        JSR     title_tick
-        BNE     @loop
+            JSR     ent_input
+            BCS     @done
+            JSR     txt_on          ; the line being entered
+            LDX     hs_hl
+            JSR     hs_row
+            JSR     vid_off
+            JSR     frame_end
+            JSR     title_tick
+            BNE     @loop
 @done:
-        LDA     #3              ; show it finished
-        STA     ent_pos
-        JSR     txt_on
-        LDA     hs_hl
-        JSR     hs_draw
-        JSR     vid_off
-        JSR     hs_save
-        LDA     #90             ; a moment to see it
-        STA     wf_n
+            LDA     #3              ; show it finished
+            STA     ent_pos
+            JSR     txt_on
+            LDA     hs_hl
+            JSR     hs_draw
+            JSR     vid_off
+            JSR     hs_save
+            LDA     #90             ; a moment to see it
+            STA     wf_n
 @w:
-        JSR     frame_end
-        DEC     wf_n
-        BNE     @w
-        STZ     kq_n            ; (keys typed meanwhile do not count)
-        JMP     snd_stop
+            JSR     frame_end
+            DEC     wf_n
+            BNE     @w
+            STZ     kq_n            ; (keys typed meanwhile do not count)
+            JMP     snd_stop
 
 ; joy_read - joystick bits, 1 = pressed: $01 up, $02 down, $10 fire
 joy_read:
-        LDA     #$0E
-        JSR     psgrd
-        TYA
-        EOR     #$FF
-        AND     #$13
-        RTS
+            LDA     #$0E
+            JSR     psgrd
+            TYA
+            EOR     #$FF
+            AND     #$13
+            RTS
 
 ; ent_input - one frame of initials: every key in the queue (poll_key
 ; fills it through the frame's wait), then the joystick.  C set when
 ; finished.
 ent_input:
-        JSR     poll_key
-        JSR     poll_key
-        STZ     kq_i
+            JSR     poll_key
+            JSR     poll_key
+            STZ     kq_i
 @k:
-        LDX     kq_i
-        CPX     kq_n
-        BCS     @kd
-        LDA     kq,X
-        INC     kq_i
-        JSR     ent_key
-        BCC     @k
-        STZ     kq_n            ; finished
-        RTS
+            LDX     kq_i
+            CPX     kq_n
+            BCS     @kd
+            LDA     kq,X
+            INC     kq_i
+            JSR     ent_key
+            BCC     @k
+            STZ     kq_n            ; finished
+            RTS
 @kd:
-        STZ     kq_n
-        JMP     ent_joy
+            STZ     kq_n
+            JMP     ent_joy
 
 ; ent_key - one key A.  C set: finished.
 ent_key:
-        CMP     #$0D
-        BEQ     @done
-        CMP     #' '
-        BEQ     @done
-        CMP     #$1B
-        BEQ     @done
-        CMP     #$08
-        BEQ     @back
-        CMP     #$7F
-        BEQ     @back
-        CMP     #$F8            ; left arrow
-        BEQ     @back
-        CMP     #'a'
-        BCC     @uc
-        CMP     #'z'+1
-        BCS     @no
-        SBC     #31             ; (carry clear) to upper case
+            CMP     #$0D
+            BEQ     @done
+            CMP     #' '
+            BEQ     @done
+            CMP     #$1B
+            BEQ     @done
+            CMP     #$08
+            BEQ     @back
+            CMP     #$7F
+            BEQ     @back
+            CMP     #$F8            ; left arrow
+            BEQ     @back
+            CMP     #'a'
+            BCC     @uc
+            CMP     #'z'+1
+            BCS     @no
+            SBC     #31             ; (carry clear) to upper case
 @uc:
-        CMP     #'A'
-        BCC     @no
-        CMP     #'Z'+1
-        BCS     @no
-        LDX     ent_pos         ; a letter
-        CPX     #3
-        BCS     @no
-        PHA
-        JSR     ent_x
-        PLA
-        STA     hs_name,X
-        INC     ent_pos
-        JSR     ent_click
+            CMP     #'A'
+            BCC     @no
+            CMP     #'Z'+1
+            BCS     @no
+            LDX     ent_pos         ; a letter
+            CPX     #3
+            BCS     @no
+            PHA
+            JSR     ent_x
+            PLA
+            STA     hs_name,X
+            INC     ent_pos
+            JSR     ent_click
 @no:
-        CLC
-        RTS
+            CLC
+            RTS
 @done:
-        SEC
-        RTS
+            SEC
+            RTS
 @back:
-        LDA     ent_pos
-        BEQ     @no
-        DEC     ent_pos
-        JSR     ent_x
-        LDA     #' '
-        STA     hs_name,X
-        CLC
-        RTS
+            LDA     ent_pos
+            BEQ     @no
+            DEC     ent_pos
+            JSR     ent_x
+            LDA     #' '
+            STA     hs_name,X
+            CLC
+            RTS
 
 ; ent_joy - the joystick: up / down pick the letter, fire moves on.
 ; C set: finished.
 ent_joy:
-        JSR     joy_read
-        TAY
-        LDA     joy_prev        ; just pressed: now and not before
-        EOR     #$FF
-        STY     joy_prev
-        AND     joy_prev
-        BEQ     @no
-        LDY     ent_pos
-        CPY     #3
-        BCS     @jf
-        BIT     #$01
-        BNE     @upl
-        BIT     #$02
-        BNE     @dnl
+            JSR     joy_read
+            TAY
+            LDA     joy_prev        ; just pressed: now and not before
+            EOR     #$FF
+            STY     joy_prev
+            AND     joy_prev
+            BEQ     @no
+            LDY     ent_pos
+            CPY     #3
+            BCS     @jf
+            BIT     #$01
+            BNE     @upl
+            BIT     #$02
+            BNE     @dnl
 @jf:
-        AND     #$10
-        BEQ     @no
-        LDA     ent_pos         ; fire: on to the next, or done
-        CMP     #2
-        BCS     @fin
-        INC     ent_pos
-        JSR     ent_x
-        LDA     hs_name,X
-        CMP     #' '
-        BNE     @c
-        LDA     #'A'            ; a fresh place starts at A
-        STA     hs_name,X
+            AND     #$10
+            BEQ     @no
+            LDA     ent_pos         ; fire: on to the next, or done
+            CMP     #2
+            BCS     @fin
+            INC     ent_pos
+            JSR     ent_x
+            LDA     hs_name,X
+            CMP     #' '
+            BNE     @c
+            LDA     #'A'            ; a fresh place starts at A
+            STA     hs_name,X
 @c:
-        JSR     ent_click
+            JSR     ent_click
 @no:
-        CLC
-        RTS
+            CLC
+            RTS
 @fin:
-        SEC
-        RTS
+            SEC
+            RTS
 @upl:
-        JSR     ent_x           ; up: the next letter (Z wraps to A)
-        LDA     hs_name,X
-        CMP     #'A'
-        BCC     @ua
-        CMP     #'Z'
-        BCS     @ua
-        INC     A
-        BRA     @set
+            JSR     ent_x           ; up: the next letter (Z wraps to A)
+            LDA     hs_name,X
+            CMP     #'A'
+            BCC     @ua
+            CMP     #'Z'
+            BCS     @ua
+            INC     A
+            BRA     @set
 @ua:
-        LDA     #'A'
-        BRA     @set
+            LDA     #'A'
+            BRA     @set
 @dnl:
-        JSR     ent_x           ; down: the letter before (A wraps to Z)
-        LDA     hs_name,X
-        CMP     #'B'
-        BCC     @dz
-        CMP     #'Z'+1
-        BCS     @dz
-        DEC     A
-        BRA     @set
+            JSR     ent_x           ; down: the letter before (A wraps to Z)
+            LDA     hs_name,X
+            CMP     #'B'
+            BCC     @dz
+            CMP     #'Z'+1
+            BCS     @dz
+            DEC     A
+            BRA     @set
 @dz:
-        LDA     #'Z'
+            LDA     #'Z'
 @set:
-        STA     hs_name,X
-        BRA     @c
+            STA     hs_name,X
+            BRA     @c
 
 ; ent_x - X = the place of initial ent_pos in hs_name
 ent_x:
-        LDA     ent_ofs
-        CLC
-        ADC     ent_pos
-        TAX
-        RTS
+            LDA     ent_ofs
+            CLC
+            ADC     ent_pos
+            TAX
+            RTS
 
 ent_click:
-        LDA     #SFX_CLICK
-        JMP     sfx_play
+            LDA     #SFX_CLICK
+            JMP     sfx_play
 
-t_name:         .BYTE   "S K Y W A T C H",0
-s_newhi:        .BYTE   "NEW HIGH SCORE!  TYPE YOUR INITIALS, THEN ENTER",0
-s_enthelp:      .BYTE   "JOYSTICK: UP / DOWN PICKS A LETTER, FIRE MOVES ON",0
+t_name:
+            .BYTE   "S K Y W A T C H",0
+s_newhi:
+            .BYTE   "NEW HIGH SCORE!  TYPE YOUR INITIALS, THEN ENTER",0
+s_enthelp:
+            .BYTE   "JOYSTICK: UP / DOWN PICKS A LETTER, FIRE MOVES ON",0

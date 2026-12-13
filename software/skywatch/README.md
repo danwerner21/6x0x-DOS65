@@ -98,7 +98,7 @@ early. The gun cannot fire until the reload is finished.
 ## Building
 
 `make` assembles `SKYWATCH.COM` with ca65 and ld65, and copies it to the
-disk image. The art is generated into `data.inc`, which is committed, so
+disk image and to `bin/6502PC`. `make pretty` reformats the source with pretty6502. The art is generated into `data.inc`, which is committed, so
 Python is only needed after the art or the tools change (`make data`):
 
 - `tools/shapes.py` turns `art/craft.txt` into `art/sprites.txt`: the

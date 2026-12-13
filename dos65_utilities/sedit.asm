@@ -36,7 +36,7 @@ CURRENTLEN      = $12           ;
 MODE            = $14           ; 0= OVERWRITE MODE, 1= INSERT MODE
 
 ;MACROS
-        .macro SAVE_EDITSTATE
+        .MACRO  SAVE_EDITSTATE
         LDA     CSRPOSX
         PHA
         LDA     CSRPOSY
@@ -45,9 +45,9 @@ MODE            = $14           ; 0= OVERWRITE MODE, 1= INSERT MODE
         PHA
         LDA     EDTPOS+1
         PHA
-        .endmacro
+        .ENDMACRO
 
-        .macro RESTORE_EDITSTATE
+        .MACRO  RESTORE_EDITSTATE
         PLA
         STA     EDTPOS+1
         PLA
@@ -56,22 +56,22 @@ MODE            = $14           ; 0= OVERWRITE MODE, 1= INSERT MODE
         STA     CSRPOSY
         PLA
         STA     CSRPOSX
-        .endmacro
+        .ENDMACRO
 
-        .macro INC_EDTPOS
+        .MACRO  INC_EDTPOS
         INC     EDTPOS
         BNE     :+
         INC     EDTPOS+1
 :
-        .endmacro
+        .ENDMACRO
 
-        .macro DEC_EDTPOS
+        .MACRO  DEC_EDTPOS
         LDA     EDTPOS
         BNE     :+
         DEC     EDTPOS+1
 :
         DEC     EDTPOS
-        .endmacro
+        .ENDMACRO
 
 ;MAIN PROGRAM
         .SEGMENT "TEA"

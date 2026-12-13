@@ -164,10 +164,10 @@ vid_init:
         BRA     @fr
 @fd:
 ; patterns -> VRAM $4000: 32 to a 4K page
-        .IF NPATTERNS > 32
-PAT_FIRST = 32
+        .IF     NPATTERNS > 32
+PAT_FIRST           = 32
         .ELSE
-PAT_FIRST = NPATTERNS
+PAT_FIRST           = NPATTERNS
         .ENDIF
         SETW16  strp, pattern_data
         LDY     #PG_PAT
@@ -175,12 +175,12 @@ PAT_FIRST = NPATTERNS
         SETW16  ptr, WIN
         SETW16  cnt, PAT_FIRST*128
         JSR     memcpy
-        .IF NPATTERNS > 32
-        LDY     #PG_PAT+1       ; (memcpy left strp at pattern 32)
-        JSR     map_a
-        SETW16  ptr, WIN
-        SETW16  cnt, (NPATTERNS-32)*128
-        JSR     memcpy
+        .IF     NPATTERNS > 32
+            LDY     #PG_PAT+1       ; (memcpy left strp at pattern 32)
+            JSR     map_a
+            SETW16  ptr, WIN
+            SETW16  cnt, (NPATTERNS-32)*128
+            JSR     memcpy
         .ENDIF
 ; modes
         JSR     regs
@@ -306,7 +306,8 @@ cell_byte:
         TAY
         RTS
 
-bitmask:        .BYTE   $01, $02, $04, $08, $10, $20, $40, $80
+bitmask:
+        .BYTE   $01, $02, $04, $08, $10, $20, $40, $80
 
 ;----------------------------------------------------------------
 ; add_cell - a dot at step dot_x (16 bits, 0-319), dot_y (0-159) in color A
@@ -322,13 +323,13 @@ add_cell:
         LDX     n_new
         CPX     #MAXCELLS
         BCS     @r
-        LDA     dot_x+1            ; tile column: dot_x / 4
+        LDA     dot_x+1         ; tile column: dot_x / 4
         LSR     A
         LDA     dot_x
         ROR     A
         LSR     A
         STA     ac_t
-        LDA     dot_y              ; tile row: dot_y / 8
+        LDA     dot_y           ; tile row: dot_y / 8
         LSR     A
         LSR     A
         LSR     A
@@ -349,7 +350,7 @@ add_cell:
         LDA     ov_map,Y
         AND     ac_t
         BNE     @r
-        LDA     dot_y              ; the dot's glyph: G_DOT + 4 (dot_y & 7) + (dot_x & 3)
+        LDA     dot_y           ; the dot's glyph: G_DOT + 4 (dot_y & 7) + (dot_x & 3)
         AND     #7
         ASL     A
         ASL     A
@@ -994,7 +995,8 @@ hud_readouts:
 @r:
         RTS
 
-mode_col:       .BYTE   TC_DIGIT, TC_INFO, TC_MSG
+mode_col:
+        .BYTE   TC_DIGIT, TC_INFO, TC_MSG
 
 ; gauge - g_val of g_max (g_val <= g_max) as a gauge at col X, row Y:
 ; green, yellow under half, red under a quarter
@@ -1173,28 +1175,43 @@ restore_all:
 
 row80_lo:
         .REPEAT 24, I
-        .BYTE   <(I*80)
-        .ENDREP
+            .BYTE   <(I*80)
+            .ENDREP
 row80_hi:
-        .REPEAT 24, I
-        .BYTE   >(I*80)
-        .ENDREP
+            .REPEAT 24, I
+                .BYTE   >(I*80)
+                .ENDREP
 
 ;----------------------------------------------------------------
 ; Strings
 ;----------------------------------------------------------------
-s_score:        .BYTE   "SCORE",0
-s_high:         .BYTE   "HIGH",0
-s_ships:        .BYTE   "SHIPS",0
-s_shields:      .BYTE   "SHIELDS",0
-s_hull:         .BYTE   "HULL",0
-s_energy:       .BYTE   "ENERGY",0
-s_torps:        .BYTE   "TORPS",0
-s_speed:        .BYTE   "SPEED",0
-s_heading:      .BYTE   "HEADING",0
-s_raiders:      .BYTE   "RAIDERS",0
-s_time:         .BYTE   "TIME",0
-s_sect:         .BYTE   "SECTOR",0
-s_help:         .BYTE   "ARROWS TURN/SPEED  SPACE BEAM  T TORPEDO  E POWER  M MAP  J JUMP  P PAUSE",0
-s_power:        .BYTE   "POWER",0
-s_modes:        .BYTE   "BALANCE",0, "SHIELDS",0, "WEAPONS",0      ; 8 apart
+s_score:
+                .BYTE   "SCORE",0
+s_high:
+                .BYTE   "HIGH",0
+s_ships:
+                .BYTE   "SHIPS",0
+s_shields:
+                .BYTE   "SHIELDS",0
+s_hull:
+                .BYTE   "HULL",0
+s_energy:
+                .BYTE   "ENERGY",0
+s_torps:
+                .BYTE   "TORPS",0
+s_speed:
+                .BYTE   "SPEED",0
+s_heading:
+                .BYTE   "HEADING",0
+s_raiders:
+                .BYTE   "RAIDERS",0
+s_time:
+                .BYTE   "TIME",0
+s_sect:
+                .BYTE   "SECTOR",0
+s_help:
+                .BYTE   "ARROWS TURN/SPEED  SPACE BEAM  T TORPEDO  E POWER  M MAP  J JUMP  P PAUSE",0
+s_power:
+                .BYTE   "POWER",0
+s_modes:
+                .BYTE   "BALANCE",0, "SHIELDS",0, "WEAPONS",0; 8 apart

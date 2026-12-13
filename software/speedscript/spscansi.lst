@@ -1861,9 +1861,9 @@ Current file: spsc.asm
 001351  1  F0 03                BEQ     :+
 001353  1  4C BC 13             JMP     sysmsg
 001356  1               :
-001356  1               .ifdef ANSI
+001356  1                       .IFDEF  ANSI
 001356  1  20 E4 16             JSR     a_screxit       ; reset terminal, clear screen
-001359  1               .else
+001359  1                       .ELSE
 001359  1                       LDA     #FC_COLOR
 001359  1                       STA     farfunct
 001359  1                       LDX     #SCNCOLOR
@@ -1874,11 +1874,11 @@ Current file: spsc.asm
 001359  1                       JSR     DO_FARCALL
 001359  1                       LDA     #1
 001359  1                       STA     SHOWCRSR        ; TURN ON CURSOR
-001359  1               .endif
+001359  1                       .ENDIF
 001359  1  4C 00 01             JMP     $0100
 00135C  1               
 00135C  1               
-00135C  1               .ifdef ANSI
+00135C  1                       .IFDEF  ANSI
 00135C  1                       .INCLUDE "screen_ansi.asm"
 00135C  2               ;__screen_ansi.asm______________________________________________________________
 00135C  2               ;
@@ -3070,9 +3070,9 @@ Current file: spsc.asm
 001ABE  2  31 48 1B 5B  
 001AC2  2  4A 00        
 001AC4  2               
-001AC4  1               .else
+001AC4  1                       .ELSE
 001AC4  1                       .INCLUDE "screen.asm"
-001AC4  1               .endif
+001AC4  1                       .ENDIF
 001AC4  1                       .INCLUDE "io.asm"
 001AC4  2               ;
 001AC4  2               ;
@@ -3154,7 +3154,7 @@ Current file: spsc.asm
 001B3B  2  4C 46 1B             JMP     @skipbyte
 001B3E  2               :
 001B3E  2  C9 0D                CMP     #13
-001B40  2  D0 02                bne     :+
+001B40  2  D0 02                BNE     :+
 001B42  2  A9 1F                LDA     #retchar
 001B44  2               :
 001B44  2  91 FB                STA     (tex),Y         ; store in text memory
@@ -3525,7 +3525,7 @@ Current file: spsc.asm
 001D65  2               @sfnret:
 001D65  2  60                   RTS
 001D66  2               
-001D66  2               .ifndef ANSI    ; ANSI build: catalog is in screen_ansi.asm
+001D66  2                       .IFNDEF ANSI  ; ANSI build: catalog is in screen_ansi.asm
 001D66  2               ;--------------------------------------------------------------
 001D66  2               ; catalog: Display disk directory in 5-column layout.
 001D66  2               ; Uses direct video writes so text memory is untouched.
@@ -3752,7 +3752,7 @@ Current file: spsc.asm
 001D66  2                       .ASCIIZ "No files found"
 001D66  2               @donemsg:
 001D66  2                       .ASCIIZ "Press any key to return"
-001D66  2               .endif
+001D66  2                       .ENDIF
 001D66  2               
 001D66  2               ;--------------------------------------------------------------
 001D66  2               ; print: Print formatted document to list device (printer).
@@ -4105,13 +4105,13 @@ Current file: spsc.asm
 00244F  1                       .ORG    *+1
 002450  1               fcb:
 002450  1                       .ORG    *+33
-002471  1               .ifdef ANSI
+002471  1                       .IFDEF  ANSI
 002471  1               ; serial/ANSI screen state (see screen_ansi.asm)
-002471  1               a_trow:                         ; terminal cursor row ($FF = unknown)
+002471  1               a_trow: ; terminal cursor row ($FF = unknown)
 002471  1                       .ORG    *+1
-002472  1               a_tcol:                         ; terminal cursor column
+002472  1               a_tcol: ; terminal cursor column
 002472  1                       .ORG    *+1
-002473  1               a_attr:                         ; 0=normal, 1=command line, $FF=unknown
+002473  1               a_attr: ; 0=normal, 1=command line, $FF=unknown
 002473  1                       .ORG    *+1
 002474  1               a_cmdsel:                       ; command line colour: 0=normal, 1=insert
 002474  1                       .ORG    *+1
@@ -4145,18 +4145,18 @@ Current file: spsc.asm
 002482  1                       .ORG    *+2
 002484  1               a_ring:
 002484  1                       .ORG    *+RINGMASK+1
-0024A4  1               a_oslo:                         ; row start addresses, last refresh
+0024A4  1               a_oslo: ; row start addresses, last refresh
 0024A4  1                       .ORG    *+NROWS
 0024BA  1               a_oshi:
 0024BA  1                       .ORG    *+NROWS
-0024D0  1               a_nslo:                         ; row start addresses, this refresh
+0024D0  1               a_nslo: ; row start addresses, this refresh
 0024D0  1                       .ORG    *+NROWS
 0024E6  1               a_nshi:
 0024E6  1                       .ORG    *+NROWS
-0024FC  1               a_nlen:                         ; row lengths, this refresh
+0024FC  1               a_nlen: ; row lengths, this refresh
 0024FC  1                       .ORG    *+NROWS
 002512  1               a_shadow:                       ; copy of screen rows 1-22 on the terminal
 002512  1                       .ORG    *+NROWS*80
-002BF2  1               .endif
+002BF2  1                       .ENDIF
 002BF2  1               END:
 002BF2  1               

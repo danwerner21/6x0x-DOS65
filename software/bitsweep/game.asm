@@ -115,7 +115,8 @@ lose_life:
         STA     hud_dirty
         RTS
 
-die_pats:       .BYTE   SP_DIE1, SP_DIE2, SP_DIE3, SP_DIE4
+die_pats:
+        .BYTE   SP_DIE1, SP_DIE2, SP_DIE3, SP_DIE4
 
 game_over:
         JSR     snd_stop
@@ -295,11 +296,16 @@ reset_actors:
         JMP     actors_look
 
 ;                 virus 0   1      2       3      robot
-st_xlo:   .BYTE   <BAY_X, <136,  <BAY_X, <176,  <ROBOT_X
-st_xhi:   .BYTE   >BAY_X, >136,  >BAY_X, >176,  >ROBOT_X
-st_y:     .BYTE   DOOR_Y, BAY_Y, BAY_Y,  BAY_Y, ROBOT_Y
-st_dir:   .BYTE   DIR_LEFT, DIR_UP, DIR_DOWN, DIR_UP, DIR_LEFT
-st_state: .BYTE   VS_ACTIVE, VS_BAY, VS_BAY, VS_BAY
+st_xlo:
+        .BYTE   <BAY_X, <136,  <BAY_X, <176,  <ROBOT_X
+st_xhi:
+        .BYTE   >BAY_X, >136,  >BAY_X, >176,  >ROBOT_X
+st_y:
+        .BYTE   DOOR_Y, BAY_Y, BAY_Y,  BAY_Y, ROBOT_Y
+st_dir:
+        .BYTE   DIR_LEFT, DIR_UP, DIR_DOWN, DIR_UP, DIR_LEFT
+st_state:
+        .BYTE   VS_ACTIVE, VS_BAY, VS_BAY, VS_BAY
 
 ; load_mode - mode_left / mode_inf from the schedule entry mode_idx
 load_mode:
@@ -319,23 +325,35 @@ load_mode:
         RTS
 
 ; scatter / chase seconds, alternating, scatter first; 0 = for ever
-mode_tab1:      .BYTE   6, 18, 6, 18, 4, 24, 4, 0
-mode_tab2:      .BYTE   5, 20, 5, 20, 3, 30, 1, 0
+mode_tab1:
+        .BYTE   6, 18, 6, 18, 4, 24, 4, 0
+mode_tab2:
+        .BYTE   5, 20, 5, 20, 3, 30, 1, 0
 
 ;----------------------------------------------------------------
 ; Level tables (index lvl 0-7; later levels repeat the last)
 ;----------------------------------------------------------------
-lv_rspd:        .BYTE   64, 70, 70, 72, 76, 76, 78, 80
-lv_rspd_fr:     .BYTE   72, 76, 76, 78, 80, 80, 82, 82
-lv_vspd:        .BYTE   58, 64, 66, 68, 72, 74, 76, 78
-lv_vspd_fr:     .BYTE   36, 40, 40, 42, 44, 44, 46, 46
-lv_vspd_tun:    .BYTE   30, 32, 32, 34, 36, 36, 38, 40
-lv_fright:      .BYTE   6,  5,  4,  4,  3,  2,  2,  1
-lv_rel1:        .BYTE   15, 10, 8,  5,  5,  4,  4,  3
-lv_rel2:        .BYTE   60, 45, 35, 25, 25, 20, 20, 15
-lv_rel3:        .BYTE   105,80, 60, 45, 45, 35, 35, 25
+lv_rspd:
+        .BYTE   64, 70, 70, 72, 76, 76, 78, 80
+lv_rspd_fr:
+        .BYTE   72, 76, 76, 78, 80, 80, 82, 82
+lv_vspd:
+        .BYTE   58, 64, 66, 68, 72, 74, 76, 78
+lv_vspd_fr:
+        .BYTE   36, 40, 40, 42, 44, 44, 46, 46
+lv_vspd_tun:
+        .BYTE   30, 32, 32, 34, 36, 36, 38, 40
+lv_fright:
+        .BYTE   6,  5,  4,  4,  3,  2,  2,  1
+lv_rel1:
+        .BYTE   15, 10, 8,  5,  5,  4,  4,  3
+lv_rel2:
+        .BYTE   60, 45, 35, 25, 25, 20, 20, 15
+lv_rel3:
+        .BYTE   105,80, 60, 45, 45, 35, 35, 25
 ; bonus item: 0 resistor, 1 diode, 2 chip, 3 memory stick, 4 gold CPU
-lv_item:        .BYTE   0,  1,  2,  2,  3,  3,  4,  4
+lv_item:
+        .BYTE   0,  1,  2,  2,  3,  3,  4,  4
 
 ;----------------------------------------------------------------
 ; game_timers - once per playing frame
@@ -656,7 +674,7 @@ keys_code:
         .BYTE   $F6, $F8, $F7, $F9
         .BYTE   'W', 'A', 'S', 'D', 'w', 'a', 's', 'd'
         .BYTE   ' ', $0D, 'P', 'p', $1B
-KEYS_N = * - keys_code
+KEYS_N          = * - keys_code
 keys_act:
         .BYTE   DIR_UP, DIR_LEFT, DIR_DOWN, DIR_RIGHT
         .BYTE   DIR_UP, DIR_LEFT, DIR_DOWN, DIR_RIGHT
@@ -776,8 +794,13 @@ pace_wait:
 ;----------------------------------------------------------------
 ; Strings
 ;----------------------------------------------------------------
-s_press:        .BYTE   "PRESS SPACE OR FIRE TO START",0
-s_help:         .BYTE   "ARROWS, WASD OR JOYSTICK TO STEER     P PAUSE     ESC QUIT",0
-s_ready:        .BYTE   "READY!",0
-s_over:         .BYTE   "GAME  OVER",0
-s_paused:       .BYTE   "PAUSED - PRESS P TO GO ON",0
+s_press:
+        .BYTE   "PRESS SPACE OR FIRE TO START",0
+s_help:
+        .BYTE   "ARROWS, WASD OR JOYSTICK TO STEER     P PAUSE     ESC QUIT",0
+s_ready:
+        .BYTE   "READY!",0
+s_over:
+        .BYTE   "GAME  OVER",0
+s_paused:
+        .BYTE   "PAUSED - PRESS P TO GO ON",0

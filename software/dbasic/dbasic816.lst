@@ -4674,15 +4674,15 @@ Current file: dbasic.asm
 001803  3               
 001803  2                       .INCLUDE "ay38910.asm"
 001803  3               
-001803  3                       .IFNDEF  DUODYNE
+001803  3                       .IFNDEF DUODYNE
 001803  3               .pc02
 001803  3               
 001803  3               PPI_BASE        = $E230
 001803  3               
-001803  3               ppiPortA        = PPI_BASE+0         ; Register
-001803  3               ppiPortB        = PPI_BASE+1         ; Register
-001803  3               ppiPortC        = PPI_BASE+2         ; Register
-001803  3               ppiControl      = PPI_BASE+3         ; Register
+001803  3               ppiPortA        = PPI_BASE+0    ; Register
+001803  3               ppiPortB        = PPI_BASE+1    ; Register
+001803  3               ppiPortC        = PPI_BASE+2    ; Register
+001803  3               ppiControl      = PPI_BASE+3    ; Register
 001803  3               
 001803  3               ;___SOUND__________________________________________________
 001803  3               ;
@@ -4888,7 +4888,7 @@ Current file: dbasic.asm
 001803  3                       RTS
 001803  3               
 001803  3               psgrd:
-001803  3                       STA     ppiPortB      ; select register
+001803  3                       STA     ppiPortB        ; select register
 001803  3                       LDA     #%00011100      ; latch address
 001803  3                       STA     ppiPortC
 001803  3                       STA     ppiPortC
@@ -4905,7 +4905,7 @@ Current file: dbasic.asm
 001803  3                       STA     ppiPortC
 001803  3                       STA     ppiPortC
 001803  3               
-001803  3                       LDA     ppiPortB      ; get data
+001803  3                       LDA     ppiPortB        ; get data
 001803  3                       TAY
 001803  3                       LDA     #%10000000
 001803  3                       STA     ppiControl
@@ -4915,7 +4915,7 @@ Current file: dbasic.asm
 001803  3               
 001803  3               
 001803  3               psgwr:
-001803  3                       STA     ppiPortB      ; select register
+001803  3                       STA     ppiPortB        ; select register
 001803  3                       LDA     #%00011100      ; latch address
 001803  3                       STA     ppiPortC
 001803  3                       STA     ppiPortC
@@ -4926,9 +4926,9 @@ Current file: dbasic.asm
 001803  3                       STA     ppiPortC
 001803  3                       STA     ppiPortC
 001803  3                       TYA
-001803  3                       STA     ppiPortB      ; store data
-001803  3                       STA     ppiPortB      ; store data
-001803  3                       STA     ppiPortB      ; store data
+001803  3                       STA     ppiPortB        ; store data
+001803  3                       STA     ppiPortB        ; store data
+001803  3                       STA     ppiPortB        ; store data
 001803  3               
 001803  3                       LDA     #%00010100      ; latch data
 001803  3                       STA     ppiPortC
@@ -5131,7 +5131,7 @@ Current file: dbasic.asm
 0018BC  1  8D 7B 11             STA     PEMVEC
 0018BF  1  AD 05 01             LDA     $0105
 0018C2  1  8D 7C 11             STA     PEMVEC+1
-0018C5  1                       .IFNDEF  DUODYNE
+0018C5  1                       .IFNDEF DUODYNE
 0018C5  1                       JSR     psginit
 0018C5  1                       JSR     clrpsg
 0018C5  1                       .ENDIF

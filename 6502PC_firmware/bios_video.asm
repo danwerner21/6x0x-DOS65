@@ -228,7 +228,7 @@ SETXY:
 
 
 WRVIDTMP:
-        .BYTE    $00
+        .BYTE   $00
 
 ;__WRVID_________________________________________________________________________________________________________________________
 ;
@@ -236,7 +236,7 @@ WRVIDTMP:
 ;________________________________________________________________________________________________________________________________
 ;
 WRVID:
-        STA    WRVIDTMP
+        STA     WRVIDTMP
         PHA
         TXA
         PHA
@@ -440,17 +440,17 @@ UNPAINTCURSOR:
 ;________________________________________________________________________________________________________________________________
 ;
 SCROLLUP:
-        LDA     #$B0                    ; SCREEN MEMORY STARTS AT $B000
-        STA     TEMPWORD+1              ;
-        STA     TEMPWORD1+1             ;
-        LDA     #$B8                    ; COLOR MEMORT STARTS AT $B800
-        STA     TEMPWORD2+1             ;
-        STA     TEMPWORD3+1             ;
-        LDA     #$00                    ;
-        STA     TEMPWORD                ;
-        STA     TEMPWORD2               ;
+        LDA     #$B0            ; SCREEN MEMORY STARTS AT $B000
+        STA     TEMPWORD+1      ;
+        STA     TEMPWORD1+1     ;
+        LDA     #$B8            ; COLOR MEMORT STARTS AT $B800
+        STA     TEMPWORD2+1     ;
+        STA     TEMPWORD3+1     ;
+        LDA     #$00            ;
+        STA     TEMPWORD        ;
+        STA     TEMPWORD2       ;
 
-        LDA     VIDEOMODE               ; 1=80 COL, 0=40 COL
+        LDA     VIDEOMODE       ; 1=80 COL, 0=40 COL
         CMP     #01
         BNE     :+
         LDA     #80
@@ -464,13 +464,13 @@ SCROLLUP:
 
 
 SCROLLUP_G:
-        LDY     #$00                    ; INDEX ALWAYS =0
+        LDY     #$00            ; INDEX ALWAYS =0
 ; SCROLL UP 40/80 CHARACTERS AND COLOR
 SCROLLUP_G1:
-        LDA     (TEMPWORD1),Y           ; READ FROM SCREEN+X
-        STA     (TEMPWORD),Y            ; WRITE TO SCREEN
-        LDA     (TEMPWORD3),Y           ; READ FROM COLOR+X
-        STA     (TEMPWORD2),Y           ; WRITE TO COLOR
+        LDA     (TEMPWORD1),Y   ; READ FROM SCREEN+X
+        STA     (TEMPWORD),Y    ; WRITE TO SCREEN
+        LDA     (TEMPWORD3),Y   ; READ FROM COLOR+X
+        STA     (TEMPWORD2),Y   ; WRITE TO COLOR
 
         INC     TEMPWORD2
         BNE     :+

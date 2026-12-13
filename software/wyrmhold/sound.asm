@@ -658,10 +658,10 @@ joy_keys:
 ; Effects.  Each sfx_NAME starts its script; the ones a monster
 ; causes play on its side.  (Lengths are frames.)
 ;----------------------------------------------------------------
-        .MACRO  SFX_T frames, vol, period       ; a tone
+        .MACRO  SFX_T frames, vol, period; a tone
         .BYTE   frames, vol, <(period), >(period)
         .ENDMACRO
-        .MACRO  SFX_N frames, vol, noise        ; noise
+        .MACRO  SFX_N frames, vol, noise; noise
         .BYTE   frames, $80|(vol), noise, 0
         .ENDMACRO
 
@@ -783,7 +783,7 @@ sx_wake:                        ; dry rattle
 sx_blocked:                     ; low buzz
         SFX_N   9, 10, 20
         .BYTE   0
-sx_hit:                         ; quick high zap
+sx_hit: ; quick high zap
         SFX_T   6, 12, $00C0
         SFX_T   6, 10, $0140
         .BYTE   0
@@ -880,7 +880,7 @@ mus_copy:
 ; mus_sbuf and play it - after the jingle, if one is playing.
 ;                                           trashes A,X,Y, ptr, dstp
 ;----------------------------------------------------------------
-        .assert <VRAM_MC2 = 0, error, "mus_region: VRAM_MC2 page-aligned"
+        .ASSERT <VRAM_MC2 = 0, error, "mus_region: VRAM_MC2 page-aligned"
 mus_region:
         LDA     mus_lock        ; the victory screen keeps its own music
         BNE     @same
@@ -972,74 +972,74 @@ mus_want:
         LDA     #MU_BOSS
         RTS
 
-        .assert LOC_WORLD = 0 && LOC_TOWN = 1 && LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4 && LOC_BARROW = 5, error, "loc_song order"
+        .ASSERT LOC_WORLD = 0 && LOC_TOWN = 1 && LOC_DUNG = 2 && LOC_CASTLE = 3 && LOC_SHRINE = 4 && LOC_BARROW = 5, error, "loc_song order"
 loc_song:
         .BYTE   MU_OVERWORLD, MU_TOWN, MU_DUNGEON, MU_CASTLE, MU_SHRINE, MU_DUNGEON
 mus_pg:
         .REPEAT MUS_SONGS, i
-        .BYTE   .IDENT(.SPRINTF("MUS_%d_PG", i))
-        .ENDREPEAT
+            .BYTE   .IDENT(.SPRINTF("MUS_%d_PG", i))
+            .ENDREPEAT
 mus_off_lo:
-        .REPEAT MUS_SONGS, i
-        .BYTE   <.IDENT(.SPRINTF("MUS_%d_OFF", i))
-        .ENDREPEAT
+            .REPEAT MUS_SONGS, i
+                .BYTE   <.IDENT(.SPRINTF("MUS_%d_OFF", i))
+                .ENDREPEAT
 mus_off_hi:
-        .REPEAT MUS_SONGS, i
-        .BYTE   >.IDENT(.SPRINTF("MUS_%d_OFF", i))
-        .ENDREPEAT
+                .REPEAT MUS_SONGS, i
+                    .BYTE   >.IDENT(.SPRINTF("MUS_%d_OFF", i))
+                    .ENDREPEAT
 mus_len_lo:
-        .REPEAT MUS_SONGS, i
-        .BYTE   <.IDENT(.SPRINTF("MUS_%d_LEN", i))
-        .ENDREPEAT
+                    .REPEAT MUS_SONGS, i
+                        .BYTE   <.IDENT(.SPRINTF("MUS_%d_LEN", i))
+                        .ENDREPEAT
 mus_len_hi:
-        .REPEAT MUS_SONGS, i
-        .BYTE   >.IDENT(.SPRINTF("MUS_%d_LEN", i))
-        .ENDREPEAT
+                        .REPEAT MUS_SONGS, i
+                            .BYTE   >.IDENT(.SPRINTF("MUS_%d_LEN", i))
+                            .ENDREPEAT
 
 ;----------------------------------------------------------------
 ; Jingles: each stops the song, plays once, then the song starts
 ; again.  jg_win / jg_death end the game: nothing follows them.
 ;----------------------------------------------------------------
 jg_quest:
-        LDA     #<(mus_jbuf+JG_QUEST)
-        LDY     #>(mus_jbuf+JG_QUEST)
-        BRA     jg_play
+                            LDA     #<(mus_jbuf+JG_QUEST)
+                            LDY     #>(mus_jbuf+JG_QUEST)
+                            BRA     jg_play
 jg_item:
-        LDA     #<(mus_jbuf+JG_ITEM)
-        LDY     #>(mus_jbuf+JG_ITEM)
-        BRA     jg_play
+                            LDA     #<(mus_jbuf+JG_ITEM)
+                            LDY     #>(mus_jbuf+JG_ITEM)
+                            BRA     jg_play
 jg_level:
-        LDA     #<(mus_jbuf+JG_LEVEL)
-        LDY     #>(mus_jbuf+JG_LEVEL)
-        BRA     jg_play
+                            LDA     #<(mus_jbuf+JG_LEVEL)
+                            LDY     #>(mus_jbuf+JG_LEVEL)
+                            BRA     jg_play
 jg_rest:
-        LDA     #<(mus_jbuf+JG_REST)
-        LDY     #>(mus_jbuf+JG_REST)
-        BRA     jg_play
+                            LDA     #<(mus_jbuf+JG_REST)
+                            LDY     #>(mus_jbuf+JG_REST)
+                            BRA     jg_play
 jg_win:
-        LDX     #$FF
-        STX     mus_cur
-        LDA     #<(mus_jbuf+JG_WIN)
-        LDY     #>(mus_jbuf+JG_WIN)
-        BRA     jg_play
+                            LDX     #$FF
+                            STX     mus_cur
+                            LDA     #<(mus_jbuf+JG_WIN)
+                            LDY     #>(mus_jbuf+JG_WIN)
+                            BRA     jg_play
 jg_death:
-        LDX     #$FF
-        STX     mus_cur
-        LDA     #<(mus_jbuf+JG_DEATH)
-        LDY     #>(mus_jbuf+JG_DEATH)
+                            LDX     #$FF
+                            STX     mus_cur
+                            LDA     #<(mus_jbuf+JG_DEATH)
+                            LDY     #>(mus_jbuf+JG_DEATH)
 jg_play:
-        LDX     #1
-        STX     mu_jing
-        JMP     mu_play
+                            LDX     #1
+                            STX     mu_jing
+                            JMP     mu_play
 
 ;----------------------------------------------------------------
 ; music_start - the title theme.
 ;----------------------------------------------------------------
 music_start:
-        STZ     mu_jing
-        LDA     #<song_title
-        LDY     #>song_title
-        JMP     mu_play
+                            STZ     mu_jing
+                            LDA     #<song_title
+                            LDY     #>song_title
+                            JMP     mu_play
 
 ;----------------------------------------------------------------
 ; Note periods for the 2 MHz PSG clock, C2-B6 (notes 1-60):
@@ -1047,80 +1047,80 @@ music_start:
 ; tools/validate.py recomputes them from PSG_CLOCK.
 ;----------------------------------------------------------------
 note_lo:
-        .BYTE   <1911, <1804, <1703, <1607, <1517, <1432, <1351, <1276, <1204, <1136, <1073, <1012   ; C2-B2
-        .BYTE   <956, <902, <851, <804, <758, <716, <676, <638, <602, <568, <536, <506   ; C3-B3
-        .BYTE   <478, <451, <426, <402, <379, <358, <338, <319, <301, <284, <268, <253   ; C4-B4
-        .BYTE   <239, <225, <213, <201, <190, <179, <169, <159, <150, <142, <134, <127   ; C5-B5
-        .BYTE   <119, <113, <106, <100, <95, <89, <84, <80, <75, <71, <67, <63   ; C6-B6
+                            .BYTE   <1911, <1804, <1703, <1607, <1517, <1432, <1351, <1276, <1204, <1136, <1073, <1012; C2-B2
+                            .BYTE   <956, <902, <851, <804, <758, <716, <676, <638, <602, <568, <536, <506; C3-B3
+                            .BYTE   <478, <451, <426, <402, <379, <358, <338, <319, <301, <284, <268, <253; C4-B4
+                            .BYTE   <239, <225, <213, <201, <190, <179, <169, <159, <150, <142, <134, <127; C5-B5
+                            .BYTE   <119, <113, <106, <100, <95, <89, <84, <80, <75, <71, <67, <63; C6-B6
 note_hi:
-        .BYTE   >1911, >1804, >1703, >1607, >1517, >1432, >1351, >1276, >1204, >1136, >1073, >1012
-        .BYTE   >956, >902, >851, >804, >758, >716, >676, >638, >602, >568, >536, >506
-        .BYTE   >478, >451, >426, >402, >379, >358, >338, >319, >301, >284, >268, >253
-        .BYTE   >239, >225, >213, >201, >190, >179, >169, >159, >150, >142, >134, >127
-        .BYTE   >119, >113, >106, >100, >95, >89, >84, >80, >75, >71, >67, >63
-C2              = 1
-Cs2             = 2
-D2              = 3
-Ds2             = 4
-E2              = 5
-F2              = 6
-Fs2             = 7
-G2              = 8
-Gs2             = 9
-A2              = 10
-As2             = 11
-B2              = 12
-C3              = 13
-Cs3             = 14
-D3              = 15
-Ds3             = 16
-E3              = 17
-F3              = 18
-Fs3             = 19
-G3              = 20
-Gs3             = 21
-A3              = 22
-As3             = 23
-B3              = 24
-C4              = 25
-Cs4             = 26
-D4              = 27
-Ds4             = 28
-E4              = 29
-F4              = 30
-Fs4             = 31
-G4              = 32
-Gs4             = 33
-A4              = 34
-As4             = 35
-B4              = 36
-C5              = 37
-Cs5             = 38
-D5              = 39
-Ds5             = 40
-E5              = 41
-F5              = 42
-Fs5             = 43
-G5              = 44
-Gs5             = 45
-A5              = 46
-As5             = 47
-B5              = 48
-C6              = 49
-Cs6             = 50
-D6              = 51
-Ds6             = 52
-E6              = 53
-F6              = 54
-Fs6             = 55
-G6              = 56
-Gs6             = 57
-A6              = 58
-As6             = 59
-B6              = 60
+                            .BYTE   >1911, >1804, >1703, >1607, >1517, >1432, >1351, >1276, >1204, >1136, >1073, >1012
+                            .BYTE   >956, >902, >851, >804, >758, >716, >676, >638, >602, >568, >536, >506
+                            .BYTE   >478, >451, >426, >402, >379, >358, >338, >319, >301, >284, >268, >253
+                            .BYTE   >239, >225, >213, >201, >190, >179, >169, >159, >150, >142, >134, >127
+                            .BYTE   >119, >113, >106, >100, >95, >89, >84, >80, >75, >71, >67, >63
+C2                                  = 1
+Cs2                                 = 2
+D2                                  = 3
+Ds2                                 = 4
+E2                                  = 5
+F2                                  = 6
+Fs2                                 = 7
+G2                                  = 8
+Gs2                                 = 9
+A2                                  = 10
+As2                                 = 11
+B2                                  = 12
+C3                                  = 13
+Cs3                                 = 14
+D3                                  = 15
+Ds3                                 = 16
+E3                                  = 17
+F3                                  = 18
+Fs3                                 = 19
+G3                                  = 20
+Gs3                                 = 21
+A3                                  = 22
+As3                                 = 23
+B3                                  = 24
+C4                                  = 25
+Cs4                                 = 26
+D4                                  = 27
+Ds4                                 = 28
+E4                                  = 29
+F4                                  = 30
+Fs4                                 = 31
+G4                                  = 32
+Gs4                                 = 33
+A4                                  = 34
+As4                                 = 35
+B4                                  = 36
+C5                                  = 37
+Cs5                                 = 38
+D5                                  = 39
+Ds5                                 = 40
+E5                                  = 41
+F5                                  = 42
+Fs5                                 = 43
+G5                                  = 44
+Gs5                                 = 45
+A5                                  = 46
+As5                                 = 47
+B5                                  = 48
+C6                                  = 49
+Cs6                                 = 50
+D6                                  = 51
+Ds6                                 = 52
+E6                                  = 53
+F6                                  = 54
+Fs6                                 = 55
+G6                                  = 56
+Gs6                                 = 57
+A6                                  = 58
+As6                                 = 59
+B6                                  = 60
 
 ;----------------------------------------------------------------
 ; The title theme: song TITLE in art/music.txt, written out by
 ; tools/pack_assets.py (it plays before WYRMHOLD.GFX is loaded).
 ;----------------------------------------------------------------
-        .INCLUDE "title_song.inc"
+                            .INCLUDE "title_song.inc"

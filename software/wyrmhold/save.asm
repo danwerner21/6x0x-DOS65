@@ -22,9 +22,9 @@ PEM_MAKE        = 22
 SAVE_VERSION    = 1             ; bump when the state block changes
 SAVE_LEN        = did_move - px ; the state block: px .. attack_flags
 SV_HDR          = 10            ; magic (7), version, ow_sum (2)
-SV_SUM          = SV_HDR + SAVE_LEN     ; the check byte
-        .assert SV_SUM < 128, error, "the save must fit one record"
-        .assert OWW*OWH = 16*256, error, "world_sum sums 16 pages"
+SV_SUM          = SV_HDR + SAVE_LEN; the check byte
+        .ASSERT SV_SUM < 128, error, "the save must fit one record"
+        .ASSERT OWW*OWH = 16*256, error, "world_sum sums 16 pages"
 
 ;----------------------------------------------------------------
 ; world_sum - ow_sum = a rotating 16-bit sum of the decoded overworld.

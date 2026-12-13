@@ -182,20 +182,31 @@ cast_place:
         RTS
 
 ;                 virus 0   1     2     3     robot
-cast_xlo:       .BYTE   <(12*8), <(19*8), <(26*8), <(33*8), <(5*8)
-cast_xhi:       .BYTE   >(12*8), >(19*8), >(26*8), >(33*8), >(5*8)
+cast_xlo:
+        .BYTE   <(12*8), <(19*8), <(26*8), <(33*8), <(5*8)
+cast_xhi:
+        .BYTE   >(12*8), >(19*8), >(26*8), >(33*8), >(5*8)
 ; name, text color and column (centred under the sprite: col 2*cell+1-len/2)
 ;                 cast 0-3 = viruses, 4 = robot
-cast_col:       .BYTE   $06, $07, $08, $09, $0D
-cast_tx:        .BYTE   22, 35, 50, 64, 10
-cast_name_lo:   .BYTE   <s_n0, <s_n1, <s_n2, <s_n3, <s_n4
-cast_name_hi:   .BYTE   >s_n0, >s_n1, >s_n2, >s_n3, >s_n4
+cast_col:
+        .BYTE   $06, $07, $08, $09, $0D
+cast_tx:
+        .BYTE   22, 35, 50, 64, 10
+cast_name_lo:
+        .BYTE   <s_n0, <s_n1, <s_n2, <s_n3, <s_n4
+cast_name_hi:
+        .BYTE   >s_n0, >s_n1, >s_n2, >s_n3, >s_n4
 
-s_n0:           .BYTE   "HUNTER",0
-s_n1:           .BYTE   "AMBUSHER",0
-s_n2:           .BYTE   "PINCER",0
-s_n3:           .BYTE   "DRIFTER",0
-s_n4:           .BYTE   "YOU",0
+s_n0:
+        .BYTE   "HUNTER",0
+s_n1:
+        .BYTE   "AMBUSHER",0
+s_n2:
+        .BYTE   "PINCER",0
+s_n3:
+        .BYTE   "DRIFTER",0
+s_n4:
+        .BYTE   "YOU",0
 
 ;----------------------------------------------------------------
 ; title_wait - A frames of title idling (robot walks on the spot,
@@ -322,12 +333,12 @@ put_cell:
 
 row40_lo:
         .REPEAT MAZE_H, I
-        .BYTE   <(I*MAZE_W)
-        .ENDREP
+            .BYTE   <(I*MAZE_W)
+            .ENDREP
 row40_hi:
-        .REPEAT MAZE_H, I
-        .BYTE   >(I*MAZE_W)
-        .ENDREP
+            .REPEAT MAZE_H, I
+                .BYTE   >(I*MAZE_W)
+                .ENDREP
 
 ;----------------------------------------------------------------
 ; run_demo - the robot plays level 1 on its own until it is caught,
@@ -335,74 +346,74 @@ row40_hi:
 ; A = TW_START if the player pressed start, else TW_TIMEOUT.
 ;----------------------------------------------------------------
 run_demo:
-        JSR     snd_stop        ; the demo is silent
-        LDA     #1
-        STA     demo_mode
-        STZ     glow_on
-        LDA     #2
-        STA     pal_flash
-        STZ     lvl
-        STZ     board
-        LDA     lives
-        PHA
-        JSR     txt_on
-        LDY     #21
-        JSR     clear_row
-        JSR     vid_off
-        JSR     maze_reset
-        JSR     reset_actors
-        STZ     hide_all
-        STZ     hide_robot
-        LDA     #<s_demo
-        LDY     #>s_demo
-        LDX     #22
-        JSR     message
-        SETW16  demo_t, DEMO_FRAMES
+                JSR     snd_stop        ; the demo is silent
+                LDA     #1
+                STA     demo_mode
+                STZ     glow_on
+                LDA     #2
+                STA     pal_flash
+                STZ     lvl
+                STZ     board
+                LDA     lives
+                PHA
+                JSR     txt_on
+                LDY     #21
+                JSR     clear_row
+                JSR     vid_off
+                JSR     maze_reset
+                JSR     reset_actors
+                STZ     hide_all
+                STZ     hide_robot
+                LDA     #<s_demo
+                LDY     #>s_demo
+                LDX     #22
+                JSR     message
+                SETW16  demo_t, DEMO_FRAMES
 @loop:
-        JSR     read_input
-        LDA     k_start
-        BNE     @start
-        LDA     k_quit
-        BNE     @end
-        JSR     demo_steer
-        JSR     robot_update
-        JSR     bonus_check
-        JSR     targets_prep
-        JSR     viruses_update
-        JSR     check_hits
-        BNE     @lost
-        LDA     bits_left
-        ORA     bits_left+1
-        BEQ     @end
-        JSR     game_timers
-        JSR     frame_end
-        LDA     demo_t
-        BNE     @d
-        DEC     demo_t+1
+                JSR     read_input
+                LDA     k_start
+                BNE     @start
+                LDA     k_quit
+                BNE     @end
+                JSR     demo_steer
+                JSR     robot_update
+                JSR     bonus_check
+                JSR     targets_prep
+                JSR     viruses_update
+                JSR     check_hits
+                BNE     @lost
+                LDA     bits_left
+                ORA     bits_left+1
+                BEQ     @end
+                JSR     game_timers
+                JSR     frame_end
+                LDA     demo_t
+                BNE     @d
+                DEC     demo_t+1
 @d:
-        DEC     demo_t
-        LDA     demo_t
-        ORA     demo_t+1
-        BNE     @loop
-        BRA     @end
+                DEC     demo_t
+                LDA     demo_t
+                ORA     demo_t+1
+                BNE     @loop
+                BRA     @end
 @lost:
-        JSR     lose_life       ; the short-circuit, without the sound
+                JSR     lose_life       ; the short-circuit, without the sound
 @end:
-        LDA     #TW_TIMEOUT
-        BRA     @out
+                LDA     #TW_TIMEOUT
+                BRA     @out
 @start:
-        LDA     #TW_START
+                LDA     #TW_START
 @out:
-        STA     tmp3
-        PLA
-        STA     lives
-        STZ     demo_mode
-        STZ     hum_on
-        LDA     #1
-        STA     hud_dirty
-        JSR     clear_message
-        LDA     tmp3
-        RTS
+                STA     tmp3
+                PLA
+                STA     lives
+                STZ     demo_mode
+                STZ     hum_on
+                LDA     #1
+                STA     hud_dirty
+                JSR     clear_message
+                LDA     tmp3
+                RTS
 
 ;----------------------------------------------------------------
 ; demo_steer - at each cell the robot picks the open way (not back)
@@ -411,121 +422,122 @@ run_demo:
 ; there is no other way.
 ;----------------------------------------------------------------
 demo_steer:
-        LDX     #ACT_ROBOT
-        JSR     is_aligned
-        BEQ     @go
-        RTS
+                LDX     #ACT_ROBOT
+                JSR     is_aligned
+                BEQ     @go
+                RTS
 @go:
-        LDX     #NVIRUS-1
+                LDX     #NVIRUS-1
 @vc:
-        JSR     near_cell
-        LDA     cx
-        STA     dvx,X
-        LDA     cy
-        STA     dvy,X
-        DEX
-        BPL     @vc
-        LDX     #ACT_ROBOT
-        JSR     act_cell
-        LDA     #$80
-        STA     ds_best         ; -128: anything beats it
-        LDA     #$FF
-        STA     ds_dir
-        STZ     tmp2
+                JSR     near_cell
+                LDA     cx
+                STA     dvx,X
+                LDA     cy
+                STA     dvy,X
+                DEX
+                BPL     @vc
+                LDX     #ACT_ROBOT
+                JSR     act_cell
+                LDA     #$80
+                STA     ds_best         ; -128: anything beats it
+                LDA     #$FF
+                STA     ds_dir
+                STZ     tmp2
 @d:
-        LDA     adir+ACT_ROBOT
-        EOR     #2
-        CMP     tmp2
-        BEQ     @nx             ; not straight back
-        LDA     tmp2
-        JSR     next_cell
-        CMP     #C_OPEN_END
-        BCS     @nx
-        STA     tmp3
-        JSR     rand
-        AND     #3
-        STA     ds_sc
-        LDA     tmp3
-        CMP     #C_BIT
-        BEQ     @bit
-        CMP     #C_POWER
-        BNE     @vir
+                LDA     adir+ACT_ROBOT
+                EOR     #2
+                CMP     tmp2
+                BEQ     @nx             ; not straight back
+                LDA     tmp2
+                JSR     next_cell
+                CMP     #C_OPEN_END
+                BCS     @nx
+                STA     tmp3
+                JSR     rand
+                AND     #3
+                STA     ds_sc
+                LDA     tmp3
+                CMP     #C_BIT
+                BEQ     @bit
+                CMP     #C_POWER
+                BNE     @vir
 @bit:
-        LDA     ds_sc
-        CLC
-        ADC     #8
-        STA     ds_sc
+                LDA     ds_sc
+                CLC
+                ADC     #8
+                STA     ds_sc
 @vir:
-        JSR     ds_viruses
+                JSR     ds_viruses
 ; signed: is ds_sc > ds_best?
-        LDA     ds_sc
-        SEC
-        SBC     ds_best
-        BEQ     @nx
-        BVC     @nov
-        EOR     #$80
+                LDA     ds_sc
+                SEC
+                SBC     ds_best
+                BEQ     @nx
+                BVC     @nov
+                EOR     #$80
 @nov:
-        BMI     @nx
-        LDA     ds_sc
-        STA     ds_best
-        LDA     tmp2
-        STA     ds_dir
+                BMI     @nx
+                LDA     ds_sc
+                STA     ds_best
+                LDA     tmp2
+                STA     ds_dir
 @nx:
-        INC     tmp2
-        LDA     tmp2
-        CMP     #4
-        BNE     @d
-        LDA     ds_dir
-        BPL     @set
-        LDA     adir+ACT_ROBOT  ; dead end: back
-        EOR     #2
+                INC     tmp2
+                LDA     tmp2
+                CMP     #4
+                BNE     @d
+                LDA     ds_dir
+                BPL     @set
+                LDA     adir+ACT_ROBOT  ; dead end: back
+                EOR     #2
 @set:
-        STA     want
-        RTS
+                STA     want
+                RTS
 
 ; ds_viruses - add to ds_sc for every live virus within 2 cells of nx, ny
 ds_viruses:
-        LDX     #NVIRUS-1
+                LDX     #NVIRUS-1
 @v:
-        LDA     vstate,X
-        CMP     #VS_ACTIVE
-        BNE     @vn
-        LDA     dvx,X
-        SEC
-        SBC     nx
-        JSR     abs8
-        STA     tmp0
-        LDA     dvy,X
-        SEC
-        SBC     ny
-        JSR     abs8
-        CLC
-        ADC     tmp0
-        CMP     #3
-        BCS     @vn
-        LDA     vfright,X
-        BEQ     @bad
-        LDA     ds_sc
-        CLC
-        ADC     #12
-        STA     ds_sc
-        BRA     @vn
+                LDA     vstate,X
+                CMP     #VS_ACTIVE
+                BNE     @vn
+                LDA     dvx,X
+                SEC
+                SBC     nx
+                JSR     abs8
+                STA     tmp0
+                LDA     dvy,X
+                SEC
+                SBC     ny
+                JSR     abs8
+                CLC
+                ADC     tmp0
+                CMP     #3
+                BCS     @vn
+                LDA     vfright,X
+                BEQ     @bad
+                LDA     ds_sc
+                CLC
+                ADC     #12
+                STA     ds_sc
+                BRA     @vn
 @bad:
-        LDA     ds_sc
-        SEC
-        SBC     #24
-        STA     ds_sc
+                LDA     ds_sc
+                SEC
+                SBC     #24
+                STA     ds_sc
 @vn:
-        DEX
-        BPL     @v
-        RTS
+                DEX
+                BPL     @v
+                RTS
 
 abs8:
-        BPL     @r
-        EOR     #$FF
-        CLC
-        ADC     #1
+                BPL     @r
+                EOR     #$FF
+                CLC
+                ADC     #1
 @r:
-        RTS
+                RTS
 
-s_demo:         .BYTE   "DEMO  -  PRESS SPACE OR FIRE TO PLAY",0
+s_demo:
+                .BYTE   "DEMO  -  PRESS SPACE OR FIRE TO PLAY",0

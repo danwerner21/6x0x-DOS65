@@ -210,9 +210,12 @@ wave_next:
         PLA
         JMP     message
 
-wname_lo:       .BYTE   <s_wswarm, <s_wstorm, <s_wqueens, <s_whive
-wname_hi:       .BYTE   >s_wswarm, >s_wstorm, >s_wqueens, >s_whive
-wname_col:      .BYTE   35, 34, 33, 36
+wname_lo:
+        .BYTE   <s_wswarm, <s_wstorm, <s_wqueens, <s_whive
+wname_hi:
+        .BYTE   >s_wswarm, >s_wstorm, >s_wqueens, >s_whive
+wname_col:
+        .BYTE   35, 34, 33, 36
 
 ; game_over - the swarm carries on a moment, then back to the title
 game_over:
@@ -552,7 +555,7 @@ key_map:
 keys_code:
         .BYTE   $F8, 'A', 'a', $F9, 'D', 'd', $F7, 'S', 's'
         .BYTE   $F6, 'W', 'w', ' ', $0D, 'P', 'p', $1B
-KEYS_N = * - keys_code
+KEYS_N          = * - keys_code
 keys_act:
         .BYTE   $FF, $FF, $FF, $01, $01, $01, $00, $00, $00
         .BYTE   $81, $81, $81, $80, $82, $83, $83, $84
@@ -660,24 +663,41 @@ pace_wait:
 ;----------------------------------------------------------------
 ; Difficulty by wave (index lvl 0-7; later waves repeat the last)
 ;----------------------------------------------------------------
-lv_gap:         .BYTE   110, 95, 85, 75, 66, 58, 50, 44         ; frames between dives
-lv_maxd:        .BYTE   2,   2,  3,  3,  3,  4,  4,  5          ; bugs out at once
-lv_dvi:         .BYTE   1,   1,  1,  1,  2,  2,  2,  2          ; top dive speed
-lv_dvf:         .BYTE   $80, $A0, $C0, $E0, $00, $20, $40, $80
-lv_svi:         .BYTE   2,   2,  2,  2,  2,  2,  2,  3          ; stinger speed
-lv_svf:         .BYTE   $00, $20, $40, $60, $80, $A0, $C0, $00
-lv_fire:        .BYTE   50,  45, 40, 35, 30, 26, 22, 18         ; stinger gap (+0-63)
+lv_gap:
+        .BYTE   110, 95, 85, 75, 66, 58, 50, 44; frames between dives
+lv_maxd:
+        .BYTE   2,   2,  3,  3,  3,  4,  4,  5; bugs out at once
+lv_dvi:
+        .BYTE   1,   1,  1,  1,  2,  2,  2,  2; top dive speed
+lv_dvf:
+        .BYTE   $80, $A0, $C0, $E0, $00, $20, $40, $80
+lv_svi:
+        .BYTE   2,   2,  2,  2,  2,  2,  2,  3; stinger speed
+lv_svf:
+        .BYTE   $00, $20, $40, $60, $80, $A0, $C0, $00
+lv_fire:
+        .BYTE   50,  45, 40, 35, 30, 26, 22, 18; stinger gap (+0-63)
 
 ;----------------------------------------------------------------
 ; Strings
 ;----------------------------------------------------------------
-s_press:        .BYTE   "PRESS SPACE OR FIRE TO START",0
-s_help:         .BYTE   "HOLD LEFT/RIGHT TO MOVE   UP SHIELD   SPACE FIRE   P PAUSE   ESC QUIT",0
-s_ready:        .BYTE   "READY",0
-s_clear:        .BYTE   "WAVE CLEARED",0
-s_wswarm:       .BYTE   "THE SWARM",0
-s_wstorm:       .BYTE   "HORNET STORM",0
-s_wqueens:      .BYTE   "QUEEN'S GUARD",0
-s_whive:        .BYTE   "THE HIVE",0
-s_over:         .BYTE   "GAME  OVER",0
-s_paused:       .BYTE   "PAUSED - PRESS P TO GO ON",0
+s_press:
+        .BYTE   "PRESS SPACE OR FIRE TO START",0
+s_help:
+        .BYTE   "HOLD LEFT/RIGHT TO MOVE   UP SHIELD   SPACE FIRE   P PAUSE   ESC QUIT",0
+s_ready:
+        .BYTE   "READY",0
+s_clear:
+        .BYTE   "WAVE CLEARED",0
+s_wswarm:
+        .BYTE   "THE SWARM",0
+s_wstorm:
+        .BYTE   "HORNET STORM",0
+s_wqueens:
+        .BYTE   "QUEEN'S GUARD",0
+s_whive:
+        .BYTE   "THE HIVE",0
+s_over:
+        .BYTE   "GAME  OVER",0
+s_paused:
+        .BYTE   "PAUSED - PRESS P TO GO ON",0

@@ -4270,42 +4270,54 @@ Current file: skywatch.asm
 004861  2  00 50 A0 F0          .REPEAT 24, I
 004865  2  40 90 E0 30  
 004869  2  80 D0 20 70  
-004879  2                       .BYTE   <(I*80)
-004879  2                       .ENDREP
+004879  2                           .BYTE   <(I*80)
+004879  2                           .ENDREP
 004879  2               row80_hi:
-004879  2  00 00 00 00          .REPEAT 24, I
+004879  2  00 00 00 00              .REPEAT 24, I
 00487D  2  01 01 01 02  
 004881  2  02 02 03 03  
-004891  2                       .BYTE   >(I*80)
-004891  2                       .ENDREP
+004891  2                               .BYTE   >(I*80)
+004891  2                               .ENDREP
 004891  2               
 004891  2               ; the instruments' labels and the keys
-004891  2  53 43 4F 52  l_score:        .BYTE   "SCORE",0
+004891  2               l_score:
+004891  2  53 43 4F 52                  .BYTE   "SCORE",0
 004895  2  45 00        
-004897  2  45 4C 45 56  l_elev:         .BYTE   "ELEV",0
+004897  2               l_elev:
+004897  2  45 4C 45 56                  .BYTE   "ELEV",0
 00489B  2  00           
-00489C  2  46 55 53 45  l_fuse:         .BYTE   "FUSE",0
+00489C  2               l_fuse:
+00489C  2  46 55 53 45                  .BYTE   "FUSE",0
 0048A0  2  00           
-0048A1  2  57 41 56 45  l_wave:         .BYTE   "WAVE",0
+0048A1  2               l_wave:
+0048A1  2  57 41 56 45                  .BYTE   "WAVE",0
 0048A5  2  00           
-0048A6  2  54 4F 57 4E  l_towns:        .BYTE   "TOWNS",0
+0048A6  2               l_towns:
+0048A6  2  54 4F 57 4E                  .BYTE   "TOWNS",0
 0048AA  2  53 00        
-0048AC  2  52 41 49 44  l_raids:        .BYTE   "RAIDERS",0
+0048AC  2               l_raids:
+0048AC  2  52 41 49 44                  .BYTE   "RAIDERS",0
 0048B0  2  45 52 53 00  
-0048B4  2  41 4D 4D 4F  l_ammo:         .BYTE   "AMMO",0
+0048B4  2               l_ammo:
+0048B4  2  41 4D 4D 4F                  .BYTE   "AMMO",0
 0048B8  2  00           
-0048B9  2  52 45 4C 4F  s_loading:      .BYTE   "RELOADING  ",0
+0048B9  2               s_loading:
+0048B9  2  52 45 4C 4F                  .BYTE   "RELOADING  ",0
 0048BD  2  41 44 49 4E  
 0048C1  2  47 20 20 00  
-0048C5  2  47 55 4E 20  s_out:          .BYTE   "GUN HIT    ",0
+0048C5  2               s_out:
+0048C5  2  47 55 4E 20                  .BYTE   "GUN HIT    ",0
 0048C9  2  48 49 54 20  
 0048CD  2  20 20 20 00  
-0048D1  2  20 20 20 20  s_blank:        .BYTE   "           ",0
+0048D1  2               s_blank:
+0048D1  2  20 20 20 20                  .BYTE   "           ",0
 0048D5  2  20 20 20 20  
 0048D9  2  20 20 20 00  
-0048DD  2  48 49 47 48  l_high:         .BYTE   "HIGH",0
+0048DD  2               l_high:
+0048DD  2  48 49 47 48                  .BYTE   "HIGH",0
 0048E1  2  00           
-0048E2  2  41 52 52 4F  s_keys:         .BYTE   "ARROWS AIM  SPACE FIRE  R RELOAD  P PAUSE  ESC QUIT              ",0
+0048E2  2               s_keys:
+0048E2  2  41 52 52 4F                  .BYTE   "ARROWS AIM  SPACE FIRE  R RELOAD  P PAUSE  ESC QUIT              ",0
 0048E6  2  57 53 20 41  
 0048EA  2  49 4D 20 20  
 004924  2               
@@ -4543,28 +4555,36 @@ Current file: skywatch.asm
 004A8F  2  60                   RTS
 004A90  2               
 004A90  2               ;                 FIRE  EMPTY HIT   TOWN  WAVE  ALERT CLICK DROP  LOAD  GUNHIT READY
-004A90  2  84 90 2C B0  sx_p0lo:  .BYTE   <900, <400, <300, <1200,<240, <70,  <160, <60,  <700, <180,  <300
+004A90  2               sx_p0lo:
+004A90  2  84 90 2C B0          .BYTE   <900, <400, <300, <1200,<240, <70,  <160, <60,  <700, <180,  <300
 004A94  2  F0 46 A0 3C  
 004A98  2  BC B4 2C     
-004A9B  2  03 01 01 04  sx_p0hi:  .BYTE   >900, >400, >300, >1200,>240, >70,  >160, >60,  >700, >180,  >300
+004A9B  2               sx_p0hi:
+004A9B  2  03 01 01 04          .BYTE   >900, >400, >300, >1200,>240, >70,  >160, >60,  >700, >180,  >300
 004A9F  2  00 00 00 00  
 004AA3  2  02 00 01     
-004AA6  2  3C 00 28 32  sx_dlo:   .BYTE   <60,  <0,   <40,  <50,  <-12, <4,   <-12, <6,   <-200,<30,   <-40
+004AA6  2               sx_dlo:
+004AA6  2  3C 00 28 32          .BYTE   <60,  <0,   <40,  <50,  <-12, <4,   <-12, <6,   <-200,<30,   <-40
 004AAA  2  F4 04 F4 06  
 004AAE  2  38 1E D8     
-004AB1  2  00 00 00 00  sx_dhi:   .BYTE   >60,  >0,   >40,  >50,  >-12, >4,   >-12, >6,   >-200,>30,   >-40
+004AB1  2               sx_dhi:
+004AB1  2  00 00 00 00          .BYTE   >60,  >0,   >40,  >50,  >-12, >4,   >-12, >6,   >-200,>30,   >-40
 004AB5  2  FF 00 FF 00  
 004AB9  2  FF 00 FF     
-004ABC  2  04 03 0A 0C  sx_len:   .BYTE   4,    3,    10,   12,   8,    6,    2,    30,   2,    6,     4
+004ABC  2               sx_len:
+004ABC  2  04 03 0A 0C          .BYTE   4,    3,    10,   12,   8,    6,    2,    30,   2,    6,     4
 004AC0  2  08 06 02 1E  
 004AC4  2  02 06 04     
-004AC7  2  0D 08 0C 0E  sx_vol:   .BYTE   13,   8,    12,   14,   12,   12,   6,    6,    9,    14,    11
+004AC7  2               sx_vol:
+004AC7  2  0D 08 0C 0E          .BYTE   13,   8,    12,   14,   12,   12,   6,    6,    9,    14,    11
 004ACB  2  0C 0C 06 06  
 004ACF  2  09 0E 0B     
-004AD2  2  01 01 01 01  sx_reps:  .BYTE   1,    1,    1,    1,    4,    4,    1,    1,    1,    6,     2
+004AD2  2               sx_reps:
+004AD2  2  01 01 01 01          .BYTE   1,    1,    1,    1,    4,    4,    1,    1,    1,    6,     2
 004AD6  2  04 04 01 01  
 004ADA  2  01 06 02     
-004ADD  2  00 00 00 00  sx_flags: .BYTE   0,    0,    0,    0,    0,    0,    0,    0,    0,    0,     0
+004ADD  2               sx_flags:
+004ADD  2  00 00 00 00          .BYTE   0,    0,    0,    0,    0,    0,    0,    0,    0,    0,     0
 004AE1  2  00 00 00 00  
 004AE5  2  00 00 00     
 004AE8  2               
@@ -5480,9 +5500,11 @@ Current file: skywatch.asm
 00514C  2               ; by type: what flak does to it (0 nothing, 1 a raider, 2 something
 00514C  2               ; small), and its score (BCD hundreds)
 00514C  2               ;                NONE SHELL FLAK BOMBER BOMB BLAST DRONE HEAD
-00514C  2  00 00 00 01  fk_kind:  .BYTE  0,   0,    0,   1,     2,   0,    1,    2
+00514C  2               fk_kind:
+00514C  2  00 00 00 01          .BYTE   0,   0,    0,   1,     2,   0,    1,    2
 005150  2  02 00 01 02  
-005154  2  00 00 00 01  fk_score: .BYTE  0,   0,    0,   $01,   $01, 0,    $03,  $02
+005154  2               fk_score:
+005154  2  00 00 00 01          .BYTE   0,   0,    0,   $01,   $01, 0,    $03,  $02
 005158  2  01 00 03 02  
 00515C  2                       .ASSERT OT_BOMBER = 3 && OT_BOMB = 4 && OT_DRONE = 6 && OT_HEAD = 7, error, "fk_ tables by type"
 00515C  2               
@@ -6090,7 +6112,7 @@ Current file: skywatch.asm
 0055B0  2               ; standing: down at hv (faster in later waves), across a little either
 0055B0  2               ; way, so it starts that far the other way.  C set if no room.
 0055B0  2               ;----------------------------------------------------------------
-0055B0  2               HEAD_FALL       = GROUND_Y - (HEAD_Y0 - 256)    ; steps it falls
+0055B0  2               HEAD_FALL       = GROUND_Y - (HEAD_Y0 - 256); steps it falls
 0055B0  2               spawn_head:
 0055B0  2  20 07 4C             JSR     new_slot
 0055B3  2  90 01                BCC     @ok
@@ -6165,12 +6187,15 @@ Current file: skywatch.asm
 005646  2  60                   RTS
 005647  2               
 005647  2               ; warheads' speed down by the level (from level 3), and frames to fall
-005647  2  C0 E0 00 20  hv_lo:  .LOBYTES $C0, $E0, $100, $120, $140
+005647  2               hv_lo:
+005647  2  C0 E0 00 20          .LOBYTES $C0, $E0, $100, $120, $140
 00564B  2  40           
-00564C  2  00 00 01 01  hv_hi:  .HIBYTES $C0, $E0, $100, $120, $140
+00564C  2               hv_hi:
+00564C  2  00 00 01 01          .HIBYTES $C0, $E0, $100, $120, $140
 005650  2  01           
-005651  2               HV_N = * - hv_hi
-005651  2  CD B0 9A     hv_n:   .BYTE   HEAD_FALL*256/$C0, HEAD_FALL*256/$E0, HEAD_FALL*256/$100
+005651  2               HV_N            = * - hv_hi
+005651  2               hv_n:
+005651  2  CD B0 9A             .BYTE   HEAD_FALL*256/$C0, HEAD_FALL*256/$E0, HEAD_FALL*256/$100
 005654  2  88 7B                .BYTE   HEAD_FALL*256/$120, HEAD_FALL*256/$140
 005656  2                       .ASSERT HEAD_FALL*256/$C0 < 256, error, "a warhead falls within 255 frames"
 005656  2               
@@ -6631,7 +6656,8 @@ Current file: skywatch.asm
 005997  2  A9 01                LDA     #1
 005999  2  8D AE 6B             STA     pal_dirty
 00599C  2  60                   RTS
-00599D  2  01 03 05 08  dawn_sky:       .BYTE   1, 3, 5, 8
+00599D  2               dawn_sky:
+00599D  2  01 03 05 08          .BYTE   1, 3, 5, 8
 0059A1  2                       .ASSERT WAVES_NIGHT = 4, error, "dawn_sky: one a wave"
 0059A1  2               
 0059A1  2               ;----------------------------------------------------------------
@@ -6901,7 +6927,7 @@ Current file: skywatch.asm
 005B5A  2  77 F7 53 73  
 005B5E  2  20 0D 50 70          .BYTE   ' ', $0D, 'P', 'p', $1B, 'R', 'r'
 005B62  2  1B 52 72     
-005B65  2               KEYS_N = * - keys_code
+005B65  2               KEYS_N          = * - keys_code
 005B65  2               keys_act:
 005B65  2  00 00 00 01          .BYTE   0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3
 005B69  2  01 01 02 02  
@@ -7061,36 +7087,48 @@ Current file: skywatch.asm
 005C67  2               ;----------------------------------------------------------------
 005C67  2               ; Strings
 005C67  2               ;----------------------------------------------------------------
-005C67  2  4F 4E 45 20  s_tag:          .BYTE   "ONE GUN, FOUR TOWNS, AND A LONG NIGHT",0
+005C67  2               s_tag:
+005C67  2  4F 4E 45 20          .BYTE   "ONE GUN, FOUR TOWNS, AND A LONG NIGHT",0
 005C6B  2  47 55 4E 2C  
 005C6F  2  20 46 4F 55  
-005C8D  2  4E 49 47 48  s_night:        .BYTE   "NIGHT ",0
+005C8D  2               s_night:
+005C8D  2  4E 49 47 48          .BYTE   "NIGHT ",0
 005C91  2  54 20 00     
-005C94  2  20 2D 20 00  s_dash:         .BYTE   " - ",0
-005C98  2  57 41 56 45  s_wave:         .BYTE   "WAVE ",0
+005C94  2               s_dash:
+005C94  2  20 2D 20 00          .BYTE   " - ",0
+005C98  2               s_wave:
+005C98  2  57 41 56 45          .BYTE   "WAVE ",0
 005C9C  2  20 00        
-005C9E  2  20 2D 20 52  s_inbound:      .BYTE   " - RAIDERS INBOUND",0
+005C9E  2               s_inbound:
+005C9E  2  20 2D 20 52          .BYTE   " - RAIDERS INBOUND",0
 005CA2  2  41 49 44 45  
 005CA6  2  52 53 20 49  
-005CB1  2  57 41 56 45  s_clear:        .BYTE   "WAVE BEATEN - 200 FOR EACH TOWN STANDING",0
+005CB1  2               s_clear:
+005CB1  2  57 41 56 45          .BYTE   "WAVE BEATEN - 200 FOR EACH TOWN STANDING",0
 005CB5  2  20 42 45 41  
 005CB9  2  54 45 4E 20  
-005CDA  2  44 41 57 4E  s_dawn:         .BYTE   "DAWN - NIGHT ",0
+005CDA  2               s_dawn:
+005CDA  2  44 41 57 4E          .BYTE   "DAWN - NIGHT ",0
 005CDE  2  20 2D 20 4E  
 005CE2  2  49 47 48 54  
-005CE8  2  20 48 45 4C  s_held:         .BYTE   " HELD - 500 A TOWN, DAMAGE MENDED",0
+005CE8  2               s_held:
+005CE8  2  20 48 45 4C          .BYTE   " HELD - 500 A TOWN, DAMAGE MENDED",0
 005CEC  2  44 20 2D 20  
 005CF0  2  35 30 30 20  
-005D0A  2  54 48 45 20  s_gunhit:       .BYTE   "THE GUN IS HIT - REPAIRING",0
+005D0A  2               s_gunhit:
+005D0A  2  54 48 45 20          .BYTE   "THE GUN IS HIT - REPAIRING",0
 005D0E  2  47 55 4E 20  
 005D12  2  49 53 20 48  
-005D25  2  54 48 45 20  s_ready:        .BYTE   "THE GUN IS READY",0
+005D25  2               s_ready:
+005D25  2  54 48 45 20          .BYTE   "THE GUN IS READY",0
 005D29  2  47 55 4E 20  
 005D2D  2  49 53 20 52  
-005D36  2  54 48 45 20  s_fallen:       .BYTE   "THE VALLEY HAS FALLEN - GAME OVER",0
+005D36  2               s_fallen:
+005D36  2  54 48 45 20          .BYTE   "THE VALLEY HAS FALLEN - GAME OVER",0
 005D3A  2  56 41 4C 4C  
 005D3E  2  45 59 20 48  
-005D58  2  50 41 55 53  s_paused:       .BYTE   "PAUSED - PRESS P TO GO ON",0
+005D58  2               s_paused:
+005D58  2  50 41 55 53          .BYTE   "PAUSED - PRESS P TO GO ON",0
 005D5C  2  45 44 20 2D  
 005D60  2  20 50 52 45  
 005D72  2               
@@ -7148,13 +7186,20 @@ Current file: skywatch.asm
 005DBB  2  4C 65 49             JMP     psgwr
 005DBE  2               
 005DBE  2               ;                 START          TITLE          OVER           DAWN
-005DBE  2  BE 10 62 7C  song_b_lo:  .BYTE <start_bass,   <title_bass,   <over_bass,    <dawn_bass
-005DC2  2  5E 5F 5F 5F  song_b_hi:  .BYTE >start_bass,   >title_bass,   >over_bass,    >dawn_bass
-005DC6  2  AD C7 53 6D  song_t_lo:  .BYTE <start_tune,   <title_tune,   <over_tune,    <dawn_tune
-005DCA  2  5E 5E 5F 5F  song_t_hi:  .BYTE >start_tune,   >title_tune,   >over_tune,    >dawn_tune
-005DCE  2  00 01 00 00  song_loop:  .BYTE 0,             1,             0,             0
-005DD2  2  0C 0A 0B 0C  song_top:   .BYTE 12,            10,            11,            12
-005DD6  2  06 05 05 06  song_floor: .BYTE 6,             5,             5,             6
+005DBE  2               song_b_lo:
+005DBE  2  BE 10 62 7C          .BYTE   <start_bass,   <title_bass,   <over_bass,    <dawn_bass
+005DC2  2               song_b_hi:
+005DC2  2  5E 5F 5F 5F          .BYTE   >start_bass,   >title_bass,   >over_bass,    >dawn_bass
+005DC6  2               song_t_lo:
+005DC6  2  AD C7 53 6D          .BYTE   <start_tune,   <title_tune,   <over_tune,    <dawn_tune
+005DCA  2               song_t_hi:
+005DCA  2  5E 5E 5F 5F          .BYTE   >start_tune,   >title_tune,   >over_tune,    >dawn_tune
+005DCE  2               song_loop:
+005DCE  2  00 01 00 00          .BYTE   0,             1,             0,             0
+005DD2  2               song_top:
+005DD2  2  0C 0A 0B 0C          .BYTE   12,            10,            11,            12
+005DD6  2               song_floor:
+005DD6  2  06 05 05 06          .BYTE   6,             5,             5,             6
 005DDA  2               
 005DDA  2               ; mus_tick - once a frame while a tune plays (from snd_tick)
 005DDA  2               mus_tick:
@@ -7262,7 +7307,8 @@ Current file: skywatch.asm
 005EAA  2               @r:
 005EAA  2  60                   RTS
 005EAB  2               
-005EAB  2  00 02        mv_ptrofs:      .BYTE   0, 2
+005EAB  2               mv_ptrofs:
+005EAB  2  00 02                .BYTE   0, 2
 005EAD  2               
 005EAD  2                       .DEFINE N(m) (m-35)
 005EAD  2               
@@ -7279,8 +7325,8 @@ Current file: skywatch.asm
 005EC6  2  FF                   .BYTE   $FF
 005EC7  2               
 005EC7  2               ; "Night Watch": the title loop, 8 bars of 4 beats, a beat = 20 frames
-005EC7  2               SQ = 20
-005EC7  2               SE = 10
+005EC7  2               SQ              = 20
+005EC7  2               SE              = 10
 005EC7  2               title_tune:
 005EC7  2  29 14 25 0A          .BYTE   N(76),SQ, N(72),SE, N(69),SE, N(71),SQ, N(72),SQ
 005ECB  2  22 0A 24 14  
@@ -7603,10 +7649,12 @@ Current file: skywatch.asm
 00616F  2  10 B5                BPL     @l
 006171  2  60                   RTS
 006172  2               
-006172  2  0A 0B 0C 0D  logo_wave:      .BYTE   10, 11, 12, 13, 14, 13, 12, 11
+006172  2               logo_wave:
+006172  2  0A 0B 0C 0D          .BYTE   10, 11, 12, 13, 14, 13, 12, 11
 006176  2  0E 0D 0C 0B  
-00617A  2  16 17 18 19  logo_pat:       .BYTE   SP_LOGOS, SP_LOGOK, SP_LOGOY, SP_LOGOW
-00617E  2  1A 1B 1C 1D                  .BYTE   SP_LOGOA, SP_LOGOT, SP_LOGOC, SP_LOGOH
+00617A  2               logo_pat:
+00617A  2  16 17 18 19          .BYTE   SP_LOGOS, SP_LOGOK, SP_LOGOY, SP_LOGOW
+00617E  2  1A 1B 1C 1D          .BYTE   SP_LOGOA, SP_LOGOT, SP_LOGOC, SP_LOGOH
 006182  2               
 006182  2               ;----------------------------------------------------------------
 006182  2               ; The demo: a real game from wave DEMO_WAVE, silent, played by demo_ai
@@ -7860,13 +7908,16 @@ Current file: skywatch.asm
 006366  2                       .ASSERT AIM_XMAX >= 256 && AIM_XMAX < 512, error, "da_clamp: AIM_XMAX's high byte is 1"
 006366  2                       .ASSERT AIM_YMAX < 128, error, "demo_ai: y differences fit a signed byte"
 006366  2               
-006366  2  54 48 45 20  s_intro:        .BYTE   "THE SHELL BURSTS AT THE MARKER - CATCH THE RAIDERS IN ITS FLAK",0
+006366  2               s_intro:
+006366  2  54 48 45 20          .BYTE   "THE SHELL BURSTS AT THE MARKER - CATCH THE RAIDERS IN ITS FLAK",0
 00636A  2  53 48 45 4C  
 00636E  2  4C 20 42 55  
-0063A5  2  50 52 45 53  s_press:        .BYTE   "PRESS SPACE OR FIRE TO MAN THE GUN  -  ESC QUITS",0
+0063A5  2               s_press:
+0063A5  2  50 52 45 53          .BYTE   "PRESS SPACE OR FIRE TO MAN THE GUN  -  ESC QUITS",0
 0063A9  2  53 20 53 50  
 0063AD  2  41 43 45 20  
-0063D6  2  2D 20 44 45  s_demo:         .BYTE   "- DEMO -   PRESS SPACE OR FIRE TO MAN THE GUN   -   ESC QUITS    ",0
+0063D6  2               s_demo:
+0063D6  2  2D 20 44 45          .BYTE   "- DEMO -   PRESS SPACE OR FIRE TO MAN THE GUN   -   ESC QUITS    ",0
 0063DA  2  4D 4F 20 2D  
 0063DE  2  20 20 20 50  
 006418  2               
@@ -8043,7 +8094,8 @@ Current file: skywatch.asm
 0064FB  2  A2 1A                LDX     #PEM_SETDMA
 0064FD  2  4C 03 01             JMP     PEM
 006500  2               
-006500  2  53 4B 59 57  hs_magic:       .BYTE   "SKYWTHI", HS_VERSION
+006500  2               hs_magic:
+006500  2  53 4B 59 57          .BYTE   "SKYWTHI", HS_VERSION
 006504  2  54 48 49 01  
 006508  2               hs_fcb_init:
 006508  2  00                   .BYTE   0               ; current drive
@@ -8181,17 +8233,20 @@ Current file: skywatch.asm
 00662F  2  60                   RTS
 006630  2               
 006630  2               TC_ENTRY        = TC_INFO       ; the line being entered: cyan
-006630  2  31 53 54 32  rk_txt:         .BYTE   "1ST2ND3RD4TH5TH"
+006630  2               rk_txt:
+006630  2  31 53 54 32          .BYTE   "1ST2ND3RD4TH5TH"
 006634  2  4E 44 33 52  
 006638  2  44 34 54 48  
-00663F  2  05 04 04 04  hs_color:       .BYTE   TC_LABEL, TC_DIGIT, TC_DIGIT, TC_DIGIT, TC_DIGIT
+00663F  2               hs_color:
+00663F  2  05 04 04 04          .BYTE   TC_LABEL, TC_DIGIT, TC_DIGIT, TC_DIGIT, TC_DIGIT
 006643  2  04           
 006644  2               hs_rows:
 006644  2  09 0B 0D 0F          .REPEAT HS_N, I
 006648  2  11           
-006649  2                       .BYTE   HS_ROW0 + 2*I
-006649  2                       .ENDREP
-006649  2  54 4F 50 20  t_top:          .BYTE   "TOP GUNNERS",0
+006649  2                           .BYTE   HS_ROW0 + 2*I
+006649  2                           .ENDREP
+006649  2               t_top:
+006649  2  54 4F 50 20              .BYTE   "TOP GUNNERS",0
 00664D  2  47 55 4E 4E  
 006651  2  45 52 53 00  
 006655  2               
@@ -8199,300 +8254,303 @@ Current file: skywatch.asm
 006655  2               ; scores_show - the title's high score page
 006655  2               ;----------------------------------------------------------------
 006655  2               scores_show:
-006655  2  A9 D2 8D F9          SETW16  title_t, SCORES_FRAMES
+006655  2  A9 D2 8D F9              SETW16  title_t, SCORES_FRAMES
 006659  2  6B A9 00 8D  
 00665D  2  FA 6B        
-00665F  2  20 B5 47             JSR     mode_text
-006662  2  20 00 44             JSR     txt_on
-006665  2  A9 0B 8D B0          TEXTAT  32, 2, t_name, TC_INFO
+00665F  2  20 B5 47                 JSR     mode_text
+006662  2  20 00 44                 JSR     txt_on
+006665  2  A9 0B 8D B0              TEXTAT  32, 2, t_name, TC_INFO
 006669  2  6B A2 20 A0  
 00666D  2  02 A9 CB 85  
-006679  2  A9 FF                LDA     #$FF
-00667B  2  20 47 65             JSR     hs_draw
-00667E  2  A9 05 8D B0          TEXTAT  16, 20, s_press, TC_MSG
+006679  2  A9 FF                    LDA     #$FF
+00667B  2  20 47 65                 JSR     hs_draw
+00667E  2  A9 05 8D B0              TEXTAT  16, 20, s_press, TC_MSG
 006682  2  6B A2 10 A0  
 006686  2  14 A9 A5 85  
-006692  2  A9 0C 8D B0          TEXTAT  14, 22, s_keys, TC_HELP
+006692  2  A9 0C 8D B0              TEXTAT  14, 22, s_keys, TC_HELP
 006696  2  6B A2 0E A0  
 00669A  2  16 A9 E2 85  
-0066A6  2  20 B7 40             JSR     vid_off
-0066A9  2  4C 01 5C             JMP     pace_reset
+0066A6  2  20 B7 40                 JSR     vid_off
+0066A9  2  4C 01 5C                 JMP     pace_reset
 0066AC  2               
 0066AC  2               ;----------------------------------------------------------------
 0066AC  2               ; keep_high - after a game: a score that makes the table is entered
 0066AC  2               ;----------------------------------------------------------------
 0066AC  2               keep_high:
-0066AC  2  A2 00                LDX     #0              ; the first line the score beats
+0066AC  2  A2 00                    LDX     #0              ; the first line the score beats
 0066AE  2               @f:
-0066AE  2  8A                   TXA
-0066AF  2  0A                   ASL     A
-0066B0  2  85 1C                STA     tmp0
-0066B2  2  8A                   TXA
-0066B3  2  65 1C                ADC     tmp0            ; x3
-0066B5  2  A8                   TAY
-0066B6  2  AD CD 6A             LDA     score+2
-0066B9  2  D9 0F 6C             CMP     hs_score+2,Y
-0066BC  2  90 16                BCC     @n
-0066BE  2  D0 1A                BNE     @in
-0066C0  2  AD CC 6A             LDA     score+1
-0066C3  2  D9 0E 6C             CMP     hs_score+1,Y
-0066C6  2  90 0C                BCC     @n
-0066C8  2  D0 10                BNE     @in
-0066CA  2  AD CB 6A             LDA     score
-0066CD  2  D9 0D 6C             CMP     hs_score,Y
-0066D0  2  F0 02                BEQ     @n              ; a tie stays below
-0066D2  2  B0 06                BCS     @in
+0066AE  2  8A                       TXA
+0066AF  2  0A                       ASL     A
+0066B0  2  85 1C                    STA     tmp0
+0066B2  2  8A                       TXA
+0066B3  2  65 1C                    ADC     tmp0            ; x3
+0066B5  2  A8                       TAY
+0066B6  2  AD CD 6A                 LDA     score+2
+0066B9  2  D9 0F 6C                 CMP     hs_score+2,Y
+0066BC  2  90 16                    BCC     @n
+0066BE  2  D0 1A                    BNE     @in
+0066C0  2  AD CC 6A                 LDA     score+1
+0066C3  2  D9 0E 6C                 CMP     hs_score+1,Y
+0066C6  2  90 0C                    BCC     @n
+0066C8  2  D0 10                    BNE     @in
+0066CA  2  AD CB 6A                 LDA     score
+0066CD  2  D9 0D 6C                 CMP     hs_score,Y
+0066D0  2  F0 02                    BEQ     @n              ; a tie stays below
+0066D2  2  B0 06                    BCS     @in
 0066D4  2               @n:
-0066D4  2  E8                   INX
-0066D5  2  E0 05                CPX     #HS_N
-0066D7  2  D0 D5                BNE     @f
-0066D9  2  60                   RTS
+0066D4  2  E8                       INX
+0066D5  2  E0 05                    CPX     #HS_N
+0066D7  2  D0 D5                    BNE     @f
+0066D9  2  60                       RTS
 0066DA  2               ; it goes in at line X: the lines below move down
 0066DA  2               @in:
-0066DA  2  8E 2B 6C             STX     hs_hl
-0066DD  2  8C 30 6C             STY     ent_ofs
-0066E0  2  98                   TYA
-0066E1  2  18                   CLC
-0066E2  2  69 03                ADC     #3
-0066E4  2  85 1C                STA     tmp0
-0066E6  2  A2 0E                LDX     #HS_N*3-1
+0066DA  2  8E 2B 6C                 STX     hs_hl
+0066DD  2  8C 30 6C                 STY     ent_ofs
+0066E0  2  98                       TYA
+0066E1  2  18                       CLC
+0066E2  2  69 03                    ADC     #3
+0066E4  2  85 1C                    STA     tmp0
+0066E6  2  A2 0E                    LDX     #HS_N*3-1
 0066E8  2               @sh:
-0066E8  2  E4 1C                CPX     tmp0
-0066EA  2  90 0F                BCC     @put
-0066EC  2  BD 0A 6C             LDA     hs_score-3,X
-0066EF  2  9D 0D 6C             STA     hs_score,X
-0066F2  2  BD 19 6C             LDA     hs_name-3,X
-0066F5  2  9D 1C 6C             STA     hs_name,X
-0066F8  2  CA                   DEX
-0066F9  2  80 ED                BRA     @sh
+0066E8  2  E4 1C                    CPX     tmp0
+0066EA  2  90 0F                    BCC     @put
+0066EC  2  BD 0A 6C                 LDA     hs_score-3,X
+0066EF  2  9D 0D 6C                 STA     hs_score,X
+0066F2  2  BD 19 6C                 LDA     hs_name-3,X
+0066F5  2  9D 1C 6C                 STA     hs_name,X
+0066F8  2  CA                       DEX
+0066F9  2  80 ED                    BRA     @sh
 0066FB  2               @put:
-0066FB  2  AE 30 6C             LDX     ent_ofs
-0066FE  2  AD CB 6A             LDA     score
-006701  2  9D 0D 6C             STA     hs_score,X
-006704  2  AD CC 6A             LDA     score+1
-006707  2  9D 0E 6C             STA     hs_score+1,X
-00670A  2  AD CD 6A             LDA     score+2
-00670D  2  9D 0F 6C             STA     hs_score+2,X
-006710  2  A9 41                LDA     #'A'
-006712  2  9D 1C 6C             STA     hs_name,X
-006715  2  A9 20                LDA     #' '
-006717  2  9D 1D 6C             STA     hs_name+1,X
-00671A  2  9D 1E 6C             STA     hs_name+2,X
-00671D  2  9C 2F 6C             STZ     ent_pos
-006720  2  20 72 64             JSR     hs_top
+0066FB  2  AE 30 6C                 LDX     ent_ofs
+0066FE  2  AD CB 6A                 LDA     score
+006701  2  9D 0D 6C                 STA     hs_score,X
+006704  2  AD CC 6A                 LDA     score+1
+006707  2  9D 0E 6C                 STA     hs_score+1,X
+00670A  2  AD CD 6A                 LDA     score+2
+00670D  2  9D 0F 6C                 STA     hs_score+2,X
+006710  2  A9 41                    LDA     #'A'
+006712  2  9D 1C 6C                 STA     hs_name,X
+006715  2  A9 20                    LDA     #' '
+006717  2  9D 1D 6C                 STA     hs_name+1,X
+00671A  2  9D 1E 6C                 STA     hs_name+2,X
+00671D  2  9C 2F 6C                 STZ     ent_pos
+006720  2  20 72 64                 JSR     hs_top
 006723  2               ; the entry page
-006723  2  20 B5 47             JSR     mode_text
-006726  2  20 00 44             JSR     txt_on
-006729  2  A9 0B 8D B0          TEXTAT  32, 2, t_name, TC_INFO
+006723  2  20 B5 47                 JSR     mode_text
+006726  2  20 00 44                 JSR     txt_on
+006729  2  A9 0B 8D B0              TEXTAT  32, 2, t_name, TC_INFO
 00672D  2  6B A2 20 A0  
 006731  2  02 A9 CB 85  
-00673D  2  A9 05 8D B0          TEXTAT  16, 20, s_newhi, TC_MSG
+00673D  2  A9 05 8D B0              TEXTAT  16, 20, s_newhi, TC_MSG
 006741  2  6B A2 10 A0  
 006745  2  14 A9 DB 85  
-006751  2  A9 0C 8D B0          TEXTAT  15, 22, s_enthelp, TC_HELP
+006751  2  A9 0C 8D B0              TEXTAT  15, 22, s_enthelp, TC_HELP
 006755  2  6B A2 0F A0  
 006759  2  16 A9 0B 85  
-006765  2  AD 2B 6C             LDA     hs_hl
-006768  2  20 47 65             JSR     hs_draw
-00676B  2  20 B7 40             JSR     vid_off
-00676E  2  A9 00                LDA     #SONG_START
-006770  2  20 72 5D             JSR     mus_start
-006773  2  20 C6 67             JSR     joy_read        ; a button still held does not count
-006776  2  8D CE 6B             STA     joy_prev
-006779  2  A9 84 8D F9          SETW16  title_t, ENTRY_FRAMES
+006765  2  AD 2B 6C                 LDA     hs_hl
+006768  2  20 47 65                 JSR     hs_draw
+00676B  2  20 B7 40                 JSR     vid_off
+00676E  2  A9 00                    LDA     #SONG_START
+006770  2  20 72 5D                 JSR     mus_start
+006773  2  20 C6 67                 JSR     joy_read        ; a button still held does not count
+006776  2  8D CE 6B                 STA     joy_prev
+006779  2  A9 84 8D F9              SETW16  title_t, ENTRY_FRAMES
 00677D  2  6B A9 03 8D  
 006781  2  FA 6B        
-006783  2  20 01 5C             JSR     pace_reset
+006783  2  20 01 5C                 JSR     pace_reset
 006786  2               @loop:
-006786  2  20 D1 67             JSR     ent_input
-006789  2  B0 14                BCS     @done
-00678B  2  20 00 44             JSR     txt_on          ; the line being entered
-00678E  2  AE 2B 6C             LDX     hs_hl
-006791  2  20 69 65             JSR     hs_row
-006794  2  20 B7 40             JSR     vid_off
-006797  2  20 78 5B             JSR     frame_end
-00679A  2  20 FD 5F             JSR     title_tick
-00679D  2  D0 E7                BNE     @loop
+006786  2  20 D1 67                 JSR     ent_input
+006789  2  B0 14                    BCS     @done
+00678B  2  20 00 44                 JSR     txt_on          ; the line being entered
+00678E  2  AE 2B 6C                 LDX     hs_hl
+006791  2  20 69 65                 JSR     hs_row
+006794  2  20 B7 40                 JSR     vid_off
+006797  2  20 78 5B                 JSR     frame_end
+00679A  2  20 FD 5F                 JSR     title_tick
+00679D  2  D0 E7                    BNE     @loop
 00679F  2               @done:
-00679F  2  A9 03                LDA     #3              ; show it finished
-0067A1  2  8D 2F 6C             STA     ent_pos
-0067A4  2  20 00 44             JSR     txt_on
-0067A7  2  AD 2B 6C             LDA     hs_hl
-0067AA  2  20 47 65             JSR     hs_draw
-0067AD  2  20 B7 40             JSR     vid_off
-0067B0  2  20 85 64             JSR     hs_save
-0067B3  2  A9 5A                LDA     #90             ; a moment to see it
-0067B5  2  8D 31 6C             STA     wf_n
+00679F  2  A9 03                    LDA     #3              ; show it finished
+0067A1  2  8D 2F 6C                 STA     ent_pos
+0067A4  2  20 00 44                 JSR     txt_on
+0067A7  2  AD 2B 6C                 LDA     hs_hl
+0067AA  2  20 47 65                 JSR     hs_draw
+0067AD  2  20 B7 40                 JSR     vid_off
+0067B0  2  20 85 64                 JSR     hs_save
+0067B3  2  A9 5A                    LDA     #90             ; a moment to see it
+0067B5  2  8D 31 6C                 STA     wf_n
 0067B8  2               @w:
-0067B8  2  20 78 5B             JSR     frame_end
-0067BB  2  CE 31 6C             DEC     wf_n
-0067BE  2  D0 F8                BNE     @w
-0067C0  2  9C C9 6B             STZ     kq_n            ; (keys typed meanwhile do not count)
-0067C3  2  4C 28 4A             JMP     snd_stop
+0067B8  2  20 78 5B                 JSR     frame_end
+0067BB  2  CE 31 6C                 DEC     wf_n
+0067BE  2  D0 F8                    BNE     @w
+0067C0  2  9C C9 6B                 STZ     kq_n            ; (keys typed meanwhile do not count)
+0067C3  2  4C 28 4A                 JMP     snd_stop
 0067C6  2               
 0067C6  2               ; joy_read - joystick bits, 1 = pressed: $01 up, $02 down, $10 fire
 0067C6  2               joy_read:
-0067C6  2  A9 0E                LDA     #$0E
-0067C8  2  20 99 49             JSR     psgrd
-0067CB  2  98                   TYA
-0067CC  2  49 FF                EOR     #$FF
-0067CE  2  29 13                AND     #$13
-0067D0  2  60                   RTS
+0067C6  2  A9 0E                    LDA     #$0E
+0067C8  2  20 99 49                 JSR     psgrd
+0067CB  2  98                       TYA
+0067CC  2  49 FF                    EOR     #$FF
+0067CE  2  29 13                    AND     #$13
+0067D0  2  60                       RTS
 0067D1  2               
 0067D1  2               ; ent_input - one frame of initials: every key in the queue (poll_key
 0067D1  2               ; fills it through the frame's wait), then the joystick.  C set when
 0067D1  2               ; finished.
 0067D1  2               ent_input:
-0067D1  2  20 36 5C             JSR     poll_key
-0067D4  2  20 36 5C             JSR     poll_key
-0067D7  2  9C CA 6B             STZ     kq_i
+0067D1  2  20 36 5C                 JSR     poll_key
+0067D4  2  20 36 5C                 JSR     poll_key
+0067D7  2  9C CA 6B                 STZ     kq_i
 0067DA  2               @k:
-0067DA  2  AE CA 6B             LDX     kq_i
-0067DD  2  EC C9 6B             CPX     kq_n
-0067E0  2  B0 0F                BCS     @kd
-0067E2  2  BD C1 6B             LDA     kq,X
-0067E5  2  EE CA 6B             INC     kq_i
-0067E8  2  20 F7 67             JSR     ent_key
-0067EB  2  90 ED                BCC     @k
-0067ED  2  9C C9 6B             STZ     kq_n            ; finished
-0067F0  2  60                   RTS
+0067DA  2  AE CA 6B                 LDX     kq_i
+0067DD  2  EC C9 6B                 CPX     kq_n
+0067E0  2  B0 0F                    BCS     @kd
+0067E2  2  BD C1 6B                 LDA     kq,X
+0067E5  2  EE CA 6B                 INC     kq_i
+0067E8  2  20 F7 67                 JSR     ent_key
+0067EB  2  90 ED                    BCC     @k
+0067ED  2  9C C9 6B                 STZ     kq_n            ; finished
+0067F0  2  60                       RTS
 0067F1  2               @kd:
-0067F1  2  9C C9 6B             STZ     kq_n
-0067F4  2  4C 4C 68             JMP     ent_joy
+0067F1  2  9C C9 6B                 STZ     kq_n
+0067F4  2  4C 4C 68                 JMP     ent_joy
 0067F7  2               
 0067F7  2               ; ent_key - one key A.  C set: finished.
 0067F7  2               ent_key:
-0067F7  2  C9 0D                CMP     #$0D
-0067F9  2  F0 3D                BEQ     @done
-0067FB  2  C9 20                CMP     #' '
-0067FD  2  F0 39                BEQ     @done
-0067FF  2  C9 1B                CMP     #$1B
-006801  2  F0 35                BEQ     @done
-006803  2  C9 08                CMP     #$08
-006805  2  F0 33                BEQ     @back
-006807  2  C9 7F                CMP     #$7F
-006809  2  F0 2F                BEQ     @back
-00680B  2  C9 F8                CMP     #$F8            ; left arrow
-00680D  2  F0 2B                BEQ     @back
-00680F  2  C9 61                CMP     #'a'
-006811  2  90 06                BCC     @uc
-006813  2  C9 7B                CMP     #'z'+1
-006815  2  B0 1F                BCS     @no
-006817  2  E9 1F                SBC     #31             ; (carry clear) to upper case
+0067F7  2  C9 0D                    CMP     #$0D
+0067F9  2  F0 3D                    BEQ     @done
+0067FB  2  C9 20                    CMP     #' '
+0067FD  2  F0 39                    BEQ     @done
+0067FF  2  C9 1B                    CMP     #$1B
+006801  2  F0 35                    BEQ     @done
+006803  2  C9 08                    CMP     #$08
+006805  2  F0 33                    BEQ     @back
+006807  2  C9 7F                    CMP     #$7F
+006809  2  F0 2F                    BEQ     @back
+00680B  2  C9 F8                    CMP     #$F8            ; left arrow
+00680D  2  F0 2B                    BEQ     @back
+00680F  2  C9 61                    CMP     #'a'
+006811  2  90 06                    BCC     @uc
+006813  2  C9 7B                    CMP     #'z'+1
+006815  2  B0 1F                    BCS     @no
+006817  2  E9 1F                    SBC     #31             ; (carry clear) to upper case
 006819  2               @uc:
-006819  2  C9 41                CMP     #'A'
-00681B  2  90 19                BCC     @no
-00681D  2  C9 5B                CMP     #'Z'+1
-00681F  2  B0 15                BCS     @no
-006821  2  AE 2F 6C             LDX     ent_pos         ; a letter
-006824  2  E0 03                CPX     #3
-006826  2  B0 0E                BCS     @no
-006828  2  48                   PHA
-006829  2  20 BD 68             JSR     ent_x
-00682C  2  68                   PLA
-00682D  2  9D 1C 6C             STA     hs_name,X
-006830  2  EE 2F 6C             INC     ent_pos
-006833  2  20 C6 68             JSR     ent_click
+006819  2  C9 41                    CMP     #'A'
+00681B  2  90 19                    BCC     @no
+00681D  2  C9 5B                    CMP     #'Z'+1
+00681F  2  B0 15                    BCS     @no
+006821  2  AE 2F 6C                 LDX     ent_pos         ; a letter
+006824  2  E0 03                    CPX     #3
+006826  2  B0 0E                    BCS     @no
+006828  2  48                       PHA
+006829  2  20 BD 68                 JSR     ent_x
+00682C  2  68                       PLA
+00682D  2  9D 1C 6C                 STA     hs_name,X
+006830  2  EE 2F 6C                 INC     ent_pos
+006833  2  20 C6 68                 JSR     ent_click
 006836  2               @no:
-006836  2  18                   CLC
-006837  2  60                   RTS
+006836  2  18                       CLC
+006837  2  60                       RTS
 006838  2               @done:
-006838  2  38                   SEC
-006839  2  60                   RTS
+006838  2  38                       SEC
+006839  2  60                       RTS
 00683A  2               @back:
-00683A  2  AD 2F 6C             LDA     ent_pos
-00683D  2  F0 F7                BEQ     @no
-00683F  2  CE 2F 6C             DEC     ent_pos
-006842  2  20 BD 68             JSR     ent_x
-006845  2  A9 20                LDA     #' '
-006847  2  9D 1C 6C             STA     hs_name,X
-00684A  2  18                   CLC
-00684B  2  60                   RTS
+00683A  2  AD 2F 6C                 LDA     ent_pos
+00683D  2  F0 F7                    BEQ     @no
+00683F  2  CE 2F 6C                 DEC     ent_pos
+006842  2  20 BD 68                 JSR     ent_x
+006845  2  A9 20                    LDA     #' '
+006847  2  9D 1C 6C                 STA     hs_name,X
+00684A  2  18                       CLC
+00684B  2  60                       RTS
 00684C  2               
 00684C  2               ; ent_joy - the joystick: up / down pick the letter, fire moves on.
 00684C  2               ; C set: finished.
 00684C  2               ent_joy:
-00684C  2  20 C6 67             JSR     joy_read
-00684F  2  A8                   TAY
-006850  2  AD CE 6B             LDA     joy_prev        ; just pressed: now and not before
-006853  2  49 FF                EOR     #$FF
-006855  2  8C CE 6B             STY     joy_prev
-006858  2  2D CE 6B             AND     joy_prev
-00685B  2  F0 2F                BEQ     @no
-00685D  2  AC 2F 6C             LDY     ent_pos
-006860  2  C0 03                CPY     #3
-006862  2  B0 08                BCS     @jf
-006864  2  89 01                BIT     #$01
-006866  2  D0 28                BNE     @upl
-006868  2  89 02                BIT     #$02
-00686A  2  D0 39                BNE     @dnl
+00684C  2  20 C6 67                 JSR     joy_read
+00684F  2  A8                       TAY
+006850  2  AD CE 6B                 LDA     joy_prev        ; just pressed: now and not before
+006853  2  49 FF                    EOR     #$FF
+006855  2  8C CE 6B                 STY     joy_prev
+006858  2  2D CE 6B                 AND     joy_prev
+00685B  2  F0 2F                    BEQ     @no
+00685D  2  AC 2F 6C                 LDY     ent_pos
+006860  2  C0 03                    CPY     #3
+006862  2  B0 08                    BCS     @jf
+006864  2  89 01                    BIT     #$01
+006866  2  D0 28                    BNE     @upl
+006868  2  89 02                    BIT     #$02
+00686A  2  D0 39                    BNE     @dnl
 00686C  2               @jf:
-00686C  2  29 10                AND     #$10
-00686E  2  F0 1C                BEQ     @no
-006870  2  AD 2F 6C             LDA     ent_pos         ; fire: on to the next, or done
-006873  2  C9 02                CMP     #2
-006875  2  B0 17                BCS     @fin
-006877  2  EE 2F 6C             INC     ent_pos
-00687A  2  20 BD 68             JSR     ent_x
-00687D  2  BD 1C 6C             LDA     hs_name,X
-006880  2  C9 20                CMP     #' '
-006882  2  D0 05                BNE     @c
-006884  2  A9 41                LDA     #'A'            ; a fresh place starts at A
-006886  2  9D 1C 6C             STA     hs_name,X
+00686C  2  29 10                    AND     #$10
+00686E  2  F0 1C                    BEQ     @no
+006870  2  AD 2F 6C                 LDA     ent_pos         ; fire: on to the next, or done
+006873  2  C9 02                    CMP     #2
+006875  2  B0 17                    BCS     @fin
+006877  2  EE 2F 6C                 INC     ent_pos
+00687A  2  20 BD 68                 JSR     ent_x
+00687D  2  BD 1C 6C                 LDA     hs_name,X
+006880  2  C9 20                    CMP     #' '
+006882  2  D0 05                    BNE     @c
+006884  2  A9 41                    LDA     #'A'            ; a fresh place starts at A
+006886  2  9D 1C 6C                 STA     hs_name,X
 006889  2               @c:
-006889  2  20 C6 68             JSR     ent_click
+006889  2  20 C6 68                 JSR     ent_click
 00688C  2               @no:
-00688C  2  18                   CLC
-00688D  2  60                   RTS
+00688C  2  18                       CLC
+00688D  2  60                       RTS
 00688E  2               @fin:
-00688E  2  38                   SEC
-00688F  2  60                   RTS
+00688E  2  38                       SEC
+00688F  2  60                       RTS
 006890  2               @upl:
-006890  2  20 BD 68             JSR     ent_x           ; up: the next letter (Z wraps to A)
-006893  2  BD 1C 6C             LDA     hs_name,X
-006896  2  C9 41                CMP     #'A'
-006898  2  90 07                BCC     @ua
-00689A  2  C9 5A                CMP     #'Z'
-00689C  2  B0 03                BCS     @ua
-00689E  2  1A                   INC     A
-00689F  2  80 17                BRA     @set
+006890  2  20 BD 68                 JSR     ent_x           ; up: the next letter (Z wraps to A)
+006893  2  BD 1C 6C                 LDA     hs_name,X
+006896  2  C9 41                    CMP     #'A'
+006898  2  90 07                    BCC     @ua
+00689A  2  C9 5A                    CMP     #'Z'
+00689C  2  B0 03                    BCS     @ua
+00689E  2  1A                       INC     A
+00689F  2  80 17                    BRA     @set
 0068A1  2               @ua:
-0068A1  2  A9 41                LDA     #'A'
-0068A3  2  80 13                BRA     @set
+0068A1  2  A9 41                    LDA     #'A'
+0068A3  2  80 13                    BRA     @set
 0068A5  2               @dnl:
-0068A5  2  20 BD 68             JSR     ent_x           ; down: the letter before (A wraps to Z)
-0068A8  2  BD 1C 6C             LDA     hs_name,X
-0068AB  2  C9 42                CMP     #'B'
-0068AD  2  90 07                BCC     @dz
-0068AF  2  C9 5B                CMP     #'Z'+1
-0068B1  2  B0 03                BCS     @dz
-0068B3  2  3A                   DEC     A
-0068B4  2  80 02                BRA     @set
+0068A5  2  20 BD 68                 JSR     ent_x           ; down: the letter before (A wraps to Z)
+0068A8  2  BD 1C 6C                 LDA     hs_name,X
+0068AB  2  C9 42                    CMP     #'B'
+0068AD  2  90 07                    BCC     @dz
+0068AF  2  C9 5B                    CMP     #'Z'+1
+0068B1  2  B0 03                    BCS     @dz
+0068B3  2  3A                       DEC     A
+0068B4  2  80 02                    BRA     @set
 0068B6  2               @dz:
-0068B6  2  A9 5A                LDA     #'Z'
+0068B6  2  A9 5A                    LDA     #'Z'
 0068B8  2               @set:
-0068B8  2  9D 1C 6C             STA     hs_name,X
-0068BB  2  80 CC                BRA     @c
+0068B8  2  9D 1C 6C                 STA     hs_name,X
+0068BB  2  80 CC                    BRA     @c
 0068BD  2               
 0068BD  2               ; ent_x - X = the place of initial ent_pos in hs_name
 0068BD  2               ent_x:
-0068BD  2  AD 30 6C             LDA     ent_ofs
-0068C0  2  18                   CLC
-0068C1  2  6D 2F 6C             ADC     ent_pos
-0068C4  2  AA                   TAX
-0068C5  2  60                   RTS
+0068BD  2  AD 30 6C                 LDA     ent_ofs
+0068C0  2  18                       CLC
+0068C1  2  6D 2F 6C                 ADC     ent_pos
+0068C4  2  AA                       TAX
+0068C5  2  60                       RTS
 0068C6  2               
 0068C6  2               ent_click:
-0068C6  2  A9 06                LDA     #SFX_CLICK
-0068C8  2  4C 49 4A             JMP     sfx_play
+0068C6  2  A9 06                    LDA     #SFX_CLICK
+0068C8  2  4C 49 4A                 JMP     sfx_play
 0068CB  2               
-0068CB  2  53 20 4B 20  t_name:         .BYTE   "S K Y W A T C H",0
+0068CB  2               t_name:
+0068CB  2  53 20 4B 20              .BYTE   "S K Y W A T C H",0
 0068CF  2  59 20 57 20  
 0068D3  2  41 20 54 20  
-0068DB  2  4E 45 57 20  s_newhi:        .BYTE   "NEW HIGH SCORE!  TYPE YOUR INITIALS, THEN ENTER",0
+0068DB  2               s_newhi:
+0068DB  2  4E 45 57 20              .BYTE   "NEW HIGH SCORE!  TYPE YOUR INITIALS, THEN ENTER",0
 0068DF  2  48 49 47 48  
 0068E3  2  20 53 43 4F  
-00690B  2  4A 4F 59 53  s_enthelp:      .BYTE   "JOYSTICK: UP / DOWN PICKS A LETTER, FIRE MOVES ON",0
+00690B  2               s_enthelp:
+00690B  2  4A 4F 59 53              .BYTE   "JOYSTICK: UP / DOWN PICKS A LETTER, FIRE MOVES ON",0
 00690F  2  54 49 43 4B  
 006913  2  3A 20 55 50  
 00693D  2               
@@ -8501,247 +8559,409 @@ Current file: skywatch.asm
 00693D  1               ; Variables
 00693D  1               ;==============================================================================
 00693D  1               ; the objects: slots 0 .. NOBJ-1, and NOBJ the aim's ghost shell
-00693D  1  xx xx xx xx  o_type:         .RES    NOBJ+1  ; OT_*
+00693D  1               o_type:
+00693D  1  xx xx xx xx          .RES    NOBJ+1          ; OT_*
 006941  1  xx xx xx xx  
 006945  1  xx xx xx xx  
-006954  1  xx xx xx xx  o_xf:           .RES    NOBJ+1  ; x: fraction, whole (signed 16)
+006954  1               o_xf:
+006954  1  xx xx xx xx          .RES    NOBJ+1          ; x: fraction, whole (signed 16)
 006958  1  xx xx xx xx  
 00695C  1  xx xx xx xx  
-00696B  1  xx xx xx xx  o_xl:           .RES    NOBJ+1
+00696B  1               o_xl:
+00696B  1  xx xx xx xx          .RES    NOBJ+1
 00696F  1  xx xx xx xx  
 006973  1  xx xx xx xx  
-006982  1  xx xx xx xx  o_xh:           .RES    NOBJ+1
+006982  1               o_xh:
+006982  1  xx xx xx xx          .RES    NOBJ+1
 006986  1  xx xx xx xx  
 00698A  1  xx xx xx xx  
-006999  1  xx xx xx xx  o_yf:           .RES    NOBJ+1  ; y: fraction, whole (signed 16)
+006999  1               o_yf:
+006999  1  xx xx xx xx          .RES    NOBJ+1          ; y: fraction, whole (signed 16)
 00699D  1  xx xx xx xx  
 0069A1  1  xx xx xx xx  
-0069B0  1  xx xx xx xx  o_yl:           .RES    NOBJ+1
+0069B0  1               o_yl:
+0069B0  1  xx xx xx xx          .RES    NOBJ+1
 0069B4  1  xx xx xx xx  
 0069B8  1  xx xx xx xx  
-0069C7  1  xx xx xx xx  o_yh:           .RES    NOBJ+1
+0069C7  1               o_yh:
+0069C7  1  xx xx xx xx          .RES    NOBJ+1
 0069CB  1  xx xx xx xx  
 0069CF  1  xx xx xx xx  
-0069DE  1  xx xx xx xx  o_vxl:          .RES    NOBJ+1  ; velocity 8.8, signed
+0069DE  1               o_vxl:
+0069DE  1  xx xx xx xx          .RES    NOBJ+1          ; velocity 8.8, signed
 0069E2  1  xx xx xx xx  
 0069E6  1  xx xx xx xx  
-0069F5  1  xx xx xx xx  o_vxh:          .RES    NOBJ+1
+0069F5  1               o_vxh:
+0069F5  1  xx xx xx xx          .RES    NOBJ+1
 0069F9  1  xx xx xx xx  
 0069FD  1  xx xx xx xx  
-006A0C  1  xx xx xx xx  o_vyl:          .RES    NOBJ+1
+006A0C  1               o_vyl:
+006A0C  1  xx xx xx xx          .RES    NOBJ+1
 006A10  1  xx xx xx xx  
 006A14  1  xx xx xx xx  
-006A23  1  xx xx xx xx  o_vyh:          .RES    NOBJ+1
+006A23  1               o_vyh:
+006A23  1  xx xx xx xx          .RES    NOBJ+1
 006A27  1  xx xx xx xx  
 006A2B  1  xx xx xx xx  
-006A3A  1  xx xx xx xx  o_t:            .RES    NOBJ+1  ; shell: fuse; flak, blast: life
+006A3A  1               o_t:
+006A3A  1  xx xx xx xx          .RES    NOBJ+1          ; shell: fuse; flak, blast: life
 006A3E  1  xx xx xx xx  
 006A42  1  xx xx xx xx  
-006A51  1  xx xx xx xx  o_mxl:          .RES    NOBJ+1  ; bomber: where it lets go (x, signed 16)
+006A51  1               o_mxl:
+006A51  1  xx xx xx xx          .RES    NOBJ+1          ; bomber: where it lets go (x, signed 16)
 006A55  1  xx xx xx xx  
 006A59  1  xx xx xx xx  
-006A68  1  xx xx xx xx  o_mxh:          .RES    NOBJ+1
+006A68  1               o_mxh:
+006A68  1  xx xx xx xx          .RES    NOBJ+1
 006A6C  1  xx xx xx xx  
 006A70  1  xx xx xx xx  
-006A7F  1  xx xx xx xx  o_dr:           .RES    NOBJ+1  ; bomber: its bomb has gone
+006A7F  1               o_dr:
+006A7F  1  xx xx xx xx          .RES    NOBJ+1          ; bomber: its bomb has gone
 006A83  1  xx xx xx xx  
 006A87  1  xx xx xx xx  
 006A96  1               
-006A96  1  xx xx xx xx  n_type:         .RES    NTYPES  ; how many of each in the sky (each frame)
+006A96  1               n_type:
+006A96  1  xx xx xx xx          .RES    NTYPES          ; how many of each in the sky (each frame)
 006A9A  1  xx xx xx xx  
 006A9E  1               n_shells        = n_type+OT_SHELL
 006A9E  1               n_bombers       = n_type+OT_BOMBER
 006A9E  1               n_bombs         = n_type+OT_BOMB
 006A9E  1               n_drones        = n_type+OT_DRONE
 006A9E  1               n_heads         = n_type+OT_HEAD
-006A9E  1  xx           dr_y:           .RES    1       ; the lowest drone diving (0 none)
-006A9F  1  xx           wh_y:           .RES    1       ; the lowest warhead on the screen (0 none)
-006AA0  1  xx           vo_pat:         .RES    1       ; place: the pattern and flags
-006AA1  1  xx           vo_flag:        .RES    1
+006A9E  1               dr_y:
+006A9E  1  xx                   .RES    1               ; the lowest drone diving (0 none)
+006A9F  1               wh_y:
+006A9F  1  xx                   .RES    1               ; the lowest warhead on the screen (0 none)
+006AA0  1               vo_pat:
+006AA0  1  xx                   .RES    1               ; place: the pattern and flags
+006AA1  1               vo_flag:
+006AA1  1  xx                   .RES    1
 006AA2  1               
 006AA2  1               ; the gun
-006AA2  1  xx           g_ang:          .RES    1       ; from straight up, signed (256ths of a turn)
-006AA3  1  xx           g_fuse:         .RES    1       ; frames
-006AA4  1  xx           fire_cd:        .RES    1
-006AA5  1  xx           turn_t:         .RES    1
-006AA6  1  xx           turn_dir:       .RES    1       ; 1 right, $FF left
-006AA7  1  xx           v_t:            .RES    1       ; up / down held
-006AA8  1  xx           v_dir:          .RES    1       ; 1 down, $FF up
-006AA9  1  xx           aim_xf:         .RES    1       ; the aim point: x (16 bits) and fraction,
-006AAA  1  xx           aim_xl:         .RES    1
-006AAB  1  xx           aim_xh:         .RES    1
-006AAC  1  xx           aim_yf:         .RES    1       ; y and fraction
-006AAD  1  xx           aim_y:          .RES    1
-006AAE  1  xx xx        aim_v:          .RES    2       ; its speed, 8.8
-006AB0  1  xx           aim_idle:       .RES    1       ; frames since it moved
-006AB1  1  xx           ammo:           .RES    1       ; rounds in the magazine
-006AB2  1  xx           reloading:      .RES    1
-006AB3  1  xx           load_t:         .RES    1       ; frames to the next round loaded
-006AB4  1  xx           gun_hurt:       .RES    1       ; frames until the gun is mended (0: fine)
+006AA2  1               g_ang:
+006AA2  1  xx                   .RES    1               ; from straight up, signed (256ths of a turn)
+006AA3  1               g_fuse:
+006AA3  1  xx                   .RES    1               ; frames
+006AA4  1               fire_cd:
+006AA4  1  xx                   .RES    1
+006AA5  1               turn_t:
+006AA5  1  xx                   .RES    1
+006AA6  1               turn_dir:
+006AA6  1  xx                   .RES    1               ; 1 right, $FF left
+006AA7  1               v_t:
+006AA7  1  xx                   .RES    1               ; up / down held
+006AA8  1               v_dir:
+006AA8  1  xx                   .RES    1               ; 1 down, $FF up
+006AA9  1               aim_xf:
+006AA9  1  xx                   .RES    1               ; the aim point: x (16 bits) and fraction,
+006AAA  1               aim_xl:
+006AAA  1  xx                   .RES    1
+006AAB  1               aim_xh:
+006AAB  1  xx                   .RES    1
+006AAC  1               aim_yf:
+006AAC  1  xx                   .RES    1               ; y and fraction
+006AAD  1               aim_y:
+006AAD  1  xx                   .RES    1
+006AAE  1               aim_v:
+006AAE  1  xx xx                .RES    2               ; its speed, 8.8
+006AB0  1               aim_idle:
+006AB0  1  xx                   .RES    1               ; frames since it moved
+006AB1  1               ammo:
+006AB1  1  xx                   .RES    1               ; rounds in the magazine
+006AB2  1               reloading:
+006AB2  1  xx                   .RES    1
+006AB3  1               load_t:
+006AB3  1  xx                   .RES    1               ; frames to the next round loaded
+006AB4  1               gun_hurt:
+006AB4  1  xx                   .RES    1               ; frames until the gun is mended (0: fine)
 006AB5  1               
 006AB5  1               ; the towns and the waves
-006AB5  1  xx xx xx xx  town_hp:        .RES    NTOWNS
-006AB9  1  xx xx xx xx  town_dirty:     .RES    NTOWNS
-006ABD  1  xx           towns_up:       .RES    1
-006ABE  1  xx           wave:           .RES    1
-006ABF  1  xx           level:          .RES    1       ; how hard (objects.asm): the wave, at most 24
-006AC0  1  xx           w_bomb:         .RES    1       ; still to come this wave: bombers,
-006AC1  1  xx           w_drone:        .RES    1       ; drones,
-006AC2  1  xx           w_head:         .RES    1       ; warheads (in this order: w_bomb-1+kind)
-006AC3  1  xx           w_kind:         .RES    1
-006AC4  1  xx           w_max:          .RES    1       ; bombers and drones at once
-006AC5  1  xx           w_gap:          .RES    1       ; frames between them
-006AC6  1  xx           spawn_t:        .RES    1
-006AC7  1  xx           gap_t:          .RES    1       ; frames to the next wave (0: one is on)
-006AC8  1  xx           dawn_d:         .RES    1       ; the sky: 0 night .. 8 dawn
-006AC9  1  xx           mb_len:         .RES    1       ; the message being built
-006ACA  1  xx           over_t:         .RES    1       ; frames left after the valley falls
-006ACB  1  xx xx xx     score:          .RES    3       ; BCD, low byte first
-006ACE  1  xx xx xx     hiscore:        .RES    3
-006AD1  1  xx xx        sb_v:           .RES    2       ; spawn_bomber, raider_new
-006AD3  1  xx xx        sb_cap:         .RES    2
-006AD5  1  xx           sb_h:           .RES    1
-006AD6  1  xx           sb_t:           .RES    1
-006AD7  1  xx           sb_c:           .RES    1
-006AD8  1  xx xx        sb_m:           .RES    2
-006ADA  1  xx xx xx xx  msg_buf:        .RES    64
+006AB5  1               town_hp:
+006AB5  1  xx xx xx xx          .RES    NTOWNS
+006AB9  1               town_dirty:
+006AB9  1  xx xx xx xx          .RES    NTOWNS
+006ABD  1               towns_up:
+006ABD  1  xx                   .RES    1
+006ABE  1               wave:
+006ABE  1  xx                   .RES    1
+006ABF  1               level:
+006ABF  1  xx                   .RES    1               ; how hard (objects.asm): the wave, at most 24
+006AC0  1               w_bomb:
+006AC0  1  xx                   .RES    1               ; still to come this wave: bombers,
+006AC1  1               w_drone:
+006AC1  1  xx                   .RES    1               ; drones,
+006AC2  1               w_head:
+006AC2  1  xx                   .RES    1               ; warheads (in this order: w_bomb-1+kind)
+006AC3  1               w_kind:
+006AC3  1  xx                   .RES    1
+006AC4  1               w_max:
+006AC4  1  xx                   .RES    1               ; bombers and drones at once
+006AC5  1               w_gap:
+006AC5  1  xx                   .RES    1               ; frames between them
+006AC6  1               spawn_t:
+006AC6  1  xx                   .RES    1
+006AC7  1               gap_t:
+006AC7  1  xx                   .RES    1               ; frames to the next wave (0: one is on)
+006AC8  1               dawn_d:
+006AC8  1  xx                   .RES    1               ; the sky: 0 night .. 8 dawn
+006AC9  1               mb_len:
+006AC9  1  xx                   .RES    1               ; the message being built
+006ACA  1               over_t:
+006ACA  1  xx                   .RES    1               ; frames left after the valley falls
+006ACB  1               score:
+006ACB  1  xx xx xx             .RES    3               ; BCD, low byte first
+006ACE  1               hiscore:
+006ACE  1  xx xx xx             .RES    3
+006AD1  1               sb_v:
+006AD1  1  xx xx                .RES    2               ; spawn_bomber, raider_new
+006AD3  1               sb_cap:
+006AD3  1  xx xx                .RES    2
+006AD5  1               sb_h:
+006AD5  1  xx                   .RES    1
+006AD6  1               sb_t:
+006AD6  1  xx                   .RES    1
+006AD7  1               sb_c:
+006AD7  1  xx                   .RES    1
+006AD8  1               sb_m:
+006AD8  1  xx xx                .RES    2
+006ADA  1               msg_buf:
+006ADA  1  xx xx xx xx          .RES    64
 006ADE  1  xx xx xx xx  
 006AE2  1  xx xx xx xx  
 006B1A  1               
 006B1A  1               ; the card
-006B1A  1  xx xx xx xx  s_xl:           .RES    NSPR    ; sprite shadows
+006B1A  1               s_xl:
+006B1A  1  xx xx xx xx          .RES    NSPR            ; sprite shadows
 006B1E  1  xx xx xx xx  
 006B22  1  xx xx xx xx  
-006B32  1  xx xx xx xx  s_xh:           .RES    NSPR
+006B32  1               s_xh:
+006B32  1  xx xx xx xx          .RES    NSPR
 006B36  1  xx xx xx xx  
 006B3A  1  xx xx xx xx  
-006B4A  1  xx xx xx xx  s_yl:           .RES    NSPR
+006B4A  1               s_yl:
+006B4A  1  xx xx xx xx          .RES    NSPR
 006B4E  1  xx xx xx xx  
 006B52  1  xx xx xx xx  
-006B62  1  xx xx xx xx  s_yh:           .RES    NSPR
+006B62  1               s_yh:
+006B62  1  xx xx xx xx          .RES    NSPR
 006B66  1  xx xx xx xx  
 006B6A  1  xx xx xx xx  
-006B7A  1  xx xx xx xx  s_pat:          .RES    NSPR
+006B7A  1               s_pat:
+006B7A  1  xx xx xx xx          .RES    NSPR
 006B7E  1  xx xx xx xx  
 006B82  1  xx xx xx xx  
-006B92  1  xx xx xx xx  s_fl:           .RES    NSPR
+006B92  1               s_fl:
+006B92  1  xx xx xx xx          .RES    NSPR
 006B96  1  xx xx xx xx  
 006B9A  1  xx xx xx xx  
-006BAA  1  xx           td_col:         .RES    1       ; town_draw
-006BAB  1  xx           td_row:         .RES    1
-006BAC  1  xx           frame_ctr:      .RES    1
-006BAD  1  xx           hud_on:         .RES    1
-006BAE  1  xx           pal_dirty:      .RES    1
-006BAF  1  xx           glow_t:         .RES    1       ; the horizon glows (a town hit)
-006BB0  1  xx           txt_color:      .RES    1
-006BB1  1  xx           msg_color:      .RES    1
-006BB2  1  xx           msg_t:          .RES    1
-006BB3  1  xx           g_val:          .RES    1       ; a gauge
-006BB4  1  xx           g_max:          .RES    1
-006BB5  1  xx           g_px:           .RES    1
-006BB6  1  xx           g_col:          .RES    1       ; its color (0: by how full)
-006BB7  1  xx           ic_n:           .RES    1       ; a row of icons
-006BB8  1  xx           ic_cells:       .RES    1
-006BB9  1  xx           ic_gl:          .RES    1
-006BBA  1  xx           ic_on:          .RES    1
-006BBB  1  xx           ic_off:         .RES    1
+006BAA  1               td_col:
+006BAA  1  xx                   .RES    1               ; town_draw
+006BAB  1               td_row:
+006BAB  1  xx                   .RES    1
+006BAC  1               frame_ctr:
+006BAC  1  xx                   .RES    1
+006BAD  1               hud_on:
+006BAD  1  xx                   .RES    1
+006BAE  1               pal_dirty:
+006BAE  1  xx                   .RES    1
+006BAF  1               glow_t:
+006BAF  1  xx                   .RES    1               ; the horizon glows (a town hit)
+006BB0  1               txt_color:
+006BB0  1  xx                   .RES    1
+006BB1  1               msg_color:
+006BB1  1  xx                   .RES    1
+006BB2  1               msg_t:
+006BB2  1  xx                   .RES    1
+006BB3  1               g_val:
+006BB3  1  xx                   .RES    1               ; a gauge
+006BB4  1               g_max:
+006BB4  1  xx                   .RES    1
+006BB5  1               g_px:
+006BB5  1  xx                   .RES    1
+006BB6  1               g_col:
+006BB6  1  xx                   .RES    1               ; its color (0: by how full)
+006BB7  1               ic_n:
+006BB7  1  xx                   .RES    1               ; a row of icons
+006BB8  1               ic_cells:
+006BB8  1  xx                   .RES    1
+006BB9  1               ic_gl:
+006BB9  1  xx                   .RES    1
+006BBA  1               ic_on:
+006BBA  1  xx                   .RES    1
+006BBB  1               ic_off:
+006BBB  1  xx                   .RES    1
 006BBC  1               
 006BBC  1               ; input
-006BBC  1  xx           k_fire:         .RES    1
-006BBD  1  xx           k_reload:       .RES    1
-006BBE  1  xx           k_start:        .RES    1
-006BBF  1  xx           k_pause:        .RES    1
-006BC0  1  xx           k_quit:         .RES    1
-006BC1  1  xx xx xx xx  kq:             .RES    KQ_SIZE ; keys found since the last frame
+006BBC  1               k_fire:
+006BBC  1  xx                   .RES    1
+006BBD  1               k_reload:
+006BBD  1  xx                   .RES    1
+006BBE  1               k_start:
+006BBE  1  xx                   .RES    1
+006BBF  1               k_pause:
+006BBF  1  xx                   .RES    1
+006BC0  1               k_quit:
+006BC0  1  xx                   .RES    1
+006BC1  1               kq:
+006BC1  1  xx xx xx xx          .RES    KQ_SIZE         ; keys found since the last frame
 006BC5  1  xx xx xx xx  
-006BC9  1  xx           kq_n:           .RES    1
-006BCA  1  xx           kq_i:           .RES    1
-006BCB  1  xx xx        pw_cnt:         .RES    2
-006BCD  1  xx           jy:             .RES    1
-006BCE  1  xx           joy_prev:       .RES    1
-006BCF  1  xx           joy_t:          .RES    1
-006BD0  1  xx           attract:        .RES    1       ; the title pages (effects silent, no high score)
-006BD1  1  xx           paused:         .RES    1
+006BC9  1               kq_n:
+006BC9  1  xx                   .RES    1
+006BCA  1               kq_i:
+006BCA  1  xx                   .RES    1
+006BCB  1               pw_cnt:
+006BCB  1  xx xx                .RES    2
+006BCD  1               jy:
+006BCD  1  xx                   .RES    1
+006BCE  1               joy_prev:
+006BCE  1  xx                   .RES    1
+006BCF  1               joy_t:
+006BCF  1  xx                   .RES    1
+006BD0  1               attract:
+006BD0  1  xx                   .RES    1               ; the title pages (effects silent, no high score)
+006BD1  1               paused:
+006BD1  1  xx                   .RES    1
 006BD2  1               
 006BD2  1               ; sound
-006BD2  1  xx           sfx_on:         .RES    1
-006BD3  1  xx xx        sfx_p:          .RES    2
-006BD5  1  xx xx        sfx_p0:         .RES    2
-006BD7  1  xx xx        sfx_d:          .RES    2
-006BD9  1  xx           sfx_len:        .RES    1
-006BDA  1  xx           sfx_left:       .RES    1
-006BDB  1  xx           sfx_vol:        .RES    1
-006BDC  1  xx           sfx_reps:       .RES    1
-006BDD  1  xx           sfx_flags:      .RES    1
-006BDE  1  xx           boom_on:        .RES    1
-006BDF  1  xx xx        boom_vol:       .RES    2
-006BE1  1  xx           boom_dec:       .RES    1
-006BE2  1  xx           boom_np:        .RES    1
-006BE3  1  xx           boom_npdiv:     .RES    1
-006BE4  1  xx           boom_npt:       .RES    1
-006BE5  1  xx xx        boom_tp:        .RES    2
-006BE7  1  xx           hum_per:        .RES    1       ; channel B's hum: period (x 16 us)
-006BE8  1  xx           hum_vol:        .RES    1       ; and volume (0: quiet)
+006BD2  1               sfx_on:
+006BD2  1  xx                   .RES    1
+006BD3  1               sfx_p:
+006BD3  1  xx xx                .RES    2
+006BD5  1               sfx_p0:
+006BD5  1  xx xx                .RES    2
+006BD7  1               sfx_d:
+006BD7  1  xx xx                .RES    2
+006BD9  1               sfx_len:
+006BD9  1  xx                   .RES    1
+006BDA  1               sfx_left:
+006BDA  1  xx                   .RES    1
+006BDB  1               sfx_vol:
+006BDB  1  xx                   .RES    1
+006BDC  1               sfx_reps:
+006BDC  1  xx                   .RES    1
+006BDD  1               sfx_flags:
+006BDD  1  xx                   .RES    1
+006BDE  1               boom_on:
+006BDE  1  xx                   .RES    1
+006BDF  1               boom_vol:
+006BDF  1  xx xx                .RES    2
+006BE1  1               boom_dec:
+006BE1  1  xx                   .RES    1
+006BE2  1               boom_np:
+006BE2  1  xx                   .RES    1
+006BE3  1               boom_npdiv:
+006BE3  1  xx                   .RES    1
+006BE4  1               boom_npt:
+006BE4  1  xx                   .RES    1
+006BE5  1               boom_tp:
+006BE5  1  xx xx                .RES    2
+006BE7  1               hum_per:
+006BE7  1  xx                   .RES    1               ; channel B's hum: period (x 16 us)
+006BE8  1               hum_vol:
+006BE8  1  xx                   .RES    1               ; and volume (0: quiet)
 006BE9  1               
 006BE9  1               ; music
-006BE9  1  xx           mus_on:         .RES    1
-006BEA  1  xx xx        mus_pb:         .RES    2       ; where each voice is: bass,
-006BEC  1  xx xx        mus_pc:         .RES    2       ; melody (mus_pb+2: mv_ptrofs)
-006BEE  1  xx xx        mus_sb:         .RES    2       ; where they start (a loop)
-006BF0  1  xx xx        mus_sc:         .RES    2
-006BF2  1  xx           mus_tb:         .RES    1       ; frames into each voice's note
-006BF3  1  xx           mus_tc:         .RES    1
-006BF4  1  xx           mus_loop:       .RES    1
-006BF5  1  xx           mus_top:        .RES    1
-006BF6  1  xx           mus_floor:      .RES    1
-006BF7  1  xx           mus_live:       .RES    1
-006BF8  1  xx           mus_ch:         .RES    1
+006BE9  1               mus_on:
+006BE9  1  xx                   .RES    1
+006BEA  1               mus_pb:
+006BEA  1  xx xx                .RES    2               ; where each voice is: bass,
+006BEC  1               mus_pc:
+006BEC  1  xx xx                .RES    2               ; melody (mus_pb+2: mv_ptrofs)
+006BEE  1               mus_sb:
+006BEE  1  xx xx                .RES    2               ; where they start (a loop)
+006BF0  1               mus_sc:
+006BF0  1  xx xx                .RES    2
+006BF2  1               mus_tb:
+006BF2  1  xx                   .RES    1               ; frames into each voice's note
+006BF3  1               mus_tc:
+006BF3  1  xx                   .RES    1
+006BF4  1               mus_loop:
+006BF4  1  xx                   .RES    1
+006BF5  1               mus_top:
+006BF5  1  xx                   .RES    1
+006BF6  1               mus_floor:
+006BF6  1  xx                   .RES    1
+006BF7  1               mus_live:
+006BF7  1  xx                   .RES    1
+006BF8  1               mus_ch:
+006BF8  1  xx                   .RES    1
 006BF9  1               
 006BF9  1               ; the title and the demo
-006BF9  1  xx xx        title_t:        .RES    2       ; frames left on this page
-006BFB  1  xx           guard:          .RES    1       ; frames a key is ignored
-006BFC  1  xx           logo_on:        .RES    1
-006BFD  1  xx           ix_dir:         .RES    1       ; the intro's aim point: across,
-006BFE  1  xx           iy_dir:         .RES    1       ; up and down
-006BFF  1  xx           fire_tmr:       .RES    1       ; frames to its next shot
-006C00  1  xx           da_best:        .RES    1       ; demo_ai
-006C01  1  xx           da_slot:        .RES    1
-006C02  1  xx xx xx     da_x:           .RES    3       ; where the target will be (fraction, 16)
-006C05  1  xx xx xx     da_y:           .RES    3
-006C08  1  xx           da_ex:          .RES    1
-006C09  1  xx           da_ey:          .RES    1
-006C0A  1  xx           da_dx:          .RES    1
-006C0B  1  xx           da_dy:          .RES    1
-006C0C  1  xx           da_far:         .RES    1
+006BF9  1               title_t:
+006BF9  1  xx xx                .RES    2               ; frames left on this page
+006BFB  1               guard:
+006BFB  1  xx                   .RES    1               ; frames a key is ignored
+006BFC  1               logo_on:
+006BFC  1  xx                   .RES    1
+006BFD  1               ix_dir:
+006BFD  1  xx                   .RES    1               ; the intro's aim point: across,
+006BFE  1               iy_dir:
+006BFE  1  xx                   .RES    1               ; up and down
+006BFF  1               fire_tmr:
+006BFF  1  xx                   .RES    1               ; frames to its next shot
+006C00  1               da_best:
+006C00  1  xx                   .RES    1               ; demo_ai
+006C01  1               da_slot:
+006C01  1  xx                   .RES    1
+006C02  1               da_x:
+006C02  1  xx xx xx             .RES    3               ; where the target will be (fraction, 16)
+006C05  1               da_y:
+006C05  1  xx xx xx             .RES    3
+006C08  1               da_ex:
+006C08  1  xx                   .RES    1
+006C09  1               da_ey:
+006C09  1  xx                   .RES    1
+006C0A  1               da_dx:
+006C0A  1  xx                   .RES    1
+006C0B  1               da_dy:
+006C0B  1  xx                   .RES    1
+006C0C  1               da_far:
+006C0C  1  xx                   .RES    1
 006C0D  1               
 006C0D  1               ; the high score table
-006C0D  1  xx xx xx xx  hs_score:       .RES    HS_N*3  ; BCD, low byte first
+006C0D  1               hs_score:
+006C0D  1  xx xx xx xx          .RES    HS_N*3          ; BCD, low byte first
 006C11  1  xx xx xx xx  
 006C15  1  xx xx xx xx  
-006C1C  1  xx xx xx xx  hs_name:        .RES    HS_N*3
+006C1C  1               hs_name:
+006C1C  1  xx xx xx xx          .RES    HS_N*3
 006C20  1  xx xx xx xx  
 006C24  1  xx xx xx xx  
-006C2B  1  xx           hs_hl:          .RES    1       ; the line being entered ($FF none)
-006C2C  1  xx           hs_i:           .RES    1
-006C2D  1  xx           hs_o:           .RES    1
-006C2E  1  xx           hs_z:           .RES    1
-006C2F  1  xx           ent_pos:        .RES    1       ; the initial being typed (3: done)
-006C30  1  xx           ent_ofs:        .RES    1
-006C31  1  xx           wf_n:           .RES    1
-006C32  1  xx xx xx xx  ln_buf:         .RES    20
+006C2B  1               hs_hl:
+006C2B  1  xx                   .RES    1               ; the line being entered ($FF none)
+006C2C  1               hs_i:
+006C2C  1  xx                   .RES    1
+006C2D  1               hs_o:
+006C2D  1  xx                   .RES    1
+006C2E  1               hs_z:
+006C2E  1  xx                   .RES    1
+006C2F  1               ent_pos:
+006C2F  1  xx                   .RES    1               ; the initial being typed (3: done)
+006C30  1               ent_ofs:
+006C30  1  xx                   .RES    1
+006C31  1               wf_n:
+006C31  1  xx                   .RES    1
+006C32  1               ln_buf:
+006C32  1  xx xx xx xx          .RES    20
 006C36  1  xx xx xx xx  
 006C3A  1  xx xx xx xx  
-006C46  1  xx xx xx xx  hs_fcb:         .RES    33
+006C46  1               hs_fcb:
+006C46  1  xx xx xx xx          .RES    33
 006C4A  1  xx xx xx xx  
 006C4E  1  xx xx xx xx  
-006C67  1  xx xx xx xx  hs_buf:         .RES    128
+006C67  1               hs_buf:
+006C67  1  xx xx xx xx          .RES    128
 006C6B  1  xx xx xx xx  
 006C6F  1  xx xx xx xx  
 006CE7  1               
-006CE7  1  xx xx        wait16:         .RES    2
-006CE9  1  xx           pace_ok:        .RES    1
-006CEA  1  xx           pace_sec:       .RES    1
-006CEB  1  xx           pace_frames:    .RES    1
+006CE7  1               wait16:
+006CE7  1  xx xx                .RES    2
+006CE9  1               pace_ok:
+006CE9  1  xx                   .RES    1
+006CEA  1               pace_sec:
+006CEA  1  xx                   .RES    1
+006CEB  1               pace_frames:
+006CEB  1  xx                   .RES    1
 006CEC  1               
 006CEC  1               prog_end:
 006CEC  1                       .ASSERT prog_end <= SQ1_LO, error, "the program runs into the square tables"

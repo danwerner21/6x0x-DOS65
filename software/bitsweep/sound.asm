@@ -173,14 +173,22 @@ sfx_play:
         RTS
 
 ;                 BIT1  BIT2  POWER EAT   DIE   LIFE  CLEAR TICK  BONUS
-sx_p0lo:  .BYTE   <170, <230, <420, <700, <140, <110, <300, <90,  <260
-sx_p0hi:  .BYTE   >170, >230, >420, >700, >140, >110, >300, >90,  >260
-sx_dlo:   .BYTE   <20,  <-20, <-14, <-40, <9,   <0,   <-8,  <0,   <-18
-sx_dhi:   .BYTE   >20,  >-20, >-14, >-40, >9,   >0,   >-8,  >0,   >-18
-sx_len:   .BYTE   4,    4,    24,   16,   56,   48,   30,   2,    10
-sx_vol:   .BYTE   11,   11,   12,   13,   13,   12,   12,   9,    12
-sx_reps:  .BYTE   1,    1,    1,    2,    2,    1,    2,    1,    3
-sx_flags: .BYTE   0,    0,    0,    0,    0,    1,    0,    0,    0
+sx_p0lo:
+        .BYTE   <170, <230, <420, <700, <140, <110, <300, <90,  <260
+sx_p0hi:
+        .BYTE   >170, >230, >420, >700, >140, >110, >300, >90,  >260
+sx_dlo:
+        .BYTE   <20,  <-20, <-14, <-40, <9,   <0,   <-8,  <0,   <-18
+sx_dhi:
+        .BYTE   >20,  >-20, >-14, >-40, >9,   >0,   >-8,  >0,   >-18
+sx_len:
+        .BYTE   4,    4,    24,   16,   56,   48,   30,   2,    10
+sx_vol:
+        .BYTE   11,   11,   12,   13,   13,   12,   12,   9,    12
+sx_reps:
+        .BYTE   1,    1,    1,    2,    2,    1,    2,    1,    3
+sx_flags:
+        .BYTE   0,    0,    0,    0,    0,    1,    0,    0,    0
 
 sfx_tick:
         LDX     #0
@@ -241,10 +249,14 @@ HUM_EYES        = 2
 HUM_RUSH1       = 3             ; HUM_RUSH1-1+rush, so keep them in order
 HUM_RUSH2       = 4
 
-hum_lo:   .WORD   150, 300, 70,  135, 120
-hum_hi:   .WORD   210, 340, 100, 195, 180
-hum_step: .BYTE   3,   8,   6,   5,   8
-hum_vol:  .BYTE   5,   6,   6,   5,   6
+hum_lo:
+        .WORD   150, 300, 70,  135, 120
+hum_hi:
+        .WORD   210, 340, 100, 195, 180
+hum_step:
+        .BYTE   3,   8,   6,   5,   8
+hum_vol:
+        .BYTE   5,   6,   6,   5,   6
 
 hum_tick:
         LDX     #1
@@ -365,13 +377,20 @@ mus_start:
         RTS
 
 ;                 START          TITLE          CLEAR          OVER
-song_b_lo:  .BYTE <jingle_bass,  <title_bass,   <clear_bass,   <over_bass
-song_b_hi:  .BYTE >jingle_bass,  >title_bass,   >clear_bass,   >over_bass
-song_t_lo:  .BYTE <jingle_tune,  <title_tune,   <clear_tune,   <over_tune
-song_t_hi:  .BYTE >jingle_tune,  >title_tune,   >clear_tune,   >over_tune
-song_loop:  .BYTE 0,             1,             0,             0
-song_top:   .BYTE 13,            11,            13,            12
-song_floor: .BYTE 7,             5,             7,             6
+song_b_lo:
+        .BYTE   <jingle_bass,  <title_bass,   <clear_bass,   <over_bass
+song_b_hi:
+        .BYTE   >jingle_bass,  >title_bass,   >clear_bass,   >over_bass
+song_t_lo:
+        .BYTE   <jingle_tune,  <title_tune,   <clear_tune,   <over_tune
+song_t_hi:
+        .BYTE   >jingle_tune,  >title_tune,   >clear_tune,   >over_tune
+song_loop:
+        .BYTE   0,             1,             0,             0
+song_top:
+        .BYTE   13,            11,            13,            12
+song_floor:
+        .BYTE   7,             5,             7,             6
 
 mus_tick:
         LDA     mus_on
@@ -480,7 +499,8 @@ voice:
 @done:
         RTS
 
-mv_ptrofs:      .BYTE   0, 2
+mv_ptrofs:
+        .BYTE   0, 2
 
 ; MIDI note -> data value
         .DEFINE N(m) (m-35)
@@ -502,8 +522,8 @@ jingle_bass:
         .BYTE   $FF
 
 ; "Clock Cycle": the title loop, A minor, 8 bars, an eighth = 7 frames
-TE = 7
-TQ = 14
+TE              = 7
+TQ              = 14
 title_tune:
         .BYTE   N(69),TQ, N(72),TQ, N(76),TE, N(74),TE, N(72),TE, N(71),TE
         .BYTE   N(69),TQ, N(64),TQ, N(69),TE, N(71),TE, N(72),TE, N(74),TE

@@ -5,3 +5,5 @@ gamefiles/
 *.out
 .vscode/
 .claude/
+# Kept out of the public repo; to move to a private repo
+software/abacus-cobol64-src/

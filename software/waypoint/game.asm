@@ -511,10 +511,14 @@ times_thr:
 ; thrust per throttle step (1/65536 steps a frame per frame) by |tilt|
 ; 0-4 (22.5 degrees each): across = 288 sin, up = 288 cos
 ; THRUST_UNIT x sin / cos of 0, 22.5, 45, 67.5, 90 degrees
-th_xlo:         .BYTE   <0,   <43,  <79,  <103, <112
-th_xhi:         .BYTE   >0,   >43,  >79,  >103, >112
-th_ylo:         .BYTE   <112, <103, <79,  <43,  <0
-th_yhi:         .BYTE   >112, >103, >79,  >43,  >0
+th_xlo:
+        .BYTE   <0,   <43,  <79,  <103, <112
+th_xhi:
+        .BYTE   >0,   >43,  >79,  >103, >112
+th_ylo:
+        .BYTE   <112, <103, <79,  <43,  <0
+th_yhi:
+        .BYTE   >112, >103, >79,  >43,  >0
         .ASSERT THRUST_UNIT = 112, error, "th_x / th_y are worked out for 112"
 
 ; burning - C set if the engine is lit (throttle open, fuel left)
@@ -575,7 +579,8 @@ move:
         LDA     vx_i
         BPL     :+
         DEY
-:       ADC     lx_lo
+:
+        ADC     lx_lo
         STA     lx_lo
         TYA
         ADC     lx_hi
@@ -588,7 +593,8 @@ move:
         LDA     vy_i
         BPL     :+
         DEY
-:       ADC     ly_lo
+:
+        ADC     ly_lo
         STA     ly_lo
         TYA
         ADC     ly_hi
@@ -1025,8 +1031,10 @@ crash:
 
 BURST_FRAMES    = 40
 ; debris speeds (whole parts; fractions random): out both ways, up
-db_vxi:         .BYTE   $FE, $FF, $FF, $00, $00, $01
-db_vyi:         .BYTE   $FE, $FD, $FE, $FD, $FE, $FE
+db_vxi:
+        .BYTE   $FE, $FF, $FF, $00, $00, $01
+db_vyi:
+        .BYTE   $FE, $FD, $FE, $FD, $FE, $FE
 
 ; debris_step - the burst's frames; the bits fly, fall and settle
 debris_step:
@@ -1069,7 +1077,8 @@ debris_step:
         LDA     d_vxi,X
         BPL     :+
         DEY
-:       ADC     d_xlo,X
+:
+        ADC     d_xlo,X
         STA     d_xlo,X
         TYA
         ADC     d_xhi,X
@@ -1082,7 +1091,8 @@ debris_step:
         LDA     d_vyi,X
         BPL     :+
         DEY
-:       ADC     d_ylo,X
+:
+        ADC     d_ylo,X
         STA     d_ylo,X
         TYA
         ADC     d_yhi,X
@@ -1128,7 +1138,7 @@ debris_step:
 ; Scoring.  add_score: Y = entry of sc_tab (3-byte BCD, low first).
 ;----------------------------------------------------------------
 sc_tab:
-        .BYTE   $00,$01,$00, $00,$02,$00, $00,$03,$00   ; 100 200 300
+        .BYTE   $00,$01,$00, $00,$02,$00, $00,$03,$00; 100 200 300
 
 add_score:
         TYA
@@ -1298,7 +1308,7 @@ key_map:
 keys_code:
         .BYTE   $F8, 'A', 'a', $F9, 'D', 'd', $F6, 'W', 'w', $F7, 'S', 's'
         .BYTE   ' ', $0D, 'P', 'p', $1B
-KEYS_N = * - keys_code
+KEYS_N          = * - keys_code
 keys_act:
         .BYTE   $12, $12, $12, $11, $11, $11, $21, $21, $21, $22, $22, $22
         .BYTE   $30, $30, $31, $31, $32
@@ -1472,32 +1482,60 @@ rand:
 ;----------------------------------------------------------------
 ; Strings
 ;----------------------------------------------------------------
-s_help:         .BYTE   "LEFT/RIGHT TILT   UP/DOWN THROTTLE   0-8 SET IT   SPACE CUT   P   ESC",0
-s_over:         .BYTE   "GAME  OVER",0
-s_paused:       .BYTE   "PAUSED - PRESS P TO GO ON",0
-s_nofuel:       .BYTE   "OUT OF FUEL!",0
-s_tipped:       .BYTE   "CRASHED - NOT UPRIGHT",0
-s_missed:       .BYTE   "CRASHED - MISSED THE PAD",0
-s_toofast:      .BYTE   "CRASHED - CAME DOWN TOO FAST",0
-s_slid:         .BYTE   "CRASHED - MOVING SIDEWAYS",0
-s_cleared:      .BYTE   "MOON CLEARED!  +1000 AND A SPARE LANDER",0
-s_fuelstop:     .BYTE   "FUEL STOP - TANKS FILLED",0
-s_delivered:    .BYTE   "DELIVERED!  ",0
-s_perfect:      .BYTE   "FEATHER LANDING +300",0
-s_good:         .BYTE   "GOOD LANDING +200",0
-s_firm:         .BYTE   "FIRM LANDING +100",0
-s_centred:      .BYTE   "  DEAD CENTRE +100",0
-s_timeb:        .BYTE   "  TIME +",0
-s_carry:        .BYTE   "CARRY ",0
-s_to_pad:       .BYTE   " TO ",0
+s_help:
+        .BYTE   "LEFT/RIGHT TILT   UP/DOWN THROTTLE   0-8 SET IT   SPACE CUT   P   ESC",0
+s_over:
+        .BYTE   "GAME  OVER",0
+s_paused:
+        .BYTE   "PAUSED - PRESS P TO GO ON",0
+s_nofuel:
+        .BYTE   "OUT OF FUEL!",0
+s_tipped:
+        .BYTE   "CRASHED - NOT UPRIGHT",0
+s_missed:
+        .BYTE   "CRASHED - MISSED THE PAD",0
+s_toofast:
+        .BYTE   "CRASHED - CAME DOWN TOO FAST",0
+s_slid:
+        .BYTE   "CRASHED - MOVING SIDEWAYS",0
+s_cleared:
+        .BYTE   "MOON CLEARED!  +1000 AND A SPARE LANDER",0
+s_fuelstop:
+        .BYTE   "FUEL STOP - TANKS FILLED",0
+s_delivered:
+        .BYTE   "DELIVERED!  ",0
+s_perfect:
+        .BYTE   "FEATHER LANDING +300",0
+s_good:
+        .BYTE   "GOOD LANDING +200",0
+s_firm:
+        .BYTE   "FIRM LANDING +100",0
+s_centred:
+        .BYTE   "  DEAD CENTRE +100",0
+s_timeb:
+        .BYTE   "  TIME +",0
+s_carry:
+        .BYTE   "CARRY ",0
+s_to_pad:
+        .BYTE   " TO ",0
 ; cargo (8)
-cg_0:           .BYTE   "WATER",0
-cg_1:           .BYTE   "OXYGEN",0
-cg_2:           .BYTE   "MEDICINE",0
-cg_3:           .BYTE   "SEEDS",0
-cg_4:           .BYTE   "SPARE PARTS",0
-cg_5:           .BYTE   "MAIL",0
-cg_6:           .BYTE   "TOOLS",0
-cg_7:           .BYTE   "ICE CORES",0
-cargo_lo:       .BYTE   <cg_0, <cg_1, <cg_2, <cg_3, <cg_4, <cg_5, <cg_6, <cg_7
-cargo_hi:       .BYTE   >cg_0, >cg_1, >cg_2, >cg_3, >cg_4, >cg_5, >cg_6, >cg_7
+cg_0:
+        .BYTE   "WATER",0
+cg_1:
+        .BYTE   "OXYGEN",0
+cg_2:
+        .BYTE   "MEDICINE",0
+cg_3:
+        .BYTE   "SEEDS",0
+cg_4:
+        .BYTE   "SPARE PARTS",0
+cg_5:
+        .BYTE   "MAIL",0
+cg_6:
+        .BYTE   "TOOLS",0
+cg_7:
+        .BYTE   "ICE CORES",0
+cargo_lo:
+        .BYTE   <cg_0, <cg_1, <cg_2, <cg_3, <cg_4, <cg_5, <cg_6, <cg_7
+cargo_hi:
+        .BYTE   >cg_0, >cg_1, >cg_2, >cg_3, >cg_4, >cg_5, >cg_6, >cg_7

@@ -436,277 +436,288 @@ sprites_write:
 ; object -> sprite number
 obj_spr:
         .REPEAT NBUGS, I
-        .BYTE   SPR_BUG+I
-        .ENDREP
-        .REPEAT NSTING, I
-        .BYTE   SPR_STING+I
-        .ENDREP
-        .REPEAT NSHARD, I
-        .BYTE   SPR_SHARD+I
-        .ENDREP
+            .BYTE   SPR_BUG+I
+            .ENDREP
+            .REPEAT NSTING, I
+                .BYTE   SPR_STING+I
+                .ENDREP
+                .REPEAT NSHARD, I
+                    .BYTE   SPR_SHARD+I
+                    .ENDREP
 
 ;----------------------------------------------------------------
 ; Text rows (Mixed mode).  txt_on maps text page 1 into bank A.
 ;----------------------------------------------------------------
 txt_on:
-        LDY     #PG_TEXT1
-        JMP     map_a
+                    LDY     #PG_TEXT1
+                    JMP     map_a
 
 ; put_text - string strp at col X, row Y, color txt_color.  Bank A mapped.
 put_text:
-        JSR     txt_addr
-        LDY     #0
+                    JSR     txt_addr
+                    LDY     #0
 @l:
-        LDA     (strp),Y
-        BEQ     @d
-        STA     (vptr),Y
-        LDA     txt_color
-        STA     (cptr),Y
-        INY
-        BNE     @l
+                    LDA     (strp),Y
+                    BEQ     @d
+                    STA     (vptr),Y
+                    LDA     txt_color
+                    STA     (cptr),Y
+                    INY
+                    BNE     @l
 @d:
-        RTS
+                    RTS
 
 ; txt_addr - vptr / cptr for col X, row Y
 txt_addr:
-        CLC
-        TXA
-        ADC     row80_lo,Y
-        STA     vptr
-        STA     cptr
-        LDA     row80_hi,Y
-        ADC     #>WIN
-        STA     vptr+1
-        CLC
-        ADC     #>(WIN_COLOR-WIN)
-        STA     cptr+1
-        RTS
+                    CLC
+                    TXA
+                    ADC     row80_lo,Y
+                    STA     vptr
+                    STA     cptr
+                    LDA     row80_hi,Y
+                    ADC     #>WIN
+                    STA     vptr+1
+                    CLC
+                    ADC     #>(WIN_COLOR-WIN)
+                    STA     cptr+1
+                    RTS
 
 ; clear_row - text row Y to spaces
 clear_row:
-        LDX     #0
-        JSR     txt_addr
-        LDY     #79
+                    LDX     #0
+                    JSR     txt_addr
+                    LDY     #79
 @l:
-        LDA     #' '
-        STA     (vptr),Y
-        LDA     #TC_DIGIT
-        STA     (cptr),Y
-        DEY
-        BPL     @l
-        RTS
+                    LDA     #' '
+                    STA     (vptr),Y
+                    LDA     #TC_DIGIT
+                    STA     (cptr),Y
+                    DEY
+                    BPL     @l
+                    RTS
 
 ; put_bcd - A = BCD byte as two digits at (vptr),Y; tmp2 bit 7 set while
 ; still blanking leading zeros.  Advances Y by 2.
 put_bcd:
-        PHA
-        LSR     A
-        LSR     A
-        LSR     A
-        LSR     A
-        JSR     @dig
-        PLA
-        AND     #$0F
+                    PHA
+                    LSR     A
+                    LSR     A
+                    LSR     A
+                    LSR     A
+                    JSR     @dig
+                    PLA
+                    AND     #$0F
 @dig:
-        BNE     @show
-        BIT     tmp2
-        BPL     @show
-        LDA     #' '
-        BRA     @put
+                    BNE     @show
+                    BIT     tmp2
+                    BPL     @show
+                    LDA     #' '
+                    BRA     @put
 @show:
-        STZ     tmp2
-        ORA     #'0'
+                    STZ     tmp2
+                    ORA     #'0'
 @put:
-        STA     (vptr),Y
-        LDA     #TC_DIGIT
-        STA     (cptr),Y
-        INY
-        RTS
+                    STA     (vptr),Y
+                    LDA     #TC_DIGIT
+                    STA     (cptr),Y
+                    INY
+                    RTS
 
 ; put_score6 - 3-byte BCD at (strp) (low byte first), col X, row Y
 put_score6:
-        JSR     txt_addr
-        LDA     #$80
-        STA     tmp2
-        LDY     #2
-        LDA     (strp),Y
-        LDY     #0
-        JSR     put_bcd
-        PHY
-        LDY     #1
-        LDA     (strp),Y
-        PLY
-        JSR     put_bcd
-        PHY
-        LDY     #0
-        LDA     (strp),Y
-        PLY
-        JSR     put_bcd
-        LDA     tmp2            ; all zero: show a single 0
-        BPL     @r
-        DEY
-        LDA     #'0'
-        STA     (vptr),Y
+                    JSR     txt_addr
+                    LDA     #$80
+                    STA     tmp2
+                    LDY     #2
+                    LDA     (strp),Y
+                    LDY     #0
+                    JSR     put_bcd
+                    PHY
+                    LDY     #1
+                    LDA     (strp),Y
+                    PLY
+                    JSR     put_bcd
+                    PHY
+                    LDY     #0
+                    LDA     (strp),Y
+                    PLY
+                    JSR     put_bcd
+                    LDA     tmp2            ; all zero: show a single 0
+                    BPL     @r
+                    DEY
+                    LDA     #'0'
+                    STA     (vptr),Y
 @r:
-        RTS
+                    RTS
 
 ;----------------------------------------------------------------
 ; hud_draw - score line; in a game also spare ships and the shield
 ; (text page mapped)
 ;----------------------------------------------------------------
 hud_draw:
-        STZ     hud_dirty
-        TEXTAT  2, ROW_SCORE, s_score, TC_LABEL
-        SETW16  strp, score
-        LDX     #8
-        LDY     #ROW_SCORE
-        JSR     put_score6
-        TEXTAT  32, ROW_SCORE, s_high, TC_LABEL
-        SETW16  strp, hiscore
-        LDX     #37
-        LDY     #ROW_SCORE
-        JSR     put_score6
-        LDA     in_game
-        BNE     @game
-        RTS
+                    STZ     hud_dirty
+                    TEXTAT  2, ROW_SCORE, s_score, TC_LABEL
+                    SETW16  strp, score
+                    LDX     #8
+                    LDY     #ROW_SCORE
+                    JSR     put_score6
+                    TEXTAT  32, ROW_SCORE, s_high, TC_LABEL
+                    SETW16  strp, hiscore
+                    LDX     #37
+                    LDY     #ROW_SCORE
+                    JSR     put_score6
+                    LDA     in_game
+                    BNE     @game
+                    RTS
 @game:
-        TEXTAT  66, ROW_SCORE, s_wave, TC_LABEL
-        LDX     #71
-        LDY     #ROW_SCORE
-        JSR     txt_addr
-        LDA     #$80
-        STA     tmp2
-        LDY     #0
-        LDA     wave_bcd
-        JSR     put_bcd
+                    TEXTAT  66, ROW_SCORE, s_wave, TC_LABEL
+                    LDX     #71
+                    LDY     #ROW_SCORE
+                    JSR     txt_addr
+                    LDA     #$80
+                    STA     tmp2
+                    LDY     #0
+                    LDA     wave_bcd
+                    JSR     put_bcd
 ; spare ships as '^', up to 6
-        TEXTAT  2, ROW_INFO, s_ships, TC_LABEL
-        LDX     #8
-        LDY     #ROW_INFO
-        JSR     txt_addr
-        LDA     lives
-        BEQ     @z
-        LDX     ship_dead
-        BNE     @z              ; the lost ship is already counted off
-        DEC     A               ; spares = lives - 1
+                    TEXTAT  2, ROW_INFO, s_ships, TC_LABEL
+                    LDX     #8
+                    LDY     #ROW_INFO
+                    JSR     txt_addr
+                    LDA     lives
+                    BEQ     @z
+                    LDX     ship_dead
+                    BNE     @z              ; the lost ship is already counted off
+                    DEC     A               ; spares = lives - 1
 @z:
-        STA     tmp0
-        LDY     #0
+                    STA     tmp0
+                    LDY     #0
 @sp:
-        LDA     #' '
-        CPY     tmp0
-        BCS     @put
-        LDA     #'^'
+                    LDA     #' '
+                    CPY     tmp0
+                    BCS     @put
+                    LDA     #'^'
 @put:
-        STA     (vptr),Y
-        LDA     #TC_SHIP
-        STA     (cptr),Y
-        INY
-        CPY     #6
-        BNE     @sp
+                    STA     (vptr),Y
+                    LDA     #TC_SHIP
+                    STA     (cptr),Y
+                    INY
+                    CPY     #6
+                    BNE     @sp
 ; shield state
-        TEXTAT  60, ROW_INFO, s_shield, TC_LABEL
-        LDX     sh_disp
-        LDA     sh_str_lo,X
-        STA     strp
-        LDA     sh_str_hi,X
-        STA     strp+1
-        LDA     sh_str_c,X
-        STA     txt_color
-        LDX     #67
-        LDY     #ROW_INFO
-        JMP     put_text
+                    TEXTAT  60, ROW_INFO, s_shield, TC_LABEL
+                    LDX     sh_disp
+                    LDA     sh_str_lo,X
+                    STA     strp
+                    LDA     sh_str_hi,X
+                    STA     strp+1
+                    LDA     sh_str_c,X
+                    STA     txt_color
+                    LDX     #67
+                    LDY     #ROW_INFO
+                    JMP     put_text
 
-sh_str_lo:      .BYTE   <s_sh_ready, <s_sh_active, <s_sh_charge
-sh_str_hi:      .BYTE   >s_sh_ready, >s_sh_active, >s_sh_charge
-sh_str_c:       .BYTE   TC_MSG, TC_LABEL, TC_HELP
+sh_str_lo:
+                    .BYTE   <s_sh_ready, <s_sh_active, <s_sh_charge
+sh_str_hi:
+                    .BYTE   >s_sh_ready, >s_sh_active, >s_sh_charge
+sh_str_c:
+                    .BYTE   TC_MSG, TC_LABEL, TC_HELP
 
 ; message - string A/Y at column X of the message row (cleared first).
 ; Maps and unmaps the text page itself.
 message:
-        STA     strp
-        STY     strp+1
-        STX     tmp1
-        JSR     txt_on
-        LDY     #ROW_MSG
-        JSR     clear_row
-        LDA     #TC_MSG
-        STA     txt_color
-        LDX     tmp1
-        LDY     #ROW_MSG
-        JSR     put_text
-        JMP     vid_off
+                    STA     strp
+                    STY     strp+1
+                    STX     tmp1
+                    JSR     txt_on
+                    LDY     #ROW_MSG
+                    JSR     clear_row
+                    LDA     #TC_MSG
+                    STA     txt_color
+                    LDX     tmp1
+                    LDY     #ROW_MSG
+                    JSR     put_text
+                    JMP     vid_off
 
 clear_message:
-        JSR     txt_on
-        LDY     #ROW_MSG
-        JSR     clear_row
-        JMP     vid_off
+                    JSR     txt_on
+                    LDY     #ROW_MSG
+                    JSR     clear_row
+                    JMP     vid_off
 
 ; clear_text - all four text rows blank
 clear_text:
-        JSR     txt_on
-        LDY     #ROW_SCORE
+                    JSR     txt_on
+                    LDY     #ROW_SCORE
 @r:
-        PHY
-        JSR     clear_row
-        PLY
-        INY
-        CPY     #24
-        BNE     @r
-        JMP     vid_off
+                    PHY
+                    JSR     clear_row
+                    PLY
+                    INY
+                    CPY     #24
+                    BNE     @r
+                    JMP     vid_off
 
 ;----------------------------------------------------------------
 ; restore_all - leave the card the way DOS/65 expects it
 ;----------------------------------------------------------------
 restore_all:
-        JSR     psg_silence
-        JSR     regs
-        SETREG  R_SPRON, OFF
-        SETREG  R_HOLD, OFF
-        SETREG  R_PALSEL, OFF
-        SETREG  R_MULTI, OFF
-        SETREG  R_MIXED, OFF
-        SETREG  R_LORES, OFF
-        SETREG  R_HIRES, OFF
-        LDA     #0
-        STA     WIN+R_SCXL
-        STA     WIN+R_SCXH
-        STA     WIN+R_SCY
-        STA     WIN+R_MASK
-        SETREG  R_80COL, ON
-        SETREG  R_PAGE, ON
-        SETREG  R_TEXT, ON
-        SETREG  R_DEVCMD, $01   ; reload the saved font and scanline setting
-        JSR     vid_off
-        LDX     #30
+                    JSR     psg_silence
+                    JSR     regs
+                    SETREG  R_SPRON, OFF
+                    SETREG  R_HOLD, OFF
+                    SETREG  R_PALSEL, OFF
+                    SETREG  R_MULTI, OFF
+                    SETREG  R_MIXED, OFF
+                    SETREG  R_LORES, OFF
+                    SETREG  R_HIRES, OFF
+                    LDA     #0
+                    STA     WIN+R_SCXL
+                    STA     WIN+R_SCXH
+                    STA     WIN+R_SCY
+                    STA     WIN+R_MASK
+                    SETREG  R_80COL, ON
+                    SETREG  R_PAGE, ON
+                    SETREG  R_TEXT, ON
+                    SETREG  R_DEVCMD, $01   ; reload the saved font and scanline setting
+                    JSR     vid_off
+                    LDX     #30
 @w:
-        PHX
-        JSR     pace_wait
-        PLX
-        DEX
-        BNE     @w
-        LDA     #1
-        STA     SHOWCRSR
-        LDA     #FC_SETMODE
-        STA     farfunct
-        LDA     #1
-        JMP     DO_FARCALL
+                    PHX
+                    JSR     pace_wait
+                    PLX
+                    DEX
+                    BNE     @w
+                    LDA     #1
+                    STA     SHOWCRSR
+                    LDA     #FC_SETMODE
+                    STA     farfunct
+                    LDA     #1
+                    JMP     DO_FARCALL
 
 row80_lo:
-        .REPEAT 24, I
-        .BYTE   <(I*80)
-        .ENDREP
+                    .REPEAT 24, I
+                        .BYTE   <(I*80)
+                        .ENDREP
 row80_hi:
-        .REPEAT 24, I
-        .BYTE   >(I*80)
-        .ENDREP
+                        .REPEAT 24, I
+                            .BYTE   >(I*80)
+                            .ENDREP
 
-s_score:        .BYTE   "SCORE",0
-s_high:         .BYTE   "HIGH",0
-s_wave:         .BYTE   "WAVE",0
-s_ships:        .BYTE   "SHIPS",0
-s_shield:       .BYTE   "SHIELD",0
-s_sh_ready:     .BYTE   "READY ",0
-s_sh_active:    .BYTE   "ACTIVE",0
-s_sh_charge:    .BYTE   "CHARGE",0
+s_score:
+                            .BYTE   "SCORE",0
+s_high:
+                            .BYTE   "HIGH",0
+s_wave:
+                            .BYTE   "WAVE",0
+s_ships:
+                            .BYTE   "SHIPS",0
+s_shield:
+                            .BYTE   "SHIELD",0
+s_sh_ready:
+                            .BYTE   "READY ",0
+s_sh_active:
+                            .BYTE   "ACTIVE",0
+s_sh_charge:
+                            .BYTE   "CHARGE",0

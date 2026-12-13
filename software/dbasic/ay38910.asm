@@ -1,13 +1,13 @@
 
-        .IFNDEF  DUODYNE
+        .IFNDEF DUODYNE
 .pc02
 
 PPI_BASE        = $E230
 
-ppiPortA        = PPI_BASE+0         ; Register
-ppiPortB        = PPI_BASE+1         ; Register
-ppiPortC        = PPI_BASE+2         ; Register
-ppiControl      = PPI_BASE+3         ; Register
+ppiPortA        = PPI_BASE+0    ; Register
+ppiPortB        = PPI_BASE+1    ; Register
+ppiPortC        = PPI_BASE+2    ; Register
+ppiControl      = PPI_BASE+3    ; Register
 
 ;___SOUND__________________________________________________
 ;
@@ -213,7 +213,7 @@ psginit:
         RTS
 
 psgrd:
-        STA     ppiPortB      ; select register
+        STA     ppiPortB        ; select register
         LDA     #%00011100      ; latch address
         STA     ppiPortC
         STA     ppiPortC
@@ -230,7 +230,7 @@ psgrd:
         STA     ppiPortC
         STA     ppiPortC
 
-        LDA     ppiPortB      ; get data
+        LDA     ppiPortB        ; get data
         TAY
         LDA     #%10000000
         STA     ppiControl
@@ -240,7 +240,7 @@ psgrd:
 
 
 psgwr:
-        STA     ppiPortB      ; select register
+        STA     ppiPortB        ; select register
         LDA     #%00011100      ; latch address
         STA     ppiPortC
         STA     ppiPortC
@@ -251,9 +251,9 @@ psgwr:
         STA     ppiPortC
         STA     ppiPortC
         TYA
-        STA     ppiPortB      ; store data
-        STA     ppiPortB      ; store data
-        STA     ppiPortB      ; store data
+        STA     ppiPortB        ; store data
+        STA     ppiPortB        ; store data
+        STA     ppiPortB        ; store data
 
         LDA     #%00010100      ; latch data
         STA     ppiPortC

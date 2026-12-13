@@ -3468,7 +3468,7 @@ Current file: dos65.asm
 001594r 2  E0 10                CPX     #$10
 001596r 2  D0 F5                BNE     :-
 001598r 2               
-001598r 2  A9 17                LDA     #23            ; Mapped Video INITIALIZE
+001598r 2  A9 17                LDA     #23             ; Mapped Video INITIALIZE
 00159Ar 2  85 32                STA     farfunct
 00159Cr 2  20 00 02             JSR     DO_FARCALL
 00159Fr 2               
