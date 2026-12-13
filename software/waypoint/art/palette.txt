@@ -1,0 +1,26 @@
+# Waypoint custom palette: index RRGGBB (the card rounds to 8 levels).
+# Sprites: 0 is transparent.  Entries 1-3 are the stars; they twinkle
+# through the T ramp below, so sprites must not use them.
+0  000000   space
+1  404860   star (twinkles)
+2  9098B0   star (twinkles)
+3  F0F0FF   star (twinkles)
+4  FFFFFF   white: cockpit glass, flame core, burst core
+5  FFE040   yellow: flame, burst
+6  FF8C00   orange: flame edge, burst
+7  E02020   red: burst, alerts
+8  D8D0C0   rock rim (the lit edge of the ground)
+9  8C8478   rock
+A  5C564E   rock, dark
+B  3A362F   rock, deep
+C  B8C8D8   lander silver, pad plates
+D  3868D0   lander blue
+E  FFB000   pad lights (cycled)
+F  40E040   green: beacon, safe readings
+# twinkle ramp: entries 1-3 step through this list (staggered)
+T  303850
+T  586080
+T  98A0C0
+T  F0F0FF
+T  C0B8A0
+T  706858

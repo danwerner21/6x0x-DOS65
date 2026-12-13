@@ -1,0 +1,77 @@
+# Waypoint moon 3: RIME.  Ice, heavy pull, strong gusts, narrow pads, two
+# drones.  (Format: see moon1.txt.)
+moon RIME
+gravity 640
+wind 9
+showers 32
+rock E8F4FF 98B8D0 607C98 384A60
+seed 777
+drone 60 118 96
+drone 440 540 60
+point    0  50
+point   10  90
+point   16 110
+pad POLAR 22 50 114
+point   58 118
+point   70 132
+point   86 144
+point  104 150
+point  122 140
+point  136 118
+point  148  96
+point  160  80
+pad SPUR 166 194 76
+point  202  80
+point  214 100
+point  226 124
+point  240 144
+point  256 152
+point  272 148
+point  288 126
+point  300 100
+point  310  78
+point  318  60
+point  326  52
+point  334  58
+point  344  82
+point  356 108
+point  368 130
+pad FLOE 376 404 138
+point  412 134
+point  426 110
+point  440  90
+point  456  82
+point  472  92
+point  488 118
+point  504 142
+point  524 150
+point  544 142
+point  560 120
+point  572 100
+pad CAIRN 580 608 92
+point  616  96
+point  628 118
+point  642 138
+point  660 146
+point  680 134
+point  696 108
+point  708  80
+point  718  58
+point  728  46
+point  738  50
+point  750  72
+point  764  98
+point  778 118
+point  794 134
+point  810 140
+point  828 128
+point  842 108
+point  852  94
+pad SPIRE 860 888 90
+point  896  94
+point  910 116
+point  926 138
+point  950 148
+point  980 132
+point 1004 108
+point 1023  84

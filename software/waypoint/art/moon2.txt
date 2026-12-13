@@ -1,0 +1,66 @@
+# Waypoint moon 2: CINDER.  Rust red, lighter pull, gusty, four pads
+# far apart.  (Format: see moon1.txt.)
+moon CINDER
+gravity 448
+wind 5
+showers 40
+rock E0A070 A0583A 6A3424 40201A
+seed 4242
+drone 430 520 70
+point    0  60
+point   12  96
+pad FORGE 20 60 118
+point   68 122
+point   84 104
+point  100  92
+point  120 100
+point  140 124
+point  156 140
+point  176 146
+point  196 136
+point  214 112
+point  228  88
+point  240  70
+point  252  60
+point  264  64
+point  280  86
+point  296 110
+point  312 128
+pad KILN 324 360 138
+point  370 134
+point  384 116
+point  400  98
+point  416  92
+point  432 100
+point  446 120
+point  462 146
+point  480 150
+point  500 140
+point  520 120
+point  536  96
+point  552  72
+point  564  52
+point  572  44
+point  580  48
+point  592  70
+point  606  96
+point  620 104
+pad SMELT 628 660 98
+point  668 102
+point  684 124
+point  700 142
+point  716 148
+point  736 138
+point  756 118
+point  776 100
+point  792  84
+point  806  76
+pad VENT 812 846 78
+point  854  82
+point  870 104
+point  888 128
+point  910 142
+point  940 136
+point  970 118
+point 1000 100
+point 1023  80

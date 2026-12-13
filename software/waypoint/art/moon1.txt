@@ -1,0 +1,91 @@
+# Waypoint moon 1.  Positions in steps: x 0-1023 across, y 0-159 down
+# (bigger y = lower).
+#   moon NAME               at most 6 letters
+#   gravity G               1/65536 steps a frame, each frame (512 = 2/256)
+#   wind W                  strongest gust, 0-9 (0: still air)
+#   showers S               seconds between meteor showers (0: none)
+#   rock C1 C2 C3 C4        palette 8-B: rim, rock, dark, deep (RRGGBB)
+#   seed N                  where the stars fall
+#   drone X0 X1 Y           a survey drone flying back and forth (its
+#                           sprite's corner from x X0 to X1 at height Y)
+#   point X Y               the surface runs straight between points
+#   pad NAME X0 X1 Y        flat from x0 to x1 at y; y not a multiple of 8
+#                           (its lights sit one step above it, in the same
+#                           tile), at least 40 (room for the beacon).
+#                           Left to right; the first is where a moon starts.
+moon TALLOW
+gravity 512
+wind 0
+showers 50
+rock D8D0C0 8C8478 5C564E 3A362F
+seed 1969
+drone 604 660 90
+point    0  70
+point   10 100
+point   18 118
+pad DEPOT 24 68 122
+point   76 126
+point   90 110
+point  104  84
+point  118  60
+point  128  48
+point  138  52
+point  150  78
+point  164 104
+point  176 130
+point  190 140
+point  204 120
+point  214  96
+point  222  78
+pad MESA 228 262 74
+point  270  78
+point  280 100
+point  292 122
+point  302 114
+point  312  94
+point  320  86
+point  330  98
+point  342 130
+pad CRATER 350 384 146
+point  392 140
+point  404 110
+point  414  90
+point  424  96
+point  436 118
+point  450 126
+point  470 120
+point  490 128
+point  506 100
+point  514  66
+point  520  50
+point  528  66
+point  538 104
+point  550 118
+pad MINE 558 594 114
+point  604 118
+point  618 138
+point  632 150
+point  650 152
+point  666 140
+point  680 110
+point  696  80
+point  712  56
+point  724  42
+point  736  38
+point  748  50
+point  762  72
+point  776  98
+point  790 112
+point  806 124
+point  820 132
+point  840 110
+point  856  90
+point  866  76
+pad RELAY 872 904 70
+point  912  74
+point  926  96
+point  940 118
+point  958 134
+point  980 128
+point 1000 110
+point 1023  96
