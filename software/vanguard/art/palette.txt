@@ -1,0 +1,17 @@
+# Vanguard palette: 16 entries "index RRGGBB"
+0 000000    # space
+1 404858    # far star
+2 3C5A8C    # the Shade's hull (the stars use C)
+3 E8F0FF    # near star
+4 FFFFFF    # white
+5 FFE040    # yellow
+6 FF8020    # orange
+7 F02828    # red
+8 3050A0    # panel frames, crosshair
+9 FF4040    # raider on the scanner
+A 40E0FF    # the cruiser
+B A0FFFF    # torpedo
+C 909AA8    # grey
+D 6A7486    # raider hull (gunmetal)
+E 000000    # the beam (black until it fires)
+F 40E040    # green
