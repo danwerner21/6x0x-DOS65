@@ -128,4 +128,4 @@ disk image. The art lives in `art/`. `tools/shapes.py` makes
 3. The frontier: a 4 × 4 map of sectors, jumps, outposts to defend, a depot
    to dock at for repairs, a patrol shift to survive (done)
 4. Title, music, demo, high scores (done)
-5. Balance (slower energy, shield recharge delay, deadlier raiders, harder shifts; being tested)
+5. Balance: slower energy, a shield recharge delay, deadlier raiders, harder shifts (done)

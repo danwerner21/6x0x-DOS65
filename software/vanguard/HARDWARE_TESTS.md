@@ -203,8 +203,10 @@ they could be shot before they were in range. Changed in step 5c.
 
 | Status | Test |
 |---|---|
-| Not tried | `make` builds with no errors. |
-| Not tried | Sit still against two raiders in shift 1: note how long until the ship is lost (aim about 15 s). |
-| Not tried | Fighting back: Talons need three hits, so the crosshair must stay on them. The beam no longer hits raiders far beyond their own firing range. |
-| Not tried | A fight is winnable but costs shields and energy. Docking, power to the shields and breaking away are worth using. |
-| Not tried | Demo: the autopilot still fights convincingly, and sometimes loses. |
+| Passed | `make` builds with no errors. |
+| Passed | Sit still against two raiders in shift 1: note how long until the ship is lost (aim about 15 s). |
+| Passed | Fighting back: Talons need three hits, so the crosshair must stay on them. The beam no longer hits raiders far beyond their own firing range. |
+| Passed | A fight is winnable but costs shields and energy. Docking, power to the shields and breaking away are worth using. |
+| Passed | Demo: the autopilot still fights convincingly, and sometimes loses. |
+
+Result: balance much better. Step 5 complete: all five steps done.
