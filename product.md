@@ -345,14 +345,17 @@ The boot menu (3.8), device classes and units (8.2) and the ROM and RAM disks (7
 
 The goal is to catch any regression on any machine before it ships. The 6x0x boot failure ([TODO P1-1](TODO.md)) went out because nothing exercises all five builds.
 
-- **An emulator target.** Add a 6502 emulator build of DOS/65 with a simple virtual console and a disk image file as its drive. py65 or a small C emulator would do; a 65C02 core with a FARCALL "trap" is enough. That lets the OS and programs run on the build machine, scripted, in seconds.
+- **The 6502PC emulator.** This already exists: [PC6502Emulator](https://github.com/danwerner21/PC6502Emulator), with ready-to-run Windows and Linux releases. It runs the unmodified `rom.hex`, `pcdos65.s19` and `DOS65_6502PC.IMG` from `bin/6502PC/`, and emulates the real hardware (MMU, serial, XT-IDE, RTC, keyboard, video and sound), so the 6502PC drivers are tested along with the OS. No separate emulator build of DOS/65 is needed. What's left to do:
+  - **Scripted runs:** the serial console is already on standard input and output, and the clock can be unthrottled (`cpu_hz = 0`). Add a test script that waits for each prompt, sends the next command, checks the output, and stops with a pass or fail result or a timeout. Run it on a copy of the disk image, or with `disk_write_back = false`.
+  - **A second drive:** the emulator has one XT-IDE disk, and the supplied image covers drive A only. The two-device copy test below needs a second emulated device; until then it runs on real hardware only.
+  - **The other four machines:** the emulator covers the 6502PC only. The 6x0x, Nhyodyne and both Duodyne builds share the OS source but not the drivers, memory map or boot code. For now they get build checks and real-hardware tests. Whether to emulate them too is a later decision.
 - **`FSTEST` program**, run in the emulator and on real hardware:
   - create, write, read back and compare files of 0, 1, 127, 128, 129 and 16,385 records (across extent boundaries), and a file larger than COPY's buffer;
   - rename, delete, wildcard search, and fill the disk and directory until they're full;
   - copy between two drives on different device types (this catches the [P1-4](TODO.md) class of bug);
   - finish with `CHKDSK` reporting no errors.
 - **`CONTEST` program:** exercises console control, line editing, paging and Ctrl-C, for checking by eye on each console type.
-- **Release checklist:** build all five platforms; run `FSTEST` in the emulator; boot each real machine; run `FSTEST` and `CONTEST`; check the performance targets (3.10).
+- **Release checklist:** build all five platforms; run `FSTEST` in the 6502PC emulator; boot each real machine; run `FSTEST` and `CONTEST`; check the performance targets (3.10).
 - **Build checks:** `.ASSERT`s for OS size limits, for the FARCALL table length, and for the CCM size used by utilities, so the build fails instead of the machine.
 
 ## 5. Documentation
@@ -375,7 +378,7 @@ The original Leary manuals stay as the historical reference. The new documents d
 ## 6. Builds and releases
 
 - **Builds on Windows, Linux and macOS:** make every include path match the case of the file on disk ([TODO P5-4](TODO.md)), use plain `make`, and require nothing beyond cc65, srecord, cpmtools and z80asm.
-- **Build server:** every push builds all five platforms and the utilities, then runs `FSTEST` in the emulator.
+- **Build server:** every push builds all five platforms and the utilities, then boots the 6502PC build and runs `FSTEST` in the [emulator](https://github.com/danwerner21/PC6502Emulator).
 - **Versions:** one version number for the whole distribution (for example `3.1`), shown by `VER` and in the cold-boot line, and tagged in git.
 - **Release bundle per machine:** ROM image, boot image, a ready-to-boot disk image, a checksum file, and the documents from section 5.
 - **Source tree hygiene:** only source and the `bin/` release files in git, no `.lst` or intermediate files ([TODO P5-5](TODO.md)), and pattern rules in the Makefiles.
@@ -533,7 +536,7 @@ Read-only and system, stored in the high bits of the file type, compatible with 
 ## 10. Order of work
 
 1. **Make it safe:** the P1 items in [TODO.md](TODO.md).
-2. **Make it provable:** the emulator target, `FSTEST`, build-time size checks, and builds on all host systems (section 4, [TODO P5-4](TODO.md)).
+2. **Make it provable:** scripted runs in the existing 6502PC emulator, `FSTEST`, build-time size checks, and builds on all host systems (section 4, [TODO P5-4](TODO.md)).
 3. **Make it fast:** the sector cache, track calculation, warm-boot changes and interrupt-driven serial input ([TODO P3](TODO.md), [P4-3](TODO.md)).
 4. **Make it consistent:**
    - console control (3.1);
