@@ -188,18 +188,22 @@ SEDIT starts in overwrite mode.
 | Arrow keys | Move the cursor. |
 | Page Up / Page Down | Move a screenful through the file. |
 | Enter | Split the line at the cursor. |
-| Backspace | Delete the character to the left of the cursor. |
-| Delete | Delete the character under the cursor. |
+| Backspace | Delete the character to the left of the cursor. SEDIT accepts both `$08` and `$7F` for it. |
+| Delete | Delete the character under the cursor (`ESC [3~`). |
+| Insert | Switch between overwrite and insert, the same as F4 (`ESC [2~`). |
 | F3 | Leave SEDIT (without saving). |
 | F4 | Switch between overwrite and insert. |
 | F7 | Save the file under its name. |
 | F8 | Save as: asks for a new file name. |
 | F12 | Delete everything from the cursor to the end of the file. |
 
-The function keys are the codes a VT220/xterm terminal sends (F3 and F4
-as `ESC O R` / `ESC O S`; F7, F8 and F12 as `ESC [18~`, `ESC [19~` and
-`ESC [24~`). If your terminal sends different codes, set it to a VT220
-or xterm keyboard.
+The function and editing keys are the codes a VT220/xterm terminal sends
+(F3 and F4 as `ESC O R` / `ESC O S`; F7, F8 and F12 as `ESC [18~`,
+`ESC [19~` and `ESC [24~`; Insert, Delete, Page Up and Page Down as
+`ESC [2~`, `ESC [3~`, `ESC [5~` and `ESC [6~`). If your terminal sends
+different codes, set it to a VT220 or xterm keyboard. A terminal set to
+send `$7F` for the Delete key makes Delete act as Backspace; set it to
+send `ESC [3~` instead.
 
 ### Notes
 

@@ -1695,7 +1695,10 @@ ERASEEOLSEQ:
 ;			03=CRSR RIGHT
 ;			04=PG DN
 ;			05=PG UP
+;			06=PG DN
 ;			08=BACKSPACE
+;			$14=TOGGLE INSERT/OVERWRITE (F4 OR INSERT)
+;			127=DELETE UNDER CURSOR
 ;			$30=CR
 ;			$11-$24= FUNCTION KEYS
 ;		$FF IS NULL OP
@@ -1713,8 +1716,8 @@ READKB:
         CMP     #$1B            ;
         BEQ     READKB_ESC      ;
 
-        CMP     #127            ;
-        BEQ     READKB_DEL      ;
+        CMP     #127            ; DEL ($7F) IS WHAT MOST TERMINALS SEND
+        BEQ     READKB_BS       ; FOR BACKSPACE (DELETE KEY IS ESC [3~)
 
         CMP     #32             ;
         BCS     READKB_CHAR     ;
@@ -1742,12 +1745,6 @@ READKB_BS:
         JSR     READKB_XOFF
         LDY     #01
         LDA     #08
-        RTS
-
-READKB_DEL:
-        JSR     READKB_XOFF
-        LDY     #01
-        LDA     #127
         RTS
 
 READKB_ERR:
@@ -1782,8 +1779,7 @@ READKB_ESC:
         JSR     PEM             ;
         CMP     #'~'
         BNE     READKB_FKEY1
-        LDA     #$00
-        JMP     READKB_FKEY2
+        JMP     READKB_EDITKEY  ; ONE DIGIT: ESC [n~ EDITING KEY
 READKB_FKEY1:
         PHA
 
@@ -1799,6 +1795,29 @@ READKB_FKEY1:
 READKB_FKEY2:
         CLC
         ADC     TEMP
+        LDY     #01
+        JMP     READKB_XOFF
+
+; ESC [n~ EDITING KEYS. MAP TO COMMAND CODES; THE DIGIT ITSELF WOULD
+; COLLIDE WITH THE ARROW CODES (2=LEFT, 3=RIGHT, 1=DOWN, 8=BACKSPACE)
+READKB_EDITKEY:
+        LDA     TEMP
+        CMP     #2              ; INSERT (ESC [2~)
+        BNE     :+
+        LDA     #$14            ; SAME AS F4: TOGGLE INSERT/OVERWRITE
+        BNE     READKB_EDITKEY1
+:
+        CMP     #3              ; DELETE (ESC [3~)
+        BNE     :+
+        LDA     #127            ; DELETE UNDER CURSOR
+        BNE     READKB_EDITKEY1
+:
+        CMP     #5              ; PAGE UP (ESC [5~)
+        BEQ     READKB_EDITKEY1
+        CMP     #6              ; PAGE DOWN (ESC [6~)
+        BEQ     READKB_EDITKEY1
+        JMP     READKB_ERR      ; HOME, END ETC. ARE NOT USED
+READKB_EDITKEY1:
         LDY     #01
         JMP     READKB_XOFF
 

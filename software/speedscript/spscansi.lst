@@ -1,4 +1,4 @@
-ca65 V2.18 - Ubuntu 2.19-1
+ca65 V2.18 - Ubuntu 2.19-2build1
 Main file   : spsc.asm
 Current file: spsc.asm
 
@@ -189,7 +189,11 @@ Current file: spsc.asm
 000800  2               
 000800  2               
 000800  2               ; DO_FARCALL dispatch vector
+000800  2                       .IFDEF  DUODYNE02
+000800  2               DO_FARCALL      = $0200         ;Duodyne 6502 board: no vector at $FFF0
+000800  2                       .ELSE
 000800  2               DO_FARCALL      = $FFF0
+000800  2                       .ENDIF
 000800  2               farfunct        = $32           ;zero-page: FARCALL function number
 000800  2               
 000800  2               ; MMU / video paging (6502PC hardware)
